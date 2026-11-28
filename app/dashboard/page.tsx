@@ -4520,19 +4520,6 @@ export default function DashboardPage() {
                          {modalLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Confirmar Recepción'}
                        </button>
                     </div>
-                     <div className="flex gap-4 pt-4">
-                        <button
-                          onClick={() => setTriageModalOpen(false)}
-                          className="flex-1 py-4 bg-gray-100 hover:bg-gray-200 text-gray-700 font-black rounded-2xl transition-all active:scale-95 uppercase text-xs"
-                        >Cancelar</button>
-                        <button
-                          onClick={submitTriage}
-                          disabled={modalLoading}
-                          className="flex-[1.5] py-4 bg-amber-500 hover:bg-amber-600 text-white font-black rounded-2xl shadow-lg shadow-amber-200 transition-all active:scale-95 flex items-center justify-center gap-2 border-b-4 border-amber-700 active:border-b-0 active:translate-y-1 uppercase text-xs"
-                        >
-                          {modalLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : "Confirmar Recepción"}
-                        </button>
-                     </div>
                   </div>
                </div>
             </div>
