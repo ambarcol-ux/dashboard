@@ -768,7 +768,9 @@ export default function DashboardPage() {
   };
 
   const calculateLateDays = (contrato: any) => {
-    const pactada = contrato.fecha_disponibilidad_real || calculateReturnDate(contrato.fecha_entrega_envio || contrato.fecha_evento, contrato.tipo_evento);
+    // Two dresses on different dates: the second one is saved as a special date, so the late count starts from the last date of the contract.
+    const fechas = [contrato.fecha_entrega_envio || contrato.fecha_evento, ...(Array.isArray(contrato.fechas_bloqueo_especial) ? contrato.fechas_bloqueo_especial : [])].filter(Boolean).sort();
+    const pactada = contrato.fecha_disponibilidad_real || calculateReturnDate(fechas[fechas.length - 1], contrato.tipo_evento);
     if (!pactada || pactada === 'Sin fecha') return 0;
     
     const pactadaDate = new Date(pactada);
