@@ -118,6 +118,7 @@ export const PROTOCOLOS=[
    '**Paso 2 · Datos de la clienta:** completa **cédula, celular y correo**. Sin correo no le llega su contrato ni su factura.',
    '**Paso 3 · Vestidos:** cárgalos por **código**.',
    '**Paso 4 · Fechas:** escribe las fechas de **medidas, prueba final, entrega y evento**, y elige con el reloj la **hora de la cita de medidas y de la prueba final**: así la IA de WhatsApp le confirma a la clienta cuándo venir.',
+   '**Paso 4b · Dos vestidos en fechas distintas (prom y grado):** la fecha del primero va en **evento**; la del segundo agrégala en **Bloqueo fechas especiales**. Así el ERP no marca mora al devolver el primero y el depósito queda retenido hasta que regrese el segundo.',
    '**Paso 5 · Valor:** escribe el valor del alquiler.',
    '**Paso 6 · Adicionales:** en **Qué incluye además del vestido** agrega cada adicional con su valor (Pre XV, lavandería, moños, accesorios, vestido de cambio…). Cada uno sale en la factura.',
    '**Paso 7 · Depósito:** en **Depósito** escribe solo el valor **pactado**; no se da por pagado. Cuando la clienta lo pague, regístralo en **Depósitos › Pago de depósito** (Protocolo 5).',
@@ -186,7 +187,7 @@ export const PROTOCOLOS=[
  P('pa-devolucion','🔄 Protocolo 6 · Devolución, lavandería y depósito','Recibir, revisar y devolver el depósito a tiempo.',<RotateCcw className="w-5 h-5"/>,'devolucion',[
   {type:'steps',title:'📝 Cómo se hace',items:[
    '**Paso 1 · Recibir:** recibe el vestido y revísalo frente a las fotos de la entrega.',
-   '**Paso 2 · Daños o retraso:** si hay daño, registra el triage con fotos; si llegó tarde, la multa se calcula sola.',
+   '**Paso 2 · Daños o retraso:** si hay daño, registra el triage con fotos; si llegó tarde, la multa se calcula sola. Con dos vestidos en fechas distintas, la mora se cuenta desde la **última fecha** del contrato.',
    '**Paso 3 · Lavandería o arreglo:** envíalo a lavandería o arreglo en **Adaptaciones y confección**.',
    '**Paso 4 · Aprobar la devolución:** con el vestido en la tienda, entra a **DEPÓSITOS Y DEVOLUCIONES**, busca el contrato y toca **Aprobar devolución**.',
    '**Paso 5 · Descuento:** si hay daños o faltantes, escribe el **descuento (retención)** y su motivo. Lo retenido no se devuelve: va a Siigo como **Ingreso por daños**.',
