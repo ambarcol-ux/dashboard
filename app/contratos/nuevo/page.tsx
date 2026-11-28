@@ -262,8 +262,10 @@ export default function NuevoContratoPage() {
   const [misSedes, setMisSedes] = useState<string[]>([]);
   const cuentaObligatoria = useFieldRequired('cuenta_contrato', 'cuenta');
   const [listas, setListas] = useState<{ banco: string[]; tipo_cuenta: string[]; accesorios: string[]; tipos_documento: string[]; contrato_medios_pago: string[] }>({ banco: [], tipo_cuenta: [], accesorios: [], tipos_documento: [], contrato_medios_pago: [] });
-  const cargarListas = async () => {
+  const cargarListas = async (intento = 0): Promise<void> => {
     const { data } = await supabase.from('listas_contrato').select('lista, valor').eq('activo', true).order('orden');
+    // An empty answer means the session was still refreshing (the lists always have banks): try again before showing empty selects.
+    if (!(data || []).some(x => x.lista === 'banco') && intento < 3) { await new Promise(r => setTimeout(r, 1500)); return cargarListas(intento + 1); }
     setListas({ banco: (data || []).filter(x => x.lista === 'banco').map(x => x.valor), tipo_cuenta: (data || []).filter(x => x.lista === 'tipo_cuenta').map(x => x.valor), accesorios: (data || []).filter(x => x.lista === 'accesorios').map(x => x.valor), tipos_documento: (data || []).filter(x => x.lista === 'tipos_documento').map(x => x.valor), contrato_medios_pago: (data || []).filter(x => x.lista === 'contrato_medios_pago').map(x => x.valor) });
   };
   // Administrator edits the bank / account type lists ("-Valor" removes it).
