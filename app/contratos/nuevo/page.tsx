@@ -2,7 +2,7 @@
 import { isRetiredDress } from '@/lib/inventory';
 import { fichaBloquea, fichaFaltantes, plazoTexto } from '@/lib/dress-completeness';
 import PaymentSupportUpload from '@/components/PaymentSupportUpload';
-import type { UploadedSupport } from '@/lib/payment-support';
+import { SUPPORT_BUCKET, type UploadedSupport } from '@/lib/payment-support';
 import {canEditSavedRecords} from '@/lib/saved-record-editing';
 
 import PreXvFields from '@/components/PreXvFields';
@@ -216,6 +216,8 @@ export default function NuevoContratoPage() {
   const [subiendoSoporte, setSubiendoSoporte] = useState(false);
   // «El soporte lo adjunto después»: the initial payment is saved without support (public.registrar_abono_inicial_sin_soporte).
   const [soporteDespues, setSoporteDespues] = useState(false);
+  // Initial payment split by method (e.g. $500.000 cash + $500.000 transfer): each part is saved as its own payment so the cash register gets the right method.
+  const [montosMedios, setMontosMedios] = useState<Record<string, string>>({});
 
   // Arreglos dinámicos
   const [arreglos, setArreglos] = useState<{ tipo: string; cm: string; precio: string }[]>([]);
@@ -1469,6 +1471,12 @@ export default function NuevoContratoPage() {
     if (!isEditMode && abonoConSoporte > 0) {
       if (subiendoSoporte) { toast.error('Espera a que termine de subir el soporte del anticipo.'); return; }
       if (!anticipoSoportes.length && !soporteDespues) { toast.error('Falta el soporte de ingreso. Adjunta el comprobante del anticipo o marca «El soporte lo adjunto después».'); return; }
+      if (metodosPago.length > 1) {
+        const partes = metodosPago.map(mp => Number(montosMedios[mp] || 0));
+        if (partes.some(v => v <= 0)) { toast.error('Escribe cuánto pagó la clienta con cada medio de pago del abono.'); return; }
+        if (partes.reduce((a, b) => a + b, 0) !== abonoConSoporte) { toast.error(`Los valores por medio de pago deben sumar el abono: ${cop(abonoConSoporte)}.`); return; }
+        if (!anticipoSoportes.length) { toast.error('Con más de un medio de pago adjunta el soporte del abono ahora.'); return; }
+      }
     }
 
     // Final check (owner's order): the advisor reviews a summary and confirms before anything is saved.
@@ -1654,7 +1662,8 @@ export default function NuevoContratoPage() {
       // REGISTRO DE RECAUDO REAL: Si hay abono inicial, insertarlo inmediatamente en la tabla 'pagos'
       if (abonoInicial > 0 && insertedContract) {
         const metodosString = metodosPago && metodosPago.length > 0 ? metodosPago.join(', ') : 'Múltiple/Otro';
-        const { error: pagoError } = !anticipoSoportes.length && soporteDespues
+        const dividido = metodosPago.length > 1 && anticipoSoportes.length > 0;
+        const { error: pagoError } = dividido ? { error: null } : !anticipoSoportes.length && soporteDespues
           ? await supabase.rpc('registrar_abono_inicial_sin_soporte', { p_contrato: insertedContract.id, p_valor: abonoInicial, p_medio: metodosString })
           : await supabase.rpc('registrar_pago_con_soporte', {
           p_contrato: insertedContract.id,
@@ -1664,10 +1673,32 @@ export default function NuevoContratoPage() {
           p_observaciones: 'Abono inicial al firmar contrato',
           p_soportes: anticipoSoportes,
         });
+        if (dividido) {
+          // One payment per method: the cash register and Siigo get each part with its own method. Each payment needs its own copy of the support.
+          let fallo = '';
+          for (const [i, mp] of metodosPago.entries()) {
+            const valor = Number(montosMedios[mp] || 0);
+            let soportes = anticipoSoportes;
+            if (i > 0) {
+              soportes = [];
+              for (const s of anticipoSoportes) {
+                const copia = s.path.replace(/(\.[a-z0-9]+)?$/i, `-medio${i}$1`);
+                const { error: ce } = await supabase.storage.from(SUPPORT_BUCKET).copy(s.path, copia);
+                if (ce) { fallo = ce.message; break; }
+                soportes.push({ ...s, path: copia });
+              }
+              if (fallo) break;
+            }
+            const { error: pe } = await supabase.rpc('registrar_pago_con_soporte', { p_contrato: insertedContract.id, p_valor: valor, p_medio: mp, p_recibo: '', p_observaciones: 'Abono inicial al firmar contrato', p_soportes: soportes });
+            if (pe) { fallo = pe.message; break; }
+          }
+          if (fallo) toast.error(`El contrato se creó, pero el abono no quedó completo: ${fallo} Revisa los abonos del contrato y avisa a administración.`);
+        } else {
         if (!pagoError && !anticipoSoportes.length && soporteDespues) toast.warning('Abono guardado sin soporte: adjúntalo desde el contrato o Cierres de caja antes de cerrar la caja de hoy.');
         if (pagoError) {
           console.error("Error al registrar el anticipo en pagos:", pagoError);
           toast.error(`El contrato se creó, pero el anticipo no quedó registrado: ${pagoError.message} Avisa a administración para registrarlo sin duplicar el valor.`);
+        }
         }
       }
 
@@ -2311,6 +2342,16 @@ export default function NuevoContratoPage() {
                       </label>
                     ))}
                   </div>
+                  {!isEditMode && metodosPago.length > 1 && (parseFloat(String(formData.anticipo).replace(/[^0-9.-]+/g, "")) || 0) > 0 && (
+                    <div className="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <p className="sm:col-span-2 text-xs font-semibold text-emerald-800">¿Cuánto pagó con cada medio? Deben sumar el abono.</p>
+                      {metodosPago.map(mp => (
+                        <label key={mp} className="text-sm font-semibold text-gray-700">{mp}
+                          <input type="text" inputMode="numeric" value={moneyShow(montosMedios[mp])} onChange={e => setMontosMedios(prev => ({ ...prev, [mp]: moneyValue(e.target.value) }))} placeholder="0" className="w-full mt-1 bg-white border border-gray-200 text-gray-900 rounded-lg px-3 py-2" />
+                        </label>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
 
