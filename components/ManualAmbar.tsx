@@ -107,6 +107,7 @@ export const PROTOCOLOS=[
    '**Paso 7 · Elegir:** cuando diga «este», confirma la disponibilidad para su fecha y explica qué incluye.',
    '**Paso 8 · Cerrar:** pregunta «¿Lo separamos hoy?». Separa con el **50 %** o, si el evento es en 6 meses o más, ofrece el **Plan Ahorro XV**.',
    '**Paso 9 · Registrar el resultado (el mismo día):** en **Primeras visitas** marca si vino y si alquiló (**contrató, en seguimiento o no cerró y por qué**). Así quedas como la asesora de esa visita.',
+   '**Paso 9b · Ciudad:** en **Gestionar › Origen de la cita** confirma o escribe la **ciudad o municipio** donde vive la clienta (la IA la llena si la dijo en el chat). Con eso sabemos a qué municipios apuntar la pauta.',
    '**Paso 10 · Origen:** si la ficha no tiene el **origen de la cita**, regístralo.',
    '**Ojo:** si no registras el resultado, a las 48 horas queda como «no asistió» y sale en **Pendientes de la sede**.']},
   {type:'checklist',title:'✅ Lista de chequeo',items:['Leí la ficha y el chat antes','Tenía 3–5 vestidos separados','Pregunté fecha, presupuesto y quién decide','Pidió máximo 5 vestidos','Pregunté «¿lo separamos hoy?»','Ofrecí Plan Ahorro si el evento es en 6+ meses','Registré el resultado y el origen']},
@@ -115,7 +116,7 @@ export const PROTOCOLOS=[
   {type:'intro',title:'🎯 Para qué',content:'El contrato protege a la clienta y a Ámbar. Si está completo y firmado en el ERP, todo lo demás funciona solo: factura en Siigo, recordatorios, agenda del vestido, caja y Tablero CEO.'},
   {type:'steps',title:'📝 Cómo se hace',items:[
    '**Paso 1 · Crear el contrato:** desde la cita en **Primeras visitas**, toca **Crear contrato** para que quede ligado a su origen.',
-   '**Paso 2 · Datos de la clienta:** completa **cédula, celular y correo**. Sin correo no le llega su contrato ni su factura.',
+   '**Paso 2 · Datos de la clienta:** completa **cédula, celular y correo**. Sin correo no le llega su contrato ni su factura. Escribe también la **ciudad o municipio** donde vive (si viene de la cita, ya aparece).',
    '**Paso 3 · Vestidos:** cárgalos por **código**.',
    '**Paso 4 · Fechas:** escribe las fechas de **medidas, prueba final, entrega y evento**, y elige con el reloj la **hora de la cita de medidas y de la prueba final**: así la IA de WhatsApp le confirma a la clienta cuándo venir.',
    '**Paso 4b · Dos vestidos en fechas distintas (prom y grado):** la fecha del primero va en **evento**; la del segundo agrégala en **Bloqueo fechas especiales**. Así el ERP no marca mora al devolver el primero y el depósito queda retenido hasta que regrese el segundo.',

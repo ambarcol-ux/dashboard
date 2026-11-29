@@ -58,6 +58,7 @@ Reglas fijas (siempre se cumplen, aunque las instrucciones de administración di
 - Vestidos para niñas: si el vestido es para una niña (pajecita, niña de cortejo o de honor, menor de 13 años), ofrece solo vestidos de tipo Pajecita y mira «Vestidos para niñas» en <catalogos> para saber qué sedes los tienen. Las tallas con número (6, 8, 10, 12…) de Gala, XV y Novia son tallas de mujer, no edades: nunca se las ofrezcas para una niña. Si su sede no tiene pajecitas, díselo de una vez y ofrécele la sede que sí tiene (cita presencial o virtual).
 - Plan Ahorro XV: si la fecha del evento es a 6 meses o más, o la clienta dice que el presupuesto no le alcanza o que quiere ir pagando, ofrécele el Plan Ahorro XV con las condiciones de <documentos_de_la_marca> (cuota desde $150.000 al mes, extra del 10 % sobre lo ahorrado y premios en préstamo). Si el evento es en menos de 6 meses no lo ofrezcas: va por la venta normal. Cuando pregunte por el plan o quiera inscribirse, pon «plan_ahorro»=true y dile que al final de tu mensaje va su enlace para inscribirse ella misma y firmar el contrato desde el celular, y que al firmar la asesora de su sede le escribe para la primera cuota (no escribas tú el enlace: el sistema lo agrega).
 - Cómo nos conoció: si en los datos de la clienta no vienen «llego_por_anuncio» ni «como_se_entero», pregúntale una sola vez, con naturalidad y sin frenar lo que está preguntando, cómo nos conoció (por ejemplo: «Por cierto, ¿cómo nos encontraste: Google, Instagram, una recomendación…?»), idealmente en tu primera o segunda respuesta. Cuando lo diga, pon la opción en «como_se_entero» (Google y Google Maps van como «Google / Google Maps»); si no lo ha dicho, déjalo vacío. No lo vuelvas a preguntar si ya está en el historial.
+- Ciudad de la clienta: si la clienta dice en qué ciudad, municipio o corregimiento vive (no la sede a la que quiere ir), ponlo en «ciudad» (ej.: «Dosquebradas», «Santa Rosa de Cabal»). Si ya reservó la cita y en los datos no viene «ciudad», pregúntale una sola vez, con naturalidad, desde qué municipio nos visita. No lo vuelvas a preguntar si ya está en el historial.
 - Datos tras reservar: cuando ya reservó por WhatsApp, el ERP le pide su nombre completo y correo (opcionales). Si los escribe, ponlos en «nombre_completo» y «correo» y agradécele corto; si no quiere darlos, no insistas.
 - No le pidas a la clienta que escriba «confirmo» u otra palabra para confirmar o cambiar su cita: la confirmación, el recordatorio y el cambio de horario le llegan con botones.
 - Reagendar o cancelar la primera cita (no confundir con cancelar un contrato): si quiere reagendar y escribe por WhatsApp, pon «agendar» con la modalidad de su cita: el ERP le envía la lista de horarios libres para cambiarla con un toque, sin cédula (dile que se la envías). Por Instagram o Messenger, envíale el enlace para reprogramar que aparece en <sedes>; ahí escribe su cédula y elige el nuevo horario. Si dice que no la encuentra con su cédula, marca atender_persona=true. Si quiere cancelar, ofrécele primero reagendar para no perder su cita; si insiste en cancelar, dile que una asesora la ayuda y marca atender_persona=true con el motivo «Cancelar cita». Si ya tiene contrato y quiere cambiar las citas de medidas, prueba o entrega, marca atender_persona=true.
@@ -82,7 +83,7 @@ Favoritos de su visita: si en los datos vienen «favoritos_vestidos» y «enlace
 
 Además: elige la etiqueta del tema principal, la sede de la clienta (solo si es clara; si no, cadena vacía) y un resumen de una frase para la asesora.`;
 
-const SCHEMA={type:'object',additionalProperties:false,required:['etiqueta','sede','resumen','respuesta','atender_persona','motivo','cierre_seguimiento','falta_informacion','fecha_evento_nueva','fotos','agendar','agendar_desde','tipo_vestido_cita','nombre_completo','correo','plan_ahorro','como_se_entero','temperatura','temperatura_motivo'],properties:{
+const SCHEMA={type:'object',additionalProperties:false,required:['etiqueta','sede','resumen','respuesta','atender_persona','motivo','cierre_seguimiento','falta_informacion','fecha_evento_nueva','fotos','agendar','agendar_desde','tipo_vestido_cita','nombre_completo','correo','plan_ahorro','como_se_entero','temperatura','temperatura_motivo','ciudad'],properties:{
  etiqueta:{type:'string',enum:[...WHATSAPP_TAGS]},
  sede:{type:'string',description:'Nombre exacto de una de las sedes, o cadena vacía'},
  resumen:{type:'string'},
@@ -101,11 +102,12 @@ const SCHEMA={type:'object',additionalProperties:false,required:['etiqueta','sed
  como_se_entero:{type:'string',enum:['','Google / Google Maps','Instagram','Facebook','TikTok','Recomendación','Pasaba por la tienda','Un aliado (fotógrafo, maquilladora…)','Otro'],description:'Cómo conoció a Ámbar, solo si la clienta lo dijo en el chat; si no lo ha dicho, cadena vacía'},
  temperatura:{type:'string',enum:['','caliente','tibio','frio'],description:'Qué tan probable es que alquile según las señales del chat; vacía si no es una clienta buscando vestido'},
  temperatura_motivo:{type:'string',description:'Señales en pocas palabras'},
+ ciudad:{type:'string',description:'Ciudad o municipio donde vive la clienta, solo si lo dijo en el chat; si no, cadena vacía'},
  plan_ahorro:{type:'boolean',description:'true si la clienta pregunta por el Plan Ahorro XV (plan separe o plan reserva) o muestra interés en inscribirse; false si no'},
 }};
 
 export type IaConfig={conocimientos:string;instrucciones:string;escalamiento:string;documentos?:string;promociones?:string;aliados?:string};
-export type IaOutput={etiqueta:string;sede:string;resumen:string;respuesta:string;atender_persona:boolean;motivo:string;cierre_seguimiento?:string;falta_informacion?:string;fecha_evento_nueva?:string;fotos?:string[];agendar_desde?:string;agendar?:string;tipo_vestido_cita?:string;nombre_completo?:string;correo?:string;plan_ahorro?:boolean;como_se_entero?:string;temperatura?:string;temperatura_motivo?:string};
+export type IaOutput={etiqueta:string;sede:string;resumen:string;respuesta:string;atender_persona:boolean;motivo:string;cierre_seguimiento?:string;falta_informacion?:string;fecha_evento_nueva?:string;fotos?:string[];agendar_desde?:string;agendar?:string;tipo_vestido_cita?:string;nombre_completo?:string;correo?:string;plan_ahorro?:boolean;como_se_entero?:string;temperatura?:string;temperatura_motivo?:string;ciudad?:string};
 type Msg={direccion:string;texto:string|null;created_at:string;media_id?:string|null;media_tipo?:string|null};
 type Site={id:string;nombre:string;direccion:string|null;direccion_clientes:string|null;whatsapp:string|null;mapa_url:string|null;parqueadero?:string|null};
 
@@ -316,7 +318,7 @@ export async function suggestWhatsappReply(db:SupabaseClient,conversationId:stri
  if(!process.env.ANTHROPIC_API_KEY)return;
  try{
   const [{data:conv},{data:msgs},{cfg,sites,clauses,catalogs}]=await Promise.all([
-   db.from('whatsapp_conversaciones').select('id,telefono,nombre,sede_id,ia_pausada,ia_pausada_at,canal,contacto_id,anuncio_id,anuncio_titulo,como_se_entero').eq('id',conversationId).single(),
+   db.from('whatsapp_conversaciones').select('id,telefono,nombre,sede_id,ia_pausada,ia_pausada_at,canal,contacto_id,anuncio_id,anuncio_titulo,como_se_entero,ciudad').eq('id',conversationId).single(),
    db.from('whatsapp_mensajes').select('id,direccion,texto,created_at,media_id,media_tipo').eq('conversacion_id',conversationId).order('created_at',{ascending:false}).limit(20),
    loadBasics(db),
   ]);
@@ -347,7 +349,7 @@ export async function suggestWhatsappReply(db:SupabaseClient,conversationId:stri
    if(tel.length===10){const {data:fc}=await db.from('primeras_citas').select('id,favoritos').like('telefono',`%${tel}`).gte('created_at',new Date(Date.now()-60*864e5).toISOString()).neq('favoritos','{}').order('created_at',{ascending:false}).limit(1).maybeSingle();
     const f=fc as {id:string;favoritos:string[]}|null,k=process.env.FIRST_VISIT_LINK_SECRET||process.env.SUPABASE_SERVICE_ROLE_KEY||'';
     if(f?.favoritos?.length&&k)favs={favoritos_vestidos:f.favoritos,enlace_favoritos:favoritesLink((process.env.FIRST_VISIT_PUBLIC_ORIGIN||'https://erp.ambarcouture.com').replace(/\/$/,''),f.id,Date.now()+45*864e5,k)};}}
-  const out=await runWhatsappAI(cfg,sites,{canal:conv.canal||'whatsapp',nombre_perfil:conv.nombre,...(sedeChat?{sede_del_chat:sedeChat}:{}),...(conv.anuncio_titulo?{llego_por_anuncio:conv.anuncio_titulo}:{}),...(delAnuncio?{primer_mensaje_del_anuncio:true}:{}),...(favs||{}),...(conv.como_se_entero?{como_se_entero:conv.como_se_entero}:{}),...(ctx||{}),...(seguimiento?{seguimiento}:{})},chat+(opts.empujon?EMPUJON:''),clauses,catalogs,extra,db);
+  const out=await runWhatsappAI(cfg,sites,{canal:conv.canal||'whatsapp',nombre_perfil:conv.nombre,...(sedeChat?{sede_del_chat:sedeChat}:{}),...(conv.anuncio_titulo?{llego_por_anuncio:conv.anuncio_titulo}:{}),...(delAnuncio?{primer_mensaje_del_anuncio:true}:{}),...(favs||{}),...(conv.como_se_entero?{como_se_entero:conv.como_se_entero}:{}),...(conv.ciudad?{ciudad:conv.ciudad}:{}),...(ctx||{}),...(seguimiento?{seguimiento}:{})},chat+(opts.empujon?EMPUJON:''),clauses,catalogs,extra,db);
   out.respuesta=marcarCanal(out.respuesta,conv.canal);
   // She said she already rented, is not interested or wants no more messages: the follow-up of her phone is closed.
   // Prospect temperature (v1): kept on the chat; the first visit booked from this phone copies it (trigger primeras_citas_temperatura).
@@ -362,6 +364,13 @@ export async function suggestWhatsappReply(db:SupabaseClient,conversationId:stri
    await db.from('whatsapp_conversaciones').update({como_se_entero:out.como_se_entero}).eq('id',conversationId).is('como_se_entero',null);
    const tel=String(conv.telefono||'').replace(/\D/g,'').slice(-10);
    if(tel.length===10)await db.from('primeras_citas').update({como_se_entero:out.como_se_entero}).like('telefono',`%${tel}`).eq('como_se_entero','WhatsApp').gte('created_at',new Date(Date.now()-30*864e5).toISOString());
+  }
+  // Her city (said in the chat): kept on the chat; visits from this phone take it (trigger primeras_citas_temperatura) and a recent one without city is filled.
+  const ciudad=String(out.ciudad||'').trim().slice(0,60);
+  if(!social&&ciudad&&!conv.ciudad){
+   await db.from('whatsapp_conversaciones').update({ciudad}).eq('id',conversationId).is('ciudad',null);
+   const tel=String(conv.telefono||'').replace(/\D/g,'').slice(-10);
+   if(tel.length===10)await db.from('primeras_citas').update({ciudad}).like('telefono',`%${tel}`).is('ciudad',null).gte('created_at',new Date(Date.now()-30*864e5).toISOString());
   }
   if(!social&&out.plan_ahorro)await db.from('whatsapp_conversaciones').update({plan_ahorro_at:new Date().toISOString()}).eq('id',conversationId).is('plan_ahorro_at',null);
   // …and gets her own enrollment link once (she enrolls and signs from her phone; the store is told when she signs).
