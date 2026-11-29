@@ -105,7 +105,7 @@ export const PROTOCOLOS=[
    '**Paso 5 · Descubrir (5 min):** pregunta fecha, lugar, colores, presupuesto y quién decide (mamá, papá o la quinceañera).',
    '**Paso 6 · Probar (máximo 5 vestidos):** empieza por el que más se acerca a lo que describió y observa su reacción.',
    '**Paso 7 · Elegir:** cuando diga «este», confirma la disponibilidad para su fecha y explica qué incluye.',
-   '**Paso 8 · Cerrar:** pregunta «¿Lo separamos hoy?». Separa con el **50 %** o, si el evento es en 6 meses o más, ofrece el **Plan Ahorro XV**.',
+   '**Paso 8 · Cerrar:** pregunta «¿Lo separamos hoy?». Separa con el **50 %** o, si el evento es en 4 meses o más, ofrece el **Plan Ahorro XV**.',
    '**Paso 9 · Registrar el resultado (el mismo día):** en **Primeras visitas** marca si vino y si alquiló (**contrató, en seguimiento o no cerró y por qué**). Así quedas como la asesora de esa visita.',
    '**Paso 9b · Ciudad:** en **Gestionar › Origen de la cita** confirma o escribe la **ciudad o municipio** donde vive la clienta (la IA la llena si la dijo en el chat). Con eso sabemos a qué municipios apuntar la pauta.',
    '**Paso 10 · Origen:** si la ficha no tiene el **origen de la cita**, regístralo.',
