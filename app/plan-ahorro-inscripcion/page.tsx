@@ -4,7 +4,7 @@ import {Loader2,PiggyBank} from 'lucide-react';
 
 type Sede={id:string;nombre:string};
 const call=async(body:Record<string,unknown>)=>{const r=await fetch('/api/plan-ahorro/inscribir',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'No se pudo continuar.');return d;};
-const minEvento=()=>{const d=new Date();d.setMonth(d.getMonth()+6);return d.toISOString().slice(0,10);};
+const minEvento=()=>{const d=new Date();d.setMonth(d.getMonth()+4);return d.toISOString().slice(0,10);};
 
 /** The family enrolls itself in the Plan Ahorro XV from the link the WhatsApp AI sent, then signs its contract right away. */
 export default function PlanAhorroInscripcionPage(){
@@ -46,7 +46,7 @@ export default function PlanAhorroInscripcionPage(){
     <label className="block text-xs font-bold text-gray-600">Tu número de cédula<input className={input} inputMode="numeric" value={f.titular_documento} onChange={set('titular_documento')}/></label>
     <label className="block text-xs font-bold text-gray-600">Tu correo (opcional)<input className={input} inputMode="email" value={f.email} onChange={set('email')} autoComplete="email"/></label>
     <label className="block text-xs font-bold text-gray-600">Nombre de la quinceañera<input className={input} value={f.quinceanera_nombre} onChange={set('quinceanera_nombre')}/></label>
-    <label className="block text-xs font-bold text-gray-600">Fecha del evento (al menos 6 meses desde hoy)<input type="date" min={minEvento()} className={input} value={f.fecha_evento} onChange={set('fecha_evento')}/></label>
+    <label className="block text-xs font-bold text-gray-600">Fecha del evento (al menos 4 meses desde hoy)<input type="date" min={minEvento()} className={input} value={f.fecha_evento} onChange={set('fecha_evento')}/></label>
     <label className="block text-xs font-bold text-gray-600">Sede<select className={input} value={f.sede_id} onChange={set('sede_id')}><option value="">Elige la sede</option>{sedes.map(s=><option key={s.id} value={s.id}>{s.nombre}</option>)}</select></label>
     <div className="grid grid-cols-2 gap-3">
      <label className="block text-xs font-bold text-gray-600">Cuota mensual (desde $150.000)<input className={input} inputMode="numeric" value={f.cuota_mensual} onChange={e=>setF({...f,cuota_mensual:e.target.value.replace(/\D/g,'')})}/>
