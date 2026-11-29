@@ -117,6 +117,7 @@ export default function NuevoContratoPage() {
     whatsapp: '',
     cliente_email: '',
     direccion: '',
+    ciudad: '',
     quinceanera_name: '',
 
     // Logística
@@ -287,14 +288,14 @@ export default function NuevoContratoPage() {
   const loadVisit=(id:string,isLive:()=>boolean=()=>true)=>{
     setFirstVisitLoading(true);setFirstVisitError('');
     return (async()=>{
-      const {data:c,error}=await supabase.from('primeras_citas').select('id,codigo,sede_id,cliente_nombre,telefono,email,cliente_documento,estado,promocion_id').eq('id',id).single();
+      const {data:c,error}=await supabase.from('primeras_citas').select('id,codigo,sede_id,cliente_nombre,telefono,email,cliente_documento,estado,promocion_id,ciudad').eq('id',id).single();
       if(error||!c)throw new Error('No puedes acceder a esta primera cita. Vuelve al Calendario.');
       if(c.estado==='cancelada')throw new Error('La visita está cancelada.');
       const {data:existing,error:ce}=await supabase.from('contratos').select('id').eq('primera_cita_id',id).maybeSingle();
       if(ce)throw new Error('No se pudo verificar si la cita ya tiene contrato.');
       if(existing)throw new Error('Esta cita ya tiene un contrato. Ábrelo desde Calendario.');
       const site=sedesList.find(s=>s.id===c.sede_id);if(!site)throw new Error('La sede de la cita no está disponible.');
-      if(isLive()){setFirstVisit(c);if(c.promocion_id)setPromoId(prev=>prev||c.promocion_id);setFormData(prev=>({...prev,cliente_nombre:c.cliente_nombre,whatsapp:c.telefono,cliente_email:c.email||'',cliente_documento:prev.cliente_documento||c.cliente_documento||'',sede_id:site.id,sede:site.nombre}));}
+      if(isLive()){setFirstVisit(c);if(c.promocion_id)setPromoId(prev=>prev||c.promocion_id);setFormData(prev=>({...prev,cliente_nombre:c.cliente_nombre,whatsapp:c.telefono,cliente_email:c.email||'',cliente_documento:prev.cliente_documento||c.cliente_documento||'',ciudad:prev.ciudad||c.ciudad||'',sede_id:site.id,sede:site.nombre}));}
     })().catch(e=>{if(isLive())setFirstVisitError(e.message);}).finally(()=>{if(isLive())setFirstVisitLoading(false);});
   };
   useEffect(()=>{
@@ -453,6 +454,7 @@ export default function NuevoContratoPage() {
           whatsapp: contract.cliente_whatsapp || '',
           cliente_email: contract.cliente_email || '',
           direccion: contract.cliente_direccion || '',
+          ciudad: contract.ciudad || '',
           quinceanera_name: contract.quinceanera_name || '',
           tipo_evento: contract.tipo_evento || 'Evento',
           fecha_evento: contract.fecha_evento || '',
@@ -1184,6 +1186,7 @@ export default function NuevoContratoPage() {
         cliente_whatsapp: formData.whatsapp.trim(),
         cliente_email: formData.cliente_email.trim(),
         cliente_direccion: formData.direccion.trim(),
+        ciudad: formData.ciudad.trim() || null,
         quinceanera_name: formData.quinceanera_name.trim(),
 
         // Logística
@@ -1337,6 +1340,7 @@ export default function NuevoContratoPage() {
       cliente_whatsapp: formData.whatsapp.trim(),
       cliente_email: formData.cliente_email.trim(),
       cliente_direccion: formData.direccion.trim(),
+        ciudad: formData.ciudad.trim() || null,
       quinceanera_name: formData.quinceanera_name.trim(),
       sede: formData.sede,
       sede_id: formData.sede_id,
@@ -1418,7 +1422,7 @@ export default function NuevoContratoPage() {
 
     if (error) throw error;
     await guardarConceptosContrato(editingContractId, conceptosLineas);
-    await supabase.from('contratos').update({ tipo_documento_cliente: formData.tipo_documento_cliente || null, tipo_documento_titular: formData.tipo_documento_titular || null, documento_titular: formData.documento_titular || null }).eq('id', editingContractId);
+    await supabase.from('contratos').update({ tipo_documento_cliente: formData.tipo_documento_cliente || null, tipo_documento_titular: formData.tipo_documento_titular || null, documento_titular: formData.documento_titular || null, ciudad: formData.ciudad.trim() || null }).eq('id', editingContractId);
     await syncRetablo(editingContractId);
 
     toast.success(`✅ Contrato ${editingContractNumber || data?.numero_contrato || ''} actualizado correctamente`);
@@ -1597,6 +1601,7 @@ export default function NuevoContratoPage() {
         cliente_whatsapp: formData.whatsapp.trim(),
         cliente_email: formData.cliente_email.trim(),
         cliente_direccion: formData.direccion.trim(),
+        ciudad: formData.ciudad.trim() || null,
         quinceanera_name: formData.quinceanera_name.trim(),
 
         // Logística
@@ -1935,7 +1940,8 @@ export default function NuevoContratoPage() {
               {renderTextInput("Nombre Completo", "cliente_nombre", <User className="w-4 h-4 text-rose-500" />, "text", true)}
               {renderTextInput("WhatsApp", "whatsapp", <Phone className="w-4 h-4 text-rose-500" />, "tel", true)}
               {renderTextInput("Correo", "cliente_email", <Mail className="w-4 h-4 text-rose-500" />, "email", true)}
-              {renderTextInput("Dirección", "direccion", <MapPin className="w-4 h-4 text-rose-500" />, "text", false, "lg:col-span-2")}
+              {renderTextInput("Dirección", "direccion", <MapPin className="w-4 h-4 text-rose-500" />, "text", false)}
+              {renderTextInput("Ciudad o municipio", "ciudad", <MapPin className="w-4 h-4 text-rose-500" />, "text", false)}
               {renderTextInput("Nombre de la Quinceañera", "quinceanera_name", <User className="w-4 h-4 text-emerald-500" />, "text", true, "lg:col-span-2")}
             </div>
           </section>
