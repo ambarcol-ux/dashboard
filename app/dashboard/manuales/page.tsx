@@ -460,7 +460,7 @@ const MANUAL_DATA = [
       { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **PLAN AHORRO XV**.' },
       { type: 'steps', title: '📝 Inscribir una familia', items: [
         '**Paso 1 · Abrir:** toca **Inscribir familia**.',
-        '**Paso 2 · Sede y evento:** elige la **Sede** y la **Fecha del evento** (al menos 6 meses después de hoy).',
+        '**Paso 2 · Sede y evento:** elige la **Sede** y la **Fecha del evento** (al menos 4 meses después de hoy).',
         '**Paso 3 · Quién ahorra:** escribe **Quién ahorra (mamá, papá o acudiente)**, su **Cédula (opcional)** y su **Celular (WhatsApp)**.',
         '**Paso 4 · Más datos:** si los tienes, llena **Correo (opcional)** y **Nombre de la quinceañera (opcional)**.',
         '**Paso 5 · Cuota:** escribe la **Cuota mensual (mínimo $150.000)** y el **Día de pago de cada mes**.',
