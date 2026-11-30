@@ -1,0 +1,28 @@
+# Pruebas automáticas del ERP: corren en cada cambio propuesto (pull request) y al publicar en main.
+# Si algo falla, GitHub marca el cambio en rojo y no se debe publicar.
+name: Pruebas ERP
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Instalar dependencias
+        run: npm ci
+      - name: Revisar tipos (TypeScript)
+        run: npx tsc --noEmit -p .
+      - name: Pruebas automáticas
+        run: node --test tests/*.test.cjs

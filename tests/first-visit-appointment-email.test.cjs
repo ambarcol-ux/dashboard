@@ -11,7 +11,7 @@ for(const [sede,dir,tel,wa] of sites){
  assert.match(m.text,/vestido ideal/);assert(m.html.includes(dir.replace('#','#')));
 }
 let m=appointmentEmail('reserva',{fecha:'2026-10-15',hora:'15:00',modalidad:'virtual',sede:'Bogotá'},'Ana',url);
-assert.match(m.text,/virtual con Ámbar Couture/);assert(!m.text.includes('Dirección'));assert.match(m.text,/Te enviaremos el enlace/);assert(m.text.includes('305 807 3210'));
+assert.match(m.text,/virtual con Ámbar Couture/);assert(!m.text.includes('Dirección'));assert.match(m.text,/videollamada de WhatsApp/);assert(m.text.includes('305 807 3210'));
 m=appointmentEmail('confirmacion',{fecha:'2026-10-15',hora:'15:00',modalidad:'virtual',sede:'Bogotá',enlace_virtual:'https://meet.google.com/abc-defg-hij'},'Ana',url);
 assert(m.text.includes('meet.google.com/abc-defg-hij'));
 m=appointmentEmail('reprogramacion',{fecha:'2026-10-16',hora:'10:00',modalidad:'presencial',sede:'Pereira',anterior:{fecha:'2026-10-15',hora:'15:00',modalidad:'presencial',sede:'Pereira'}},'Ana <b>',url);
