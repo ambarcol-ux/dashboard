@@ -296,7 +296,8 @@ export async function sendJob(db:SupabaseClient,c:SiigoCred,j:Job):Promise<Sent>
   if(!items.length)throw new SiigoError('La factura no tiene ítems en Siigo.');
   // Concepts added to the contract (laundry, bows…) go as their own line with their Siigo product; only the rest adjusts the dress line.
   const meta=Math.round(((Number(inv.total)||items.reduce((s,x)=>s+x.price*x.quantity,0))+dif)*100)/100;
-  if(dif>0&&j.contrato_id){
+  // d.conceptos: relabel an invoice (e.g. an additional one) with the contract's concepts without changing its total.
+  if((dif>0||d.conceptos)&&j.contrato_id){
    const {data:lin}=await db.from('contrato_conceptos').select('descripcion,cantidad,valor_unitario,concepto:conceptos_contrato(id,codigo,nombre,siigo_productos)').eq('contrato_id',j.contrato_id).order('created_at');
    for(const x of ((lin||[]) as Value[]).filter(x=>Number(x.valor_unitario)*Number(x.cantidad)>0)){
     const cp=x.concepto as Value,code=await ensureConcepto(c,db,cp);
@@ -306,6 +307,7 @@ export async function sendJob(db:SupabaseClient,c:SiigoCred,j:Job):Promise<Sent>
   }
   const resto=Math.round((meta-items.reduce((s,x)=>s+x.price*x.quantity,0))*100)/100;
   items[0].price=Math.round((items[0].price+resto/items[0].quantity)*100)/100;
+  if(items[0].price===0&&items.length>1)items.shift();
   if(items[0].price<=0)throw new SiigoError('El nuevo valor deja la factura en cero o negativo: corrígela con nota crédito.');
   const credito=c.parametros.formas_pago?.credito;if(!credito)throw new SiigoError('Falta la forma de pago «crédito / clientes nacionales» en Facturación por sede.');
   const payments=((inv.payments||[]) as Value[]).map(p=>({id:Number(p.id),value:Number(p.value)||0,due_date:fecha(p.due_date||inv.date)}));
