@@ -1349,7 +1349,7 @@ const MANUAL_DATA = [
         '**Paso 1 · Elegir la sede:** en **Reportes y Estadísticas** elige **🌍 Sede Global** o una sede.',
         '**Paso 2 · Elegir el periodo:** **Mes Actual**, **Mes Anterior**, **Últimos 3 Meses**, **Año Actual** o **Rango Personalizado** (con las dos fechas).',
         '**Paso 3 · Actualizar:** toca **REFRESCAR**.',
-        '**Paso 4 · Leer las cifras:** **Facturado Total**, **Facturado del Mes** y **Pendiente por Recaudar**.',
+        '**Paso 4 · Leer las cifras:** **Facturado Total**, **Facturado del Mes** (valor de los contratos), **Recaudado del periodo (real)** (abonos y ventas que entraron, sin depósitos) y **Pendiente por Recaudar**.',
         '**Paso 5 · Ranking:** revisa **Top 10 Vestidos más Rentados** (con sus alquileres confirmados) para decidir compras y promociones.'
       ] },
       { type: 'warning', title: '⚠️ ¡Ojo con esto!', content: 'Bancos y ganancia son **aproximados** mientras todas las sedes registren cada movimiento en **Cierres de caja**. El valor del inventario suma solo los vestidos con costo registrado. **Siigo confirma lo contable.** Si en el embudo salen citas «sin origen», regístralo en Primeras visitas › Origen de la cita.' },

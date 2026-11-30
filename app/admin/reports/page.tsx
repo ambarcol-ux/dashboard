@@ -1,6 +1,7 @@
 'use client';
 import {useVerifiedAccess} from '@/components/VerifiedAccessProvider';
 import { totalPorCobrar, type Cobro } from '@/lib/cobros';
+import { collectPages } from '@/lib/collect-pages';
 
 import React, { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
@@ -26,6 +27,8 @@ export default function ReportsPage() {
   });
   const [fetchingKPIs, setFetchingKPIs] = useState(false);
   const [financeStats, setFinanceStats] = useState({ facturadoTotal: 0, facturadoMes: 0, pendienteRecaudar: 0 });
+  // Real collection of the period: contract payments by payment date + dress sales and other cash income (no deposits, no cash base).
+  const [recaudoReal, setRecaudoReal] = useState<number | null>(null);
 
   const formatSedeName = (name: string) => {
     if (!name) return '';
@@ -207,6 +210,16 @@ export default function ReportsPage() {
         pendienteRecaudar: totalPendienteDb
       });
 
+      const dia = (iso: string) => new Date(iso).toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
+      const desde = dia(startDate), hasta = dia(endDate), sede = currentFilters.sede !== 'global' ? currentFilters.sede : null;
+      try {
+        const [pg, cj] = await Promise.all([
+          collectPages((a, b) => { let q = supabase.from('pagos').select('id,valor_pagado,contratos!inner(sede_id)').is('anulado_at', null).gte('fecha_pago', desde).lte('fecha_pago', hasta + 'T23:59:59').order('id').range(a, b); if (sede) q = q.eq('contratos.sede_id', sede); return q; }),
+          collectPages((a, b) => { let q = supabase.from('caja_movimientos').select('id,valor').eq('tipo', 'ingreso').is('anulado_at', null).gte('fecha', desde).lte('fecha', hasta).not('categoria', 'in', '("Base de caja","Pago de contrato")').or('origen.is.null,origen.eq.venta').order('id').range(a, b); if (sede) q = q.eq('sede_id', sede); return q; }),
+        ]);
+        setRecaudoReal((pg as { valor_pagado: number }[]).reduce((t, x) => t + Number(x.valor_pagado || 0), 0) + (cj as { valor: number }[]).reduce((t, x) => t + Number(x.valor || 0), 0));
+      } catch { setRecaudoReal(null); }
+
     } catch (err: any) {
       console.error('Error fetching KPIs:', err?.message || JSON.stringify(err) || err);
       toast.error('Error al cargar estadísticas.');
@@ -304,7 +317,7 @@ export default function ReportsPage() {
           </div>
 
           {/* FINANCIAL STATS GRID (3 columns) */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
              {/* Card 1: Facturado Total */}
              <div className="bg-white p-6 rounded-[2rem] shadow-sm border border-gray-100 flex items-center gap-5 group hover:border-rose-200 transition-all">
                 <div className="p-4 bg-emerald-50 text-emerald-500 rounded-2xl group-hover:scale-110 transition-transform">
@@ -328,6 +341,20 @@ export default function ReportsPage() {
                    <h3 className="text-2xl font-black text-gray-900 leading-none tracking-tighter">
                      {fetchingKPIs ? '...' : `$${financeStats.facturadoMes.toLocaleString('es-CO')}`}
                    </h3>
+                </div>
+             </div>
+
+             {/* Recaudado real del periodo */}
+             <div className="bg-white p-6 rounded-[2rem] shadow-sm border-2 border-emerald-200 flex items-center gap-5">
+                <div className="p-4 bg-emerald-600 rounded-2xl text-white">
+                   <DollarSign className="w-6 h-6" />
+                </div>
+                <div>
+                   <p className="text-[10px] font-black text-emerald-700 uppercase tracking-widest leading-none mb-1">Recaudado del periodo (real)</p>
+                   <h3 className="text-2xl font-black text-gray-900 leading-none tracking-tighter">
+                     {fetchingKPIs ? '...' : recaudoReal === null ? '—' : `$${recaudoReal.toLocaleString('es-CO')}`}
+                   </h3>
+                   <p className="text-[10px] text-gray-400 font-bold mt-1">Abonos y ventas que entraron · sin depósitos</p>
                 </div>
              </div>
 
