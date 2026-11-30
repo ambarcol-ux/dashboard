@@ -9,7 +9,9 @@ export type Params={envio_activo?:boolean;tipo_factura_defecto?:'electronica'|'i
  documentos?:{factura_electronica?:number;factura_ingreso?:number;recibo_caja?:number;nota_credito?:number;nota_credito_electronica?:number;comprobante_devolucion?:number;comprobante_interno?:number;gasto?:number;compra?:number;soporte?:number};
  formas_pago?:Record<string,number>;cuentas?:Record<string,string>;ciudad?:{state_code:string;city_code:string};
  /** Partner name → cédula (loans) and the store's own NIT for internal journals. */
- socios?:Record<string,string>;tercero_defecto?:string};
+ socios?:Record<string,string>;tercero_defecto?:string;
+ /** Pilot: a higher value goes into the same invoice even if it has cash receipts (they are taken off and created again). */
+ adicional_misma_factura?:boolean};
 const API='https://api.siigo.com';
 const CITY:Record<string,{state_code:string;city_code:string}>={villavicencio:{state_code:'50',city_code:'50001'},'bogotá':{state_code:'11',city_code:'11001'},bogota:{state_code:'11',city_code:'11001'},
  pereira:{state_code:'66',city_code:'66001'},barranquilla:{state_code:'08',city_code:'08001'}};
@@ -101,6 +103,35 @@ const cuentaCaja=(c:SiigoCred,medio:string,cuenta:string|null)=>{
 const doc=(c:SiigoCred,k:keyof NonNullable<Params['documentos']>,label:string)=>{const id=c.parametros.documentos?.[k];if(!id)throw new SiigoError(`Falta elegir el tipo de documento «${label}» en Facturación por sede.`);return {id};};
 /** «FV-2-756» → prefix FV-2, consecutive 756. */
 const split=(name:string)=>{const m=/^(.*)-(\d+)$/.exec(String(name||''));return m?{prefix:m[1],consecutive:Number(m[2])}:null;};
+
+/** Pilot (Params.adicional_misma_factura): Siigo does not edit an invoice with crossed cash receipts, so its receipts are taken off, the
+ *  invoice is edited and the receipts are created again with the same date, value, payment form and note (Siigo gives them a new number,
+ *  updated in the ERP). Returns null when nothing was changed (the caller falls back to the additional invoice). */
+async function editarConRecibos(c:SiigoCred,db:SupabaseClient,f:Value,inv:Value,body:Value):Promise<Value|null>{
+ const s=split(String(f.numero||''));if(!s)return null;
+ const cliente=String((inv.customer as Value)?.identification||'');
+ const cruza=(it:Value)=>String(it.due?.prefix)===s.prefix&&Number(it.due?.consecutive)===s.consecutive;
+ let vs:Value[];
+ try{vs=(await siigoAll(c,`/v1/vouchers?created_start=${fecha(inv.date)}`,20)).filter(v=>v.type==='DebtPayment'&&String((v.customer as Value)?.identification||'')===cliente&&((v.items||[]) as Value[]).some(cruza));}catch{return null;}
+ if(!vs.length)return null;
+ const planes=vs.map(v=>({v,b:{document:{id:Number((v.document as Value)?.id)},date:fecha(v.date),type:'DebtPayment',customer:{identification:cliente,branch_office:Number((v.customer as Value)?.branch_office)||0},
+  items:((v.items||[]) as Value[]).map(it=>({due:{prefix:String(it.due?.prefix||''),consecutive:Number(it.due?.consecutive),quote:Number(it.due?.quote)||1,date:fecha(it.due?.date)},value:Number(it.value)})),
+  payment:{id:Number((v.payment as Value)?.id),value:Number((v.payment as Value)?.value)},observations:String(v.observations||'')}}));
+ if(planes.some(p=>!p.b.document.id||!p.b.payment.id||!(p.b.payment.value>0)||!p.b.items.length||p.b.items.some(it=>!it.due.prefix||!(it.value>0))))return null;
+ const quitados:typeof planes=[];
+ const reponer=async()=>{const out:Value[]=[];
+  for(const p of quitados){let r:Value;
+   try{r=await siigo(c,'/v1/vouchers',{method:'POST',body:p.b});}
+   catch(e){throw new SiigoError(`Se retiró el recibo ${p.v.name} de ${f.numero} y Siigo no dejó crearlo de nuevo: la contadora debe crearlo igual (${(e as Error).message}).`,0,{recibo:p.v});}
+   out.push({antes:String(p.v.name),ahora:String(r.name),id:String(r.id)});
+   await db.from('siigo_documentos').update({siigo_id:String(r.id),siigo_numero:String(r.name),updated_at:new Date().toISOString()}).eq('tipo','recibo_caja').eq('siigo_numero',String(p.v.name));}
+  return out;};
+ try{for(const p of planes){await siigo(c,`/v1/vouchers/${p.v.id}`,{method:'DELETE'});quitados.push(p);}}
+ catch{await reponer();return null;}
+ let r:Value;
+ try{r=await siigo(c,`/v1/invoices/${f.siigo_id}`,{method:'PUT',body});}catch{await reponer();return null;}
+ return {...r,recibos_rehechos:await reponer()};
+}
 
 export type Job={id:string;sede_id:string;tipo:string;datos:Value;intentos:number;contrato_id:string|null;cliente:Value|null;contrato:Value|null;factura:Value|null;cuenta_id:string|null};
 export type Sent={siigoId:string|null;numero:string|null;respuesta:Value;esperar?:boolean;mensaje?:string};
@@ -316,13 +347,16 @@ export async function sendJob(db:SupabaseClient,c:SiigoCred,j:Job):Promise<Sent>
   if(!cr&&dif<0||cr&&cr.value<0)throw new SiigoError('La factura ya tiene pagos por más del nuevo valor: la contadora debe corregirla en Siigo.');
   const cust=(inv.customer||{}) as Value;
   let r:Value;
+  const body={document:{id:docId},date:fecha(inv.date),customer:{identification:cust.identification,branch_office:Number(cust.branch_office)||0},
+    ...(inv.seller?{seller:inv.seller}:{}),observations:String(inv.observations||obs).slice(0,4000),items,payments:payments.filter(p=>p.value>0)};
   try{
-   r=await siigo(c,`/v1/invoices/${f.siigo_id}`,{method:'PUT',body:{document:{id:docId},date:fecha(inv.date),customer:{identification:cust.identification,branch_office:Number(cust.branch_office)||0},
-    ...(inv.seller?{seller:inv.seller}:{}),observations:String(inv.observations||obs).slice(0,4000),items,payments:payments.filter(p=>p.value>0)}});
+   r=await siigo(c,`/v1/invoices/${f.siigo_id}`,{method:'PUT',body});
   }catch(e){
    // Siigo does not edit an invoice that already has cash receipts crossed with it: the difference goes as an additional «factura de
    // ingreso» (higher value) or a partial credit note (lower), and later payments are crossed with what is pending (recibo_caja).
    if(!(e instanceof SiigoError)||!/update_not_allowed/.test(e.message))throw e;
+   const misma=dif>0&&c.parametros.adicional_misma_factura?await editarConRecibos(c,db,f as Value,inv,body):null;
+   if(misma)return {siigoId:String(misma.id||f.siigo_id),numero:String(misma.name||f.numero),respuesta:{...misma,total:Number(misma.total)||Number(inv.total)+dif,editada:true}};
    const {data:orig}=await db.from('siigo_documentos').select('id').eq('tipo','factura').eq('siigo_id',f.siigo_id).limit(1).maybeSingle();
    if(dif<0){
     if(!orig)throw e;
