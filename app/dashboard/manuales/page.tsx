@@ -813,7 +813,7 @@ const MANUAL_DATA = [
         '**Paso 5 · Cerrar:** toca **Registrar movimiento** y luego cierra la caja. Sin la consignación no deja cerrar.'
       ] },
       { type: 'steps', title: '📝 Las otras pestañas', items: [
-        '**¿Dónde está la plata?:** elige **Desde** y **Hasta** y ve, por cada cuenta, lo que **Entró**, **Salió** y el **Neto**, más el **Efectivo en caja (último cierre)**. Abajo, **Registrado en el ERP pero no en la caja** muestra los pagos que nadie ha agregado a la caja.',
+        '**¿Dónde está la plata?:** elige la **Sede** (o «Todas las sedes»), **Desde** y **Hasta** y ve, por cada cuenta, lo que **Entró**, **Salió** y el **Neto**, más el **Efectivo en caja (último cierre)**. Abajo, **Registrado en el ERP pero no en la caja** muestra los pagos que nadie ha agregado a la caja.',
         '**Depósitos (aparte):** los depósitos en garantía por sede y medio (**Recibidos**, **Devueltos**, **Retenido**, **Neto**). No entran a la caja ni a su cierre.',
         '**Cuadre con Siigo:** elige **Sede**, **Desde** y **Hasta**. Cada movimiento del ERP sale con su lugar en la **Caja** y su documento en **Siigo**; lo que no cuadra sale en **Novedad**.',
         '**Cuentas y caja menor:** toca **Nueva cuenta**, elige la **Clase**, el **Banco o plataforma**, el **Tipo de cuenta**, el **Número de cuenta** o la **Llave (Bre-B)**, el **Titular** y la **Sede** (sin sede sirve para todas). Toca **Crear cuenta**. Con **Editar** y **Desactivar** la ajustas.',

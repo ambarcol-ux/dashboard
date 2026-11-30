@@ -64,31 +64,32 @@ export function EditMovement({day,movement,onClose,onDone,soloCuenta=false}:{day
 }
 
 /** "¿Dónde está la plata?": where the money of the period is (each site's petty cash, each bank, each wallet) and what is still not in the cash register. */
-export function WhereIsMoneyView({today}:{today:string}){
- const [desde,setDesde]=useState(today.slice(0,8)+'01'),[hasta,setHasta]=useState(today),[data,setData]=useState<WhereIsMoney|null>(null),[error,setError]=useState(''),[version,setVersion]=useState(0);
- const loading=!error&&(data===null||data.desde!==desde||data.hasta!==hasta);
+export function WhereIsMoneyView({today,sites=[]}:{today:string;sites?:{sede_id:string;sede:string}[]}){
+ const [sede,setSede]=useState(''),[desde,setDesde]=useState(today.slice(0,8)+'01'),[hasta,setHasta]=useState(today),[data,setData]=useState<WhereIsMoney|null>(null),[error,setError]=useState(''),[version,setVersion]=useState(0);
+ const loading=!error&&(data===null||data.desde!==desde||data.hasta!==hasta||(data as WhereIsMoney&{sede?:string}).sede!==sede);
  useEffect(()=>{
   let live=true;
   void (async()=>{
-   const {data:res,error:re}=await supabase.rpc('donde_esta_la_plata',{p_desde:desde,p_hasta:hasta});
+   const {data:res,error:re}=await supabase.rpc('donde_esta_la_plata',{p_desde:desde,p_hasta:hasta,p_sede:sede||null});
    if(!live)return;
-   if(re){setError(re.message);setData(null);}else{setError('');setData(res as WhereIsMoney);}
+   if(re){setError(re.message);setData(null);}else{setError('');setData({...(res as WhereIsMoney),sede} as WhereIsMoney);}
   })();
   return()=>{live=false;};
- },[desde,hasta,version]);
+ },[desde,hasta,sede,version]);
  const rows=data?.cuentas||[],sum=(k:'ingresos'|'egresos'|'neto')=>rows.reduce((t,r)=>t+Number(r[k]||0),0);
  const cash=rows.filter(r=>r.tipo==='efectivo'),banks=rows.filter(r=>r.tipo==='banco'||r.tipo==='billetera'),unassigned=rows.filter(r=>r.tipo==='sin_cuenta');
  const neto=(list:typeof rows)=>list.reduce((t,r)=>t+Number(r.neto||0),0);
  return <>
   <div className={styles.toolbar} style={{marginBottom:18}}>
+   {sites.length>1&&<label>Sede<select value={sede} onChange={e=>{setError('');setSede(e.target.value);}}><option value="">Todas las sedes</option>{sites.map(s=><option key={s.sede_id} value={s.sede_id}>{s.sede}</option>)}</select></label>}
    <label>Desde<input type="date" max={hasta} value={desde} onChange={e=>{if(e.target.value){setError('');setDesde(e.target.value);}}}/></label>
    <label>Hasta<input type="date" max={today} value={hasta} onChange={e=>{if(e.target.value){setError('');setHasta(e.target.value);if(e.target.value<desde)setDesde(e.target.value);}}}/></label>
    <button className={styles.button} onClick={()=>{setData(null);setVersion(v=>v+1);}} disabled={loading}><RefreshCw size={14} style={{display:'inline',verticalAlign:'-2px'}}/> {loading?'Actualizando…':'Actualizar'}</button>
   </div>
   {error&&<p role="alert" className={styles.error}>{error}</p>}
   <div className={styles.stats}>
-   <div><span>Entró (todas las cuentas)</span><strong className={styles.in}>{money(sum('ingresos'))}</strong></div>
-   <div><span>Salió (todas las cuentas)</span><strong className={styles.out}>{money(sum('egresos'))}</strong></div>
+   <div><span>Entró ({sede?sites.find(s=>s.sede_id===sede)?.sede:'todas las cuentas'})</span><strong className={styles.in}>{money(sum('ingresos'))}</strong></div>
+   <div><span>Salió ({sede?sites.find(s=>s.sede_id===sede)?.sede:'todas las cuentas'})</span><strong className={styles.out}>{money(sum('egresos'))}</strong></div>
    <div><span>💵 Neto en cajas menores</span><strong>{money(neto(cash))}</strong></div>
    <div><span>🏦 Neto en bancos y billeteras</span><strong>{money(neto(banks))}</strong></div>
    {unassigned.length>0&&<div><span>❔ Sin cuenta asignada</span><strong className={styles.out}>{money(neto(unassigned))}</strong><span>Asígnala con “Editar” en la caja del día</span></div>}
