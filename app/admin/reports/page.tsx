@@ -2,6 +2,7 @@
 import {useVerifiedAccess} from '@/components/VerifiedAccessProvider';
 import { totalPorCobrar, type Cobro } from '@/lib/cobros';
 import { collectPages } from '@/lib/collect-pages';
+import { descargarRecaudoExcel, descargarRecaudoPdf, type RecaudoInforme } from '@/lib/recaudo-informe';
 
 import React, { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
@@ -29,6 +30,7 @@ export default function ReportsPage() {
   const [financeStats, setFinanceStats] = useState({ facturadoTotal: 0, facturadoMes: 0, pendienteRecaudar: 0 });
   // Real collection of the period: contract payments by payment date + dress sales and other cash income (no deposits, no cash base).
   const [recaudoReal, setRecaudoReal] = useState<{ total: number; abonos: number; ajustes: number; ventas: number; otros: number } | null>(null);
+  const [recaudoInforme, setRecaudoInforme] = useState<RecaudoInforme | null>(null);
 
   const formatSedeName = (name: string) => {
     if (!name) return '';
@@ -214,8 +216,8 @@ export default function ReportsPage() {
       const desde = dia(startDate), hasta = dia(endDate), sede = currentFilters.sede !== 'global' ? currentFilters.sede : null;
       try {
         const [pg, cj] = await Promise.all([
-          collectPages((a, b) => { let q = supabase.from('pagos').select('id,valor_pagado,observaciones,contratos!inner(sede_id)').is('anulado_at', null).gte('fecha_pago', desde).lte('fecha_pago', hasta + 'T23:59:59').order('id').range(a, b); if (sede) q = q.eq('contratos.sede_id', sede); return q; }),
-          collectPages((a, b) => { let q = supabase.from('caja_movimientos').select('id,valor,categoria,origen').eq('tipo', 'ingreso').is('anulado_at', null).gte('fecha', desde).lte('fecha', hasta).not('categoria', 'in', '("Base de caja","Pago de contrato")').or('origen.is.null,origen.eq.venta').order('id').range(a, b); if (sede) q = q.eq('sede_id', sede); return q; }),
+          collectPages((a, b) => { let q = supabase.from('pagos').select('id,valor_pagado,observaciones,fecha_pago,medio_pago,contratos!inner(sede_id,numero_contrato,cliente_nombre)').is('anulado_at', null).gte('fecha_pago', desde).lte('fecha_pago', hasta + 'T23:59:59').order('id').range(a, b); if (sede) q = q.eq('contratos.sede_id', sede); return q; }),
+          collectPages((a, b) => { let q = supabase.from('caja_movimientos').select('id,valor,categoria,origen,fecha,descripcion,medio').eq('tipo', 'ingreso').is('anulado_at', null).gte('fecha', desde).lte('fecha', hasta).not('categoria', 'in', '("Base de caja","Pago de contrato")').or('origen.is.null,origen.eq.venta').order('id').range(a, b); if (sede) q = q.eq('sede_id', sede); return q; }),
         ]);
         // «Ajuste:» payments were already collected (in Siigo) and registered late in the ERP.
         const pagos = pg as { valor_pagado: number; observaciones: string | null }[], caja = cj as { valor: number; categoria: string | null; origen: string | null }[];
@@ -225,7 +227,14 @@ export default function ReportsPage() {
         const ventas = sum(caja.filter(x => x.origen === 'venta' || x.categoria === 'Venta de vestido'), x => Number(x.valor || 0));
         const otros = sum(caja, x => Number(x.valor || 0)) - ventas;
         setRecaudoReal({ total: abonos + ajustes + ventas + otros, abonos, ajustes, ventas, otros });
-      } catch { setRecaudoReal(null); }
+        type PagoFila = { valor_pagado: number; observaciones: string | null; fecha_pago: string; medio_pago: string | null; contratos: { numero_contrato: string | null; cliente_nombre: string | null } | null };
+        type CajaFila = { valor: number; categoria: string | null; origen: string | null; fecha: string; descripcion: string | null; medio: string | null };
+        setRecaudoInforme({
+          sede: sede ? (sedes.find((x: { id: string; nombre: string }) => x.id === sede)?.nombre || 'Sede') : 'Todas las sedes', desde, hasta,
+          abonos: (pg as unknown as PagoFila[]).map(x => ({ fecha: String(x.fecha_pago).slice(0, 10), contrato: x.contratos?.numero_contrato || '', clienta: String(x.contratos?.cliente_nombre || '').trim(), valor: Number(x.valor_pagado || 0), medio: x.medio_pago || '', ajuste: String(x.observaciones || '').startsWith('Ajuste:') })).sort((a, b) => b.fecha.localeCompare(a.fecha)),
+          otros: (cj as unknown as CajaFila[]).map(x => ({ fecha: x.fecha, concepto: x.descripcion || x.categoria || 'Ingreso', valor: Number(x.valor || 0), medio: x.medio || '', venta: x.origen === 'venta' || x.categoria === 'Venta de vestido' })).sort((a, b) => b.fecha.localeCompare(a.fecha)),
+        });
+      } catch { setRecaudoReal(null); setRecaudoInforme(null); }
 
     } catch (err: any) {
       console.error('Error fetching KPIs:', err?.message || JSON.stringify(err) || err);
@@ -368,6 +377,10 @@ export default function ReportsPage() {
                      {recaudoReal.ventas > 0 && <li>Ventas de vestidos: ${recaudoReal.ventas.toLocaleString('es-CO')}</li>}
                      {recaudoReal.otros > 0 && <li>Otros ingresos (arreglos, accesorios…): ${recaudoReal.otros.toLocaleString('es-CO')}</li>}
                    </ul>}
+                   {recaudoInforme && !fetchingKPIs && <div className="flex gap-2 mt-3">
+                     <button type="button" onClick={() => void descargarRecaudoPdf(recaudoInforme)} className="px-3 py-1.5 rounded-xl bg-gray-900 text-white text-[11px] font-black">⬇ Informe PDF</button>
+                     <button type="button" onClick={() => void descargarRecaudoExcel(recaudoInforme)} className="px-3 py-1.5 rounded-xl border border-gray-200 text-gray-700 text-[11px] font-black">⬇ Excel</button>
+                   </div>}
                 </div>
              </div>
 
