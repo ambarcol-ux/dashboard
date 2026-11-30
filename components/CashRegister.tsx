@@ -131,7 +131,7 @@ export default function CashRegister({profile}:{profile:Profile}){
  const siteName=sites.find(s=>s.sede_id===sede)?.sede||'';
  const tabs=<div className={styles.tabs} role="tablist">{([['caja','Caja del día'],['plata','¿Dónde está la plata?'],['depositos','Depósitos (aparte)'],['siigo','Cuadre con Siigo'],...(seesAll||puedeCuentas?[['cuentas','Cuentas y caja menor']]:[])] as [typeof view,string][]).map(([k,label])=>
   <button key={k} role="tab" aria-selected={view===k} className={`${styles.tab} ${view===k?styles.tabActive:''}`} onClick={()=>setView(k)}>{label}</button>)}</div>;
- if(view==='plata')return <>{tabs}<WhereIsMoneyView today={today}/></>;
+ if(view==='plata')return <>{tabs}<WhereIsMoneyView today={today} sites={sites}/></>;
  if(view==='depositos')return <>{tabs}<DepositsView today={today}/></>;
  if(view==='siigo')return <>{tabs}<SiigoConciliacion sites={sites} sede={sede===ALL?'':sede} today={today}/></>;
  if(view==='cuentas')return <>{tabs}{seesAll&&<CashStartAdmin isAdmin={finanzas} today={today}/>}{seesAll&&<CashLimitsAdmin sites={sites}/>}<AccountsAdmin sites={sites} isAdmin={finanzas} canManage={puedeCuentas}/></>;
