@@ -29,7 +29,9 @@ export default function CobrosModule({userId}:{userId:string}){
    &&(!t||`${c.numero_contrato} ${c.cliente_nombre}`.toLowerCase().includes(t));})
   .sort((a,b)=>ORDEN.indexOf(plazoCobro(a,hoy))-ORDEN.indexOf(plazoCobro(b,hoy))||String(fechaEntrega(a)).localeCompare(String(fechaEntrega(b)))),[rows,sede,asesora,mios,plazo,q,hoy,userId]);
  const total=list.reduce((s,c)=>s+porCobrar(c),0);
- const resumen=ORDEN.map(p=>{const r=rows.filter(c=>plazoCobro(c,hoy)===p);return {p,n:r.length,v:r.reduce((s,c)=>s+porCobrar(c),0)};});
+ // The cards follow the same filters as the list (store, adviser, «solo mis contratos», search), except the term itself: each card is one term.
+ const base=rows.filter(c=>{const t=q.trim().toLowerCase();return (!sede||(c.sede||'Sin sede')===sede)&&(!asesora||asesoraDe(c)===asesora)&&(!mios||c.asesora_id===userId)&&(!t||`${c.numero_contrato} ${c.cliente_nombre}`.toLowerCase().includes(t));});
+ const resumen=ORDEN.map(p=>{const r=base.filter(c=>plazoCobro(c,hoy)===p);return {p,n:r.length,v:r.reduce((s,c)=>s+porCobrar(c),0)};});
  const exportar=async()=>{const headers=['Contrato','Cliente','WhatsApp','Sede','Asesora','Estado','Entrega','Días','Plazo','Total contrato','Abonado','Multas','Por cobrar'];
   await writeXlsxFile([headers.map(value=>({value,fontWeight:'bold' as const})),...list.map(c=>[c.numero_contrato,c.cliente_nombre,c.cliente_whatsapp||c.whatsapp||'',c.sede,asesoraDe(c),c.estado,fechaEntrega(c)||'',diasParaEntrega(c,hoy)??'',PLAZOS[plazoCobro(c,hoy)],
    (Number(c.valor_total)||0)+(Number(c.total_arreglos)||0),Number(c.anticipo)||0,Number(c.total_multas)||0,porCobrar(c)].map(value=>({value:value??''})))],{fileName:`cuentas-por-cobrar-${hoy}.xlsx`});};
