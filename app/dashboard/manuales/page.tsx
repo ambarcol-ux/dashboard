@@ -524,7 +524,7 @@ const MANUAL_DATA = [
         '**Paso 2 · Revisar:** si el vestido no se puede vender, el ERP dice por qué (no marcado «Venta», sin precio o vendido) y te da **Abrir en Inventario**.',
         '**Paso 3 · Vender:** toca **Vender** en el vestido. Se abre **Vender vestido**.',
         '**Paso 4 · Descuento (opcional):** escribe el **Descuento** y el **Motivo del descuento**. Revisa el **Total a cobrar**.',
-        '**Paso 5 · Pago:** elige el **Medio de pago** y, si no es efectivo, la **Cuenta que recibió**.',
+        '**Paso 5 · Pago:** elige el **Medio de pago** y, si no es efectivo, la **Cuenta que recibió**. Si la clienta deja saldo (solo sede piloto), escribe en **Paga hoy** lo que entrega hoy: la factura de Siigo sale con el resto a crédito.',
         '**Paso 6 · Datos para la factura:** escribe **Nombre de quien compra**, **Cédula o NIT**, **Teléfono** y **Correo**.',
         '**Paso 7 · Autorización de datos:** marca el tratamiento de datos y elige **Sí autoriza** o **No autoriza**.',
         '**Paso 8 · Guardar:** toca **Registrar venta**, revisa la **Verificación final** (vestido, total, pago y datos de factura) y toca **Sí, registrar venta**. Se abre el **Comprobante** (VTA-000001…) para imprimir o guardar en PDF.'
@@ -533,6 +533,12 @@ const MANUAL_DATA = [
         '**Paso 1 · Ubicar la venta:** en **Ventas del mes** elige el **Mes** y busca la venta con factura **Pendiente**.',
         '**Paso 2 · Anotar:** toca **N° factura** y escribe el número que generó Siigo.',
         '**Paso 3 · Revisar:** la columna **Factura Siigo** muestra el número y el contador **Sin factura de Siigo** baja.'
+      ] },
+      { type: 'steps', title: '💵 Abono a una venta con saldo', items: [
+        '**Paso 1 · Ubicar la venta:** en **Ventas del mes** elige el **Mes** de la venta; en la columna **Total** aparece **Saldo $…**.',
+        '**Paso 2 · Abonar:** toca **Abono**, escribe el **Valor del abono**, el **Medio de pago** y, si no es efectivo, la **Cuenta que recibió**.',
+        '**Paso 3 · Guardar:** toca **Registrar abono**. Entra a la caja de hoy como «Venta de vestido», va a Siigo como recibo de caja de la factura de la venta y el saldo baja.',
+        '**Ojo:** no lo escribas a mano en la caja ni en Siigo: se duplicaría.'
       ] },
       { type: 'warning', title: '⚠️ ¡Ojo con esto!', content: 'El vestido debe estar marcado **«Venta»** en Inventario y tener precio de venta. **No se vende un vestido con contratos de alquiler activos.** El descuento debe ser menor que el precio. Solo vendes vestidos de tu sede. **Anular** una venta (administración y contabilidad) pide motivo, la saca de la caja y el vestido vuelve a estar disponible.' },
       { type: 'example', title: '💡 Ejemplo práctico', content: 'Una clienta compra el vestido 1390 de $2.000.000 con $200.000 de descuento por exhibición. Registras la venta por transferencia, le entregas el comprobante y, cuando Siigo genera la factura, anotas su número con «N° factura».' }

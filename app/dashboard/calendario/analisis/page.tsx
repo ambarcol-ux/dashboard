@@ -35,7 +35,7 @@ export default function CommercialAnalysis(){
     .then(({data})=>{if(id===request.current)setTemps((data||[]) as typeof temps);});
    void Promise.all([
     collectPages((a,b)=>supabase.from('pagos').select('id,valor_pagado,fecha_pago,contratos!inner(sede_id)').is('anulado_at',null).gte('fecha_pago',from).lte('fecha_pago',to+'T23:59:59').order('id').range(a,b)),
-    collectPages((a,b)=>supabase.from('caja_movimientos').select('id,valor,fecha,sede_id').eq('tipo','ingreso').is('anulado_at',null).gte('fecha',from).lte('fecha',to).not('categoria','in','("Base de caja","Pago de contrato")').or('origen.is.null,origen.eq.venta').order('id').range(a,b)),
+    collectPages((a,b)=>supabase.from('caja_movimientos').select('id,valor,fecha,sede_id').eq('tipo','ingreso').is('anulado_at',null).gte('fecha',from).lte('fecha',to).not('categoria','in','("Base de caja","Pago de contrato")').or('origen.is.null,origen.in.(venta,venta_abono)').order('id').range(a,b)),
    ]).then(([pg,cj])=>{if(id!==request.current)return;const r:Record<string,number>={},add=(f:string|null,sede:string|null|undefined,v:unknown)=>{if(!f||!sede)return;const k=String(f).slice(0,7)+'|'+sede;r[k]=(r[k]||0)+Number(v||0);};
     for(const x of pg as unknown as {valor_pagado:number;fecha_pago:string;contratos:{sede_id:string}|null}[])add(x.fecha_pago,x.contratos?.sede_id,x.valor_pagado);
     for(const x of cj as unknown as {valor:number;fecha:string;sede_id:string}[])add(x.fecha,x.sede_id,x.valor);

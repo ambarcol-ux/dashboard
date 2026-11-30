@@ -217,14 +217,14 @@ export default function ReportsPage() {
       try {
         const [pg, cj] = await Promise.all([
           collectPages((a, b) => { let q = supabase.from('pagos').select('id,valor_pagado,observaciones,fecha_pago,medio_pago,contratos!inner(sede_id,numero_contrato,cliente_nombre)').is('anulado_at', null).gte('fecha_pago', desde).lte('fecha_pago', hasta + 'T23:59:59').order('id').range(a, b); if (sede) q = q.eq('contratos.sede_id', sede); return q; }),
-          collectPages((a, b) => { let q = supabase.from('caja_movimientos').select('id,valor,categoria,origen,fecha,descripcion,medio').eq('tipo', 'ingreso').is('anulado_at', null).gte('fecha', desde).lte('fecha', hasta).not('categoria', 'in', '("Base de caja","Pago de contrato")').or('origen.is.null,origen.eq.venta').order('id').range(a, b); if (sede) q = q.eq('sede_id', sede); return q; }),
+          collectPages((a, b) => { let q = supabase.from('caja_movimientos').select('id,valor,categoria,origen,fecha,descripcion,medio').eq('tipo', 'ingreso').is('anulado_at', null).gte('fecha', desde).lte('fecha', hasta).not('categoria', 'in', '("Base de caja","Pago de contrato")').or('origen.is.null,origen.in.(venta,venta_abono)').order('id').range(a, b); if (sede) q = q.eq('sede_id', sede); return q; }),
         ]);
         // «Ajuste:» payments were already collected (in Siigo) and registered late in the ERP.
         const pagos = pg as { valor_pagado: number; observaciones: string | null }[], caja = cj as { valor: number; categoria: string | null; origen: string | null }[];
         const sum = <T,>(l: T[], v: (x: T) => number) => l.reduce((t, x) => t + v(x), 0);
         const ajustes = sum(pagos.filter(x => String(x.observaciones || '').startsWith('Ajuste:')), x => Number(x.valor_pagado || 0));
         const abonos = sum(pagos, x => Number(x.valor_pagado || 0)) - ajustes;
-        const ventas = sum(caja.filter(x => x.origen === 'venta' || x.categoria === 'Venta de vestido'), x => Number(x.valor || 0));
+        const ventas = sum(caja.filter(x => x.origen === 'venta' || x.origen === 'venta_abono' || x.categoria === 'Venta de vestido'), x => Number(x.valor || 0));
         const otros = sum(caja, x => Number(x.valor || 0)) - ventas;
         setRecaudoReal({ total: abonos + ajustes + ventas + otros, abonos, ajustes, ventas, otros });
         type PagoFila = { valor_pagado: number; observaciones: string | null; fecha_pago: string; medio_pago: string | null; contratos: { numero_contrato: string | null; cliente_nombre: string | null } | null };
