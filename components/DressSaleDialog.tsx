@@ -14,23 +14,23 @@ const digits=(v:string)=>v.replace(/\D/g,'');
  * The income goes into today's cash register as «Venta de vestido»; Siigo will use the code + V. */
 export default function DressSaleDialog({dress,onClose,onSaved}:{dress:SaleDress;onClose:()=>void;onSaved:(ventaId?:string)=>void}){
  const precio=Number(dress.precio_venta)||0;
- const [f,setF]=useState({descuento:'',motivo_descuento:'',medio_pago:'Efectivo',cuenta_id:'',cliente_nombre:'',cliente_documento:'',cliente_telefono:'',cliente_email:'',numero_factura:''}),[busy,setBusy]=useState(false),[revisar,setRevisar]=useState(false);
+ const [f,setF]=useState({descuento:'',motivo_descuento:'',medio_pago:'Efectivo',cuenta_id:'',cliente_nombre:'',cliente_documento:'',cliente_telefono:'',cliente_email:'',numero_factura:'',pago_hoy:''}),[busy,setBusy]=useState(false),[revisar,setRevisar]=useState(false);
  const [cuentas,setCuentas]=useState<CashAccount[]>([]);
  // Data authorization of the buyer: processing required, commercial «Sí/No» required (same as citas and contratos).
  const [auth,setAuth]=useState<AuthChoice>({tratamiento:false,comercial:null}),[authState,setAuthState]=useState<AuthState>(null);
  const faltaAutorizacion=(authState?.estado!=='autorizada'&&!auth.tratamiento)||commercialPending(auth,authState);
  useEffect(()=>{let live=true;void supabase.rpc('cuentas_dinero_lista').then(({data})=>{if(live)setCuentas((data||[]) as CashAccount[]);});return()=>{live=false;};},[]);
- const dto=Number(f.descuento)||0,total=Math.max(0,precio-dto);
+ const dto=Number(f.descuento)||0,total=Math.max(0,precio-dto),pagoHoy=f.pago_hoy?Number(f.pago_hoy):total,saldo=Math.max(0,total-pagoHoy);
  const opciones=accountsFor(f.medio_pago,cuentas,String(dress.sede_actual_id||''));
  const faltaCuenta=needsAccount(f.medio_pago,opciones)&&!f.cuenta_id;
- const invalido=!precio||dto>=precio||(dto>0&&f.motivo_descuento.trim().length<5)||f.cliente_nombre.trim().length<3||!/^[0-9A-Za-z-]{5,20}$/.test(f.cliente_documento.replace(/[\s.]/g,''))||faltaCuenta||faltaAutorizacion;
+ const invalido=!precio||dto>=precio||(dto>0&&f.motivo_descuento.trim().length<5)||f.cliente_nombre.trim().length<3||!/^[0-9A-Za-z-]{5,20}$/.test(f.cliente_documento.replace(/[\s.]/g,''))||faltaCuenta||faltaAutorizacion||!(pagoHoy>0&&pagoHoy<=total);
  const save=async()=>{setBusy(true);
-  const {data,error}=await supabase.rpc('registrar_venta_vestido',{p_datos:{vestido_id:dress.id,...f,descuento:String(dto)}});
+  const {data,error}=await supabase.rpc('registrar_venta_vestido',{p_datos:{vestido_id:dress.id,...f,descuento:String(dto),pago_hoy:String(pagoHoy)}});
   setBusy(false);
   if(error){toast.error(error.message);return;}
   try{await saveDataAuthorization({documento:f.cliente_documento.replace(/[\s.]/g,''),telefono:f.cliente_telefono,nombre:f.cliente_nombre.trim(),email:f.cliente_email.trim(),sede:dress.sede_actual_id?String(dress.sede_actual_id):null,origen:'venta',choice:auth,state:authState});}
   catch(e){toast.error('Venta registrada, pero no se guardó la autorización de datos: '+(e instanceof Error?e.message:''));}
-  toast.success(`Venta registrada: ${dress.codigo} por ${money(total)}. Entró a la caja de hoy.`);onSaved(data?String(data):undefined);};
+  toast.success(`Venta registrada: ${dress.codigo} por ${money(total)}. Entró a la caja de hoy ${money(pagoHoy)}${saldo?` · saldo ${money(saldo)}`:''}.`);onSaved(data?String(data):undefined);};
  const input='w-full mt-1 px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl focus:ring-2 focus:ring-rose-200 font-bold text-gray-700 outline-none';
  const label='block text-[10px] font-black text-gray-400 uppercase tracking-widest';
  return <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4" onClick={()=>{if(!busy)onClose();}}>
@@ -42,6 +42,8 @@ export default function DressSaleDialog({dress,onClose,onSaved}:{dress:SaleDress
     <label className={label}>Descuento (opcional)<input className={input} inputMode="numeric" value={f.descuento?Number(f.descuento).toLocaleString('es-CO'):''} onChange={e=>setF({...f,descuento:digits(e.target.value)})} placeholder="0"/></label>
     <div className={label}>Total a cobrar<p className="mt-1 px-4 py-3 rounded-xl bg-emerald-50 text-emerald-700 text-lg font-black">{money(total)}</p></div>
    </div>
+   <label className={label}>Paga hoy (si deja saldo, solo sede piloto)<input className={input} inputMode="numeric" value={f.pago_hoy?Number(f.pago_hoy).toLocaleString('es-CO'):''} onChange={e=>setF({...f,pago_hoy:digits(e.target.value)})} placeholder={money(total)}/></label>
+   {saldo>0&&<p className="text-xs font-bold text-amber-700">Queda un saldo de {money(saldo)}: la factura sale con ese saldo a crédito y los pagos siguientes se registran en Ventas del mes › Abono.</p>}
    {dto>0&&<label className={label}>Motivo del descuento *<input className={input} maxLength={500} value={f.motivo_descuento} onChange={e=>setF({...f,motivo_descuento:e.target.value})}/></label>}
    <div className="grid grid-cols-2 gap-4">
     <label className={label}>Medio de pago<select className={input} value={f.medio_pago} onChange={e=>setF({...f,medio_pago:e.target.value,cuenta_id:''})}>{CASH_METHODS.map(m=><option key={m}>{m}</option>)}</select></label>
@@ -61,7 +63,7 @@ export default function DressSaleDialog({dress,onClose,onSaved}:{dress:SaleDress
    {revisar&&<div role="alert" className="rounded-2xl border-2 border-rose-200 bg-rose-50 p-4 space-y-1 text-sm">
     <p className="font-black text-rose-800">Verificación final antes de registrar</p>
     <p>Vestido <b>{dress.codigo}</b> · total <b>{money(total)}</b>{dto>0?` (descuento ${money(dto)}: ${f.motivo_descuento})`:''}</p>
-    <p>Pago: <b>{f.medio_pago}</b>{f.cuenta_id?` · ${accountLabel(opciones.find(c=>c.id===f.cuenta_id)||{id:'',nombre:''} as CashAccount)}`:''}</p>
+    <p>Paga hoy <b>{money(pagoHoy)}</b>{saldo?<> · saldo <b>{money(saldo)}</b></>:null} · <b>{f.medio_pago}</b>{f.cuenta_id?` · ${accountLabel(opciones.find(c=>c.id===f.cuenta_id)||{id:'',nombre:''} as CashAccount)}`:''}</p>
     <p>Factura a nombre de <b>{f.cliente_nombre}</b> · {f.cliente_documento} · {f.cliente_email||'sin correo'}</p>
     <p className="font-black text-rose-700 pt-1">¿Estás segura de que todo está correcto y ya hiciste los últimos cambios?</p>
    </div>}

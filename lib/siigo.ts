@@ -102,6 +102,12 @@ const cuentaCaja=(c:SiigoCred,medio:string,cuenta:string|null)=>{
 };
 const doc=(c:SiigoCred,k:keyof NonNullable<Params['documentos']>,label:string)=>{const id=c.parametros.documentos?.[k];if(!id)throw new SiigoError(`Falta elegir el tipo de documento «${label}» en Facturación por sede.`);return {id};};
 /** «FV-2-756» → prefix FV-2, consecutive 756. */
+/** Payments of a sale invoice: what was paid with its method and, for a sale with a balance (pilot), the rest on credit. */
+const pagosVenta=(c:SiigoCred,d:Value,cuenta:string|null,total:number)=>{
+ const pagado=Math.min(total,d.pagado==null?total:Number(d.pagado)),saldo=Math.round((total-pagado)*100)/100,credito=c.parametros.formas_pago?.credito;
+ if(saldo>0&&!credito)throw new SiigoError('Falta la forma de pago «crédito / clientes nacionales» en Facturación por sede.');
+ return [...(pagado>0?[{id:formaPago(c,String(d.medio||''),d.cuenta_id||cuenta),value:pagado,due_date:fecha(d.fecha)}]:[]),...(saldo>0?[{id:Number(credito),value:saldo,due_date:fecha(d.fecha)}]:[])];
+};
 const split=(name:string)=>{const m=/^(.*)-(\d+)$/.exec(String(name||''));return m?{prefix:m[1],consecutive:Number(m[2])}:null;};
 
 /** Pilot (Params.adicional_misma_factura): Siigo does not edit an invoice with crossed cash receipts, so its receipts are taken off, the
@@ -157,7 +163,7 @@ export async function sendJob(db:SupabaseClient,c:SiigoCred,j:Job):Promise<Sent>
   const r=await siigo(c,'/v1/invoices',{method:'POST',body:{document:doc(c,electronica?'factura_electronica':'factura_ingreso',electronica?'Factura electrónica':'Factura de ingreso'),
    date:fecha(d.fecha),customer:{identification:id,branch_office:0},...(c.parametros.vendedor?{seller:c.parametros.vendedor}:{}),observations:`Venta de vestido${d.numero_venta?` n.º ${d.numero_venta}`:''} · ERP Ámbar`,
    items:[{code:await ensureProduct(c,db,v,true),description:`${v.codigo} ${v.nombre||''}${v.talla?` talla ${v.talla}`:''} · venta`.slice(0,500),quantity:1,price:total}],
-   payments:[{id:formaPago(c,String(d.medio||''),d.cuenta_id||j.cuenta_id),value:total,due_date:fecha(d.fecha)}],...(electronica?{stamp:{send:true}}:{}),mail:{send:!!cli.email}}});
+   payments:pagosVenta(c,d,j.cuenta_id,total),...(electronica?{stamp:{send:true}}:{}),mail:{send:!!cli.email}}});
   return {siigoId:r.id||null,numero:r.name||String(r.number||''),respuesta:{...r,total}};
  }
  if(j.tipo==='factura'){
@@ -296,7 +302,7 @@ export async function sendJob(db:SupabaseClient,c:SiigoCred,j:Job):Promise<Sent>
   // A payment included in the invoice had its method corrected in Cierres de caja: move its value to the new payment form.
   if(d.pago_medio){
    if(!ingreso)throw new SiigoError('La factura electrónica no se puede editar: contabilidad debe ajustar la forma de pago en Siigo.');
-   const viejo=formaPago(c,String(d.medio_anterior||''),d.cuenta_anterior||null),nuevo=formaPago(c,String(d.medio_nuevo||''),d.cuenta_nuevo||null),valor=Number(d.valor);
+   const viejo=formaPago(c,String(d.medio_anterior||''),d.cuenta_anterior||null),nuevo=/cr[eé]dito/i.test(String(d.medio_nuevo||''))&&c.parametros.formas_pago?.credito?c.parametros.formas_pago.credito:formaPago(c,String(d.medio_nuevo||''),d.cuenta_nuevo||null),valor=Number(d.valor);
    const pays=((inv.payments||[]) as Value[]).map(p=>({id:Number(p.id),value:Number(p.value)||0,...(p.due_date?{due_date:fecha(p.due_date)}:{})}));
    const o=pays.find(p=>p.id===Number(viejo)&&p.value>=valor-1);
    if(!o)throw new SiigoError('No encontré en la factura el pago a corregir: contabilidad debe ajustarlo en Siigo.');
