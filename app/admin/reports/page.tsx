@@ -28,7 +28,7 @@ export default function ReportsPage() {
   const [fetchingKPIs, setFetchingKPIs] = useState(false);
   const [financeStats, setFinanceStats] = useState({ facturadoTotal: 0, facturadoMes: 0, pendienteRecaudar: 0 });
   // Real collection of the period: contract payments by payment date + dress sales and other cash income (no deposits, no cash base).
-  const [recaudoReal, setRecaudoReal] = useState<number | null>(null);
+  const [recaudoReal, setRecaudoReal] = useState<{ total: number; abonos: number; ajustes: number; ventas: number; otros: number } | null>(null);
 
   const formatSedeName = (name: string) => {
     if (!name) return '';
@@ -214,10 +214,17 @@ export default function ReportsPage() {
       const desde = dia(startDate), hasta = dia(endDate), sede = currentFilters.sede !== 'global' ? currentFilters.sede : null;
       try {
         const [pg, cj] = await Promise.all([
-          collectPages((a, b) => { let q = supabase.from('pagos').select('id,valor_pagado,contratos!inner(sede_id)').is('anulado_at', null).gte('fecha_pago', desde).lte('fecha_pago', hasta + 'T23:59:59').order('id').range(a, b); if (sede) q = q.eq('contratos.sede_id', sede); return q; }),
-          collectPages((a, b) => { let q = supabase.from('caja_movimientos').select('id,valor').eq('tipo', 'ingreso').is('anulado_at', null).gte('fecha', desde).lte('fecha', hasta).not('categoria', 'in', '("Base de caja","Pago de contrato")').or('origen.is.null,origen.eq.venta').order('id').range(a, b); if (sede) q = q.eq('sede_id', sede); return q; }),
+          collectPages((a, b) => { let q = supabase.from('pagos').select('id,valor_pagado,observaciones,contratos!inner(sede_id)').is('anulado_at', null).gte('fecha_pago', desde).lte('fecha_pago', hasta + 'T23:59:59').order('id').range(a, b); if (sede) q = q.eq('contratos.sede_id', sede); return q; }),
+          collectPages((a, b) => { let q = supabase.from('caja_movimientos').select('id,valor,categoria,origen').eq('tipo', 'ingreso').is('anulado_at', null).gte('fecha', desde).lte('fecha', hasta).not('categoria', 'in', '("Base de caja","Pago de contrato")').or('origen.is.null,origen.eq.venta').order('id').range(a, b); if (sede) q = q.eq('sede_id', sede); return q; }),
         ]);
-        setRecaudoReal((pg as { valor_pagado: number }[]).reduce((t, x) => t + Number(x.valor_pagado || 0), 0) + (cj as { valor: number }[]).reduce((t, x) => t + Number(x.valor || 0), 0));
+        // «Ajuste:» payments were already collected (in Siigo) and registered late in the ERP.
+        const pagos = pg as { valor_pagado: number; observaciones: string | null }[], caja = cj as { valor: number; categoria: string | null; origen: string | null }[];
+        const sum = <T,>(l: T[], v: (x: T) => number) => l.reduce((t, x) => t + v(x), 0);
+        const ajustes = sum(pagos.filter(x => String(x.observaciones || '').startsWith('Ajuste:')), x => Number(x.valor_pagado || 0));
+        const abonos = sum(pagos, x => Number(x.valor_pagado || 0)) - ajustes;
+        const ventas = sum(caja.filter(x => x.origen === 'venta' || x.categoria === 'Venta de vestido'), x => Number(x.valor || 0));
+        const otros = sum(caja, x => Number(x.valor || 0)) - ventas;
+        setRecaudoReal({ total: abonos + ajustes + ventas + otros, abonos, ajustes, ventas, otros });
       } catch { setRecaudoReal(null); }
 
     } catch (err: any) {
@@ -352,9 +359,15 @@ export default function ReportsPage() {
                 <div>
                    <p className="text-[10px] font-black text-emerald-700 uppercase tracking-widest leading-none mb-1">Recaudado del periodo (real)</p>
                    <h3 className="text-2xl font-black text-gray-900 leading-none tracking-tighter">
-                     {fetchingKPIs ? '...' : recaudoReal === null ? '—' : `$${recaudoReal.toLocaleString('es-CO')}`}
+                     {fetchingKPIs ? '...' : recaudoReal === null ? '—' : `$${recaudoReal.total.toLocaleString('es-CO')}`}
                    </h3>
-                   <p className="text-[10px] text-gray-400 font-bold mt-1">Abonos y ventas que entraron · sin depósitos</p>
+                   <p className="text-[10px] text-gray-400 font-bold mt-1">Lo que entró · sin depósitos</p>
+                   {recaudoReal && !fetchingKPIs && <ul className="text-[11px] text-gray-600 font-bold mt-2 space-y-0.5">
+                     <li>Abonos de contratos: ${recaudoReal.abonos.toLocaleString('es-CO')}</li>
+                     {recaudoReal.ajustes > 0 && <li title="Pagos que ya estaban en Siigo y se registraron tarde en el ERP">Abonos registrados tarde (ajuste): ${recaudoReal.ajustes.toLocaleString('es-CO')}</li>}
+                     {recaudoReal.ventas > 0 && <li>Ventas de vestidos: ${recaudoReal.ventas.toLocaleString('es-CO')}</li>}
+                     {recaudoReal.otros > 0 && <li>Otros ingresos (arreglos, accesorios…): ${recaudoReal.otros.toLocaleString('es-CO')}</li>}
+                   </ul>}
                 </div>
              </div>
 
