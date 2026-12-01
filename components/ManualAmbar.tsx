@@ -195,6 +195,7 @@ export const PROTOCOLOS=[
    '**Paso 3 · Lavandería o arreglo:** envíalo a lavandería o arreglo en **Adaptaciones y confección**.',
    '**Paso 4 · Aprobar la devolución:** con el vestido en la tienda, entra a **DEPÓSITOS Y DEVOLUCIONES**, busca el contrato y toca **Aprobar devolución**.',
    '**Paso 5 · Descuento:** si hay daños o faltantes, escribe el **descuento (retención)** y su motivo. Lo retenido no se devuelve: va a Siigo como **Ingreso por daños**.',
+   '**Paso 5b · No canceles para cerrar:** una solicitud de devolución **no se cancela** porque «ya se devolvió» o «se realizó el pago»: se toma y se registra el pago con su fecha y comprobante. Si después se decide descontar o retener, primero crea una **nueva solicitud con el descuento y su motivo** (puede ser devolver $0 y descontar todo) y luego cancela la anterior. El ERP no deja cancelar de otra forma.',
    '**Paso 6 · Cómo se devuelve:** elige el método y **desde qué cuenta** se devuelve, y completa los datos bancarios de la clienta si es por transferencia.',
    '**Paso 7 · Pagar:** devuelve el depósito en máximo **8 días** con su soporte. Pon la **fecha real** en que salió el dinero (hoy o una fecha pasada); si ese día de caja ya está cerrado, el ERP te pide reabrirlo con administración. El estado pasa a **Devuelto**.',
    '**Paso 8 · Finalizar:** finaliza el contrato.']},
