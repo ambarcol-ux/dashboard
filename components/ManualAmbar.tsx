@@ -227,6 +227,7 @@ export const PROTOCOLOS=[
    '**Paso 5 · Facturas de Siigo por corregir:** el contrato cambió de valor, vestido, fechas o forma de pago después de facturar y Siigo no dejó editarla. Corrígela a mano en Siigo, verifica el saldo y toca **Ya lo hice en Siigo**.',
    '**Paso 6 · Lo hecho en Siigo:** cuando Contabilidad anula o ajusta algo directamente en Siigo, toca **Ya lo hice en Siigo** para que salga de la lista.',
    '**Paso 6b · Marcar revisada (administración o contabilidad):** una diferencia de caja explicada, un depósito o desistimiento antiguo ya resuelto por fuera, un valor distinto reportado o un contrato facturado antes de Siigo: toca **Marcar revisada** y escribe qué se revisó. Sale de la lista y queda en el historial. Las diferencias de caja de $1.000 o menos (monedas) no salen.',
+   '**Abono sin recibo en Siigo:** el abono es de un contrato cuya factura se hizo a mano en Siigo y el ERP no la encontró (cédula o número de factura distinto). Contabilidad la vincula en **Facturación por sede › Facturas hechas a mano** (o la hace) y el recibo sale solo. Si la factura tiene el número escrito en el contrato, el ERP la vincula sola al llegar el abono.',
    '**Borradores:** la sede los firma o los cierra; los que están sin factura, sin abono, duplicados o con fecha imposible los revisa Contabilidad.']},
   {type:'steps',title:'🏦 Conciliación bancaria (contabilidad, cada mes)',items:[
    '**Paso 1 · Abrir:** entra a **Finanzas › Bancos y conciliación** y elige la cuenta.',
