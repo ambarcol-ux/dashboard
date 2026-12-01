@@ -1072,7 +1072,7 @@ const MANUAL_DATA = [
         '**Paso 2 · Datos:** escribe código, nombre, servicio, celular, correo, cédula o NIT y la cuenta bancaria.',
         '**Paso 3 · Sede:** marca tu sede (solo aparecen las tuyas) y guarda.',
         '**Paso 4 · Tarifas y documentos:** en la ficha del proveedor agrega sus **Tarifas** de tu sede y sube sus **Documentos** (condiciones, RUT, etc.).',
-        '**Ojo:** solo ves y editas los proveedores de tu sede. El franquiciado también paga en **PAGOS A PROVEEDORES** los servicios realizados de su sede (anular un pago y el usuario del portal del proveedor son de administración).'
+        '**Ojo:** solo ves y editas los proveedores de tu sede. El franquiciado también paga en **PAGOS A PROVEEDORES** los servicios realizados de su sede (anular un pago y el usuario del portal del proveedor son de administración). Si el pago es en **Efectivo**, la salida «Pago a proveedores» entra sola a la caja de ese día: no la escribas a mano.'
       ] },
       { type: 'steps', title: '📝 Consultar el catálogo (asesoras)', items: [
         '**Paso 1 · Abrir:** entra a **CATÁLOGO DE PROVEEDORES**.',
