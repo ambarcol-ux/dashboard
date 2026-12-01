@@ -479,7 +479,10 @@ export async function processSiigoQueue(db:SupabaseClient,limite=50){
  // Contracts whose invoice was sent in this run: their receipts were taken before it (and some are now included in the invoice), so
  // they are left for the next run, which reads them again.
  const facturados=new Set<string>();
+ // Time budget: the route stops at 60 s; what is not reached is released for the next run (every 10 minutes) instead of timing out.
+ const inicio=Date.now(),sinTiempo:string[]=[];
  for(const j of (jobs||[]) as Job[]){
+  if(Date.now()-inicio>40000){sinTiempo.push(j.id);continue;}
   const c=bySede.get(j.sede_id);
   if(j.tipo==='recibo_caja'&&j.contrato_id&&facturados.has(j.contrato_id))continue;
   try{
@@ -493,8 +496,9 @@ export async function processSiigoQueue(db:SupabaseClient,limite=50){
    await db.rpc('siigo_resultado_servidor',{p_id:j.id,p_ok:false,p_siigo_id:null,p_numero:null,p_error:e instanceof Error?e.message:'Error al enviar a Siigo',p_respuesta:e instanceof SiigoError&&e.body?{error:e.body}:null,p_esperar:false});
   }
  }
+ if(sinTiempo.length)await db.from('siigo_documentos').update({tomado_at:null}).in('id',sinTiempo);
  // One store a run refreshes its Siigo lists when they are older than a day (products included).
- try{const {data:cat}=await db.from('siigo_catalogos').select('sede_id,updated_at').eq('tipo','productos');
+ if(Date.now()-inicio<35000)try{const {data:cat}=await db.from('siigo_catalogos').select('sede_id,updated_at').eq('tipo','productos');
   const fresh=new Map(((cat||[]) as {sede_id:string;updated_at:string}[]).map(x=>[x.sede_id,Date.parse(x.updated_at)]));
   const stale=[...bySede.values()].find(c=>!fresh.has(c.sede_id)||Date.now()-(fresh.get(c.sede_id)||0)>20*3600000);
   if(stale)await refreshCatalogs(db,stale);}catch(e){console.error('Catálogos Siigo:',e);}
