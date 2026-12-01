@@ -1475,6 +1475,8 @@ export default function NuevoContratoPage() {
     if (!isEditMode && abonoConSoporte > 0) {
       if (subiendoSoporte) { toast.error('Espera a que termine de subir el soporte del anticipo.'); return; }
       if (!anticipoSoportes.length && !soporteDespues) { toast.error('Falta el soporte de ingreso. Adjunta el comprobante del anticipo o marca «El soporte lo adjunto después».'); return; }
+      // Without a method the payment was saved as «Múltiple/Otro»: no cash register account and no Siigo payment form.
+      if (!metodosPago.length) { toast.error('Elige el medio de pago del abono (efectivo, transferencia, tarjeta…).'); return; }
       if (metodosPago.length > 1) {
         const partes = metodosPago.map(mp => Number(montosMedios[mp] || 0));
         if (partes.some(v => v <= 0)) { toast.error('Escribe cuánto pagó la clienta con cada medio de pago del abono.'); return; }
