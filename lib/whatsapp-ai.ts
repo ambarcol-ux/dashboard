@@ -367,10 +367,10 @@ export async function suggestWhatsappReply(db:SupabaseClient,conversationId:stri
   }
   // Her city (said in the chat): kept on the chat; visits from this phone take it (trigger primeras_citas_temperatura) and a recent one without city is filled.
   const ciudad=String(out.ciudad||'').trim().slice(0,60);
-  if(!social&&ciudad&&!conv.ciudad){
+  if(ciudad&&!conv.ciudad){
    await db.from('whatsapp_conversaciones').update({ciudad}).eq('id',conversationId).is('ciudad',null);
    const tel=String(conv.telefono||'').replace(/\D/g,'').slice(-10);
-   if(tel.length===10)await db.from('primeras_citas').update({ciudad}).like('telefono',`%${tel}`).is('ciudad',null).gte('created_at',new Date(Date.now()-30*864e5).toISOString());
+   if(!social&&tel.length===10)await db.from('primeras_citas').update({ciudad}).like('telefono',`%${tel}`).is('ciudad',null).gte('created_at',new Date(Date.now()-30*864e5).toISOString());
   }
   if(!social&&out.plan_ahorro)await db.from('whatsapp_conversaciones').update({plan_ahorro_at:new Date().toISOString()}).eq('id',conversationId).is('plan_ahorro_at',null);
   // …and gets her own enrollment link once (she enrolls and signs from her phone; the store is told when she signs).
