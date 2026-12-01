@@ -349,7 +349,7 @@ export default function MetasPage() {
             </div>
           </div>
 
-          {user && <SalesGoals mes={selectedMonth} anio={selectedYear} profile={{ rol: user.rol, sede_id: user.sede_id }} />}
+          {user && <SalesGoals mes={selectedMonth} anio={selectedYear} profile={{ id: user.id, rol: user.rol, sede_id: user.sede_id }} />}
 
           {metasAsesora.length > 0 && <h2 className="text-lg font-black text-gray-900 pt-4">Metas por asesora</h2>}
           {/* Grid de Metas */}

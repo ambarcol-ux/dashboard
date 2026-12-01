@@ -1066,13 +1066,13 @@ const MANUAL_DATA = [
     icon: <Truck className="w-5 h-5" />,
     sections: [
       { type: 'intro', title: '🎯 ¿Para qué sirve?', content: 'Reúne a los proveedores de servicios (fotografía, maquillaje, locaciones, etc.) con sus tarifas por sede. Las asesoras consultan el catálogo y asignan el servicio dentro del contrato; administración maneja los datos del proveedor y le paga los servicios realizados.' },
-      { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **FINANZAS Y CONTABILIDAD** › **CATÁLOGO DE PROVEEDORES** (todas), **GESTIÓN DE PROVEEDORES** (administración y, para los proveedores de su sede, la asesora líder y el franquiciado) y **PAGOS A PROVEEDORES** (solo administración).' },
+      { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **FINANZAS Y CONTABILIDAD** › **CATÁLOGO DE PROVEEDORES** (todas), **GESTIÓN DE PROVEEDORES** (administración y, para los proveedores de su sede, la asesora líder y el franquiciado) y **PAGOS A PROVEEDORES** (administración y, para los servicios de su sede, el franquiciado; anular un pago es solo de administración).' },
       { type: 'steps', title: '📝 Crear un proveedor de mi sede (asesora líder o franquiciado)', items: [
         '**Paso 1 · Abrir:** entra a **GESTIÓN DE PROVEEDORES** y toca **Nuevo proveedor**.',
         '**Paso 2 · Datos:** escribe código, nombre, servicio, celular, correo, cédula o NIT y la cuenta bancaria.',
         '**Paso 3 · Sede:** marca tu sede (solo aparecen las tuyas) y guarda.',
         '**Paso 4 · Tarifas y documentos:** en la ficha del proveedor agrega sus **Tarifas** de tu sede y sube sus **Documentos** (condiciones, RUT, etc.).',
-        '**Ojo:** solo ves y editas los proveedores de tu sede. Los pagos y el usuario del portal del proveedor los maneja administración.'
+        '**Ojo:** solo ves y editas los proveedores de tu sede. El franquiciado también paga en **PAGOS A PROVEEDORES** los servicios realizados de su sede (anular un pago y el usuario del portal del proveedor son de administración).'
       ] },
       { type: 'steps', title: '📝 Consultar el catálogo (asesoras)', items: [
         '**Paso 1 · Abrir:** entra a **CATÁLOGO DE PROVEEDORES**.',
@@ -1322,7 +1322,7 @@ const MANUAL_DATA = [
         '**Paso 5 · Ver el detalle:** toca una fila para ver la factura, los recibos de caja y los abonos de ese contrato.',
         '**Paso 6 · Exportar:** administración y contabilidad tocan **Exportar** para descargar la lista y abrirla en Excel.'
       ] },
-      { type: 'steps', title: '📝 Configurar las metas del mes (administración)', items: [
+      { type: 'steps', title: '📝 Configurar las metas del mes (administración y, para su sede, el franquiciado)', items: [
         '**Paso 1 · Abrir la configuración:** toca **Configuración de metas**.',
         '**Paso 2 · Escribir la meta:** en cada sede escribe la **Meta mensual** en pesos.',
         '**Paso 3 · Ajustar los días:** si hace falta, cambia los **Días operativos** (el ERP muestra el número calculado).',

@@ -3,17 +3,20 @@ import {useEffect,useMemo,useState} from 'react';
 import {CalendarClock,Download,History,Lock,Save,Settings2,Store,X} from 'lucide-react';
 import {toast} from 'sonner';
 import {supabase} from '@/lib/supabase';
+import {usePermissions} from '@/lib/use-permissions';
 import {saldoContrato,totalContrato} from '@/lib/saldo';
 import {AGING,agingBucket,baseDailyGoal,overdueBalance,progress,receivablesCsv,todayGoal,type AgingBucket,type Receivable,type SiteGoal} from '@/lib/sales-goals';
 
 const money=(v:unknown)=>new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0}).format(Number(v)||0);
 const MONTHS=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
-type Profile={rol?:string|null;sede_id?:string|null};
+type Profile={id?:string|null;rol?:string|null;sede_id?:string|null};
 type Change={id:number;nombre_objetivo:string;mes:number;anio:number;valor_anterior:number|null;valor_nuevo:number|null;dias_anterior:number|null;dias_nuevo:number|null;accion:string;fecha_hora:string;usuario:string|null};
 
 /** Metas y Ventas: cards per site, admin goal settings, receivables panel with 30/90/120-day alerts. */
 export default function SalesGoals({mes,anio,profile}:{mes:number;anio:number;profile:Profile}){
  const rol=String(profile.rol||'').toLowerCase(),isAdmin=rol==='admin',seesAll=isAdmin||rol==='contabilidad',canExport=seesAll;
+ // «metas.editar» (franquiciado): edits the goals of his own store; metas_panel already returns only his store.
+ const permisos=usePermissions(profile.id?String(profile.id):null),canEditGoals=isAdmin||!!permisos?.includes('metas.editar');
  const [goals,setGoals]=useState<SiteGoal[]>([]),[rows,setRows]=useState<Receivable[]>([]),[sede,setSede]=useState<string>(''),[loading,setLoading]=useState(true);
  const [filter,setFilter]=useState<AgingBucket|'todos'>('todos'),[detail,setDetail]=useState<Receivable|null>(null),[config,setConfig]=useState(false);
  const [version,setVersion]=useState(0);
@@ -62,13 +65,13 @@ export default function SalesGoals({mes,anio,profile}:{mes:number;anio:number;pr
    {seesAll?<select value={sede} onChange={e=>setSede(e.target.value)} className="px-4 py-2.5 bg-white border border-gray-200 rounded-xl text-sm font-bold text-gray-700 shadow-sm"><option value="">Todas las sedes</option>{goals.map(g=><option key={g.sede_id} value={g.sede_id}>{g.sede}</option>)}</select>
     :<span className="px-4 py-2.5 bg-gray-100 border border-gray-200 rounded-xl text-sm font-bold text-gray-600 flex items-center gap-2"><Lock className="w-4 h-4"/>Sede: {sedeName}</span>}
    <span className="text-sm font-bold text-gray-500">Período: {MONTHS[mes-1]} {anio}</span>
-   {isAdmin&&<button onClick={()=>setConfig(c=>!c)} className="ml-auto flex items-center gap-2 px-4 py-2.5 bg-white border border-gray-200 rounded-xl text-xs font-black uppercase text-gray-700 hover:bg-gray-50"><Settings2 className="w-4 h-4"/>{config?'Cerrar configuración':'Configuración de metas'}</button>}
+   {canEditGoals&&<button onClick={()=>setConfig(c=>!c)} className="ml-auto flex items-center gap-2 px-4 py-2.5 bg-white border border-gray-200 rounded-xl text-xs font-black uppercase text-gray-700 hover:bg-gray-50"><Settings2 className="w-4 h-4"/>{config?'Cerrar configuración':'Configuración de metas'}</button>}
   </div>
 
-  {isAdmin&&config&&<GoalSettings key={`${mes}-${anio}-${goals.map(g=>`${g.meta}:${g.dias_operativos}`).join()}`} mes={mes} anio={anio} goals={goals} onSaved={reload}/>}
+  {canEditGoals&&config&&<GoalSettings key={`${mes}-${anio}-${goals.map(g=>`${g.meta}:${g.dias_operativos}`).join()}`} mes={mes} anio={anio} goals={goals} onSaved={reload}/>}
 
   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-   <Card title="Meta del mes" value={money(total.meta)} note={isAdmin?'Editable en Configuración de metas':'Solo lectura'}/>
+   <Card title="Meta del mes" value={money(total.meta)} note={canEditGoals?'Editable en Configuración de metas':'Solo lectura'}/>
    <Card title="Vendido del mes" value={money(total.vendido)} note={current?`Contratos del mes hasta hoy`:`${visible.reduce((a,g)=>a+g.contratos,0)} contratos`}/>
    <Card title="Cumplimiento" value={`${progress(total).toLocaleString('es-CO')} %`} note={total.meta&&total.vendido<total.meta?`Faltan ${money(total.meta-total.vendido)}`:'Meta cumplida'} bar={progress(total)}/>
    <Card highlight title="Meta de hoy" value={current&&hoy!==null?money(hoy):past?'Mes cerrado':base!==null?money(base):'—'} note={current?`Quedan ${total.dias_restantes} días operativos · base ${money(base)}`:past?'El mes ya terminó':`Meta diaria base (${total.dias_operativos} días)`}/>

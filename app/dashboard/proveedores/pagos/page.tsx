@@ -15,13 +15,14 @@ type Pending={id:string;clase?:'servicio'|'arreglo';proveedor_id:string;proveedo
 type Payment={id:string;proveedor_id:string;proveedor:string;fecha_pago:string;valor_total:number;medio_pago:string;referencia:string|null;comprobante_path:string|null;registrado_por:string|null;anulado_at:string|null;motivo_anulacion:string|null;servicios:number};
 
 export default function SupplierPaymentsPage(){
- return <SupplierShell activePage="proveedores-pagos" backHref="/dashboard/proveedores" crumb="Proveedores / Pagos" title="Pagos a proveedores" icon={<Banknote/>} adminOnly
+ return <SupplierShell activePage="proveedores-pagos" backHref="/dashboard/proveedores" crumb="Proveedores / Pagos" title="Pagos a proveedores" icon={<Banknote/>} adminOnly permiso="panel.proveedores-pagos"
   description="Servicios realizados pendientes de pago. Marca los que vas a pagar, adjunta el comprobante y guarda: todo queda en una sola operación.">
-  {()=><Suspense fallback={<p className={styles.empty}>Cargando…</p>}><Payments/></Suspense>}
+  {p=><Suspense fallback={<p className={styles.empty}>Cargando…</p>}><Payments admin={p.rol==='admin'}/></Suspense>}
  </SupplierShell>;
 }
 
-function Payments(){
+/** Administración pays every store; a store with «panel.proveedores-pagos» (franquiciado) pays only its own; annulling stays admin. */
+function Payments({admin}:{admin:boolean}){
  const params=useSearchParams();
  const today=bogotaDay(new Date().toISOString())!;
  const [sedes,setSedes]=useState<{id:string;nombre:string}[]>([]),[sede,setSede]=useState(''),[proveedor,setProveedor]=useState(params.get('proveedor')||'');
@@ -35,8 +36,9 @@ function Payments(){
   const [r,s]=await Promise.all([supabase.rpc('servicios_por_pagar',{p_sede:sede||null,p_proveedor:proveedor||null}),supabase.from('sedes').select('id,nombre').order('nombre')]);
   if(r.error)setError(r.error.message);else{setPending(r.data.pendientes||[]);setPayments(r.data.pagos||[]);setError('');
    const ids=((r.data.pagos||[]) as Payment[]).map(x=>x.id);if(ids.length){const [{data:sp},{data:cp}]=await Promise.all([supabase.rpc('siigo_pagos_proveedor_registrados',{p_ids:ids}),supabase.rpc('siigo_compras_estado',{p_ids:ids})]);setSiigoP({...((sp||{}) as typeof siigoP),...((cp||{}) as typeof siigoP)});}}
-  setSedes(s.data||[]);setLoading(false);
- },[sede,proveedor]);
+  const mias=admin?null:((await supabase.rpc('proveedores_mis_sedes')).data as string[]|null);
+  setSedes((s.data||[]).filter(x=>!mias||mias.includes(x.id)));setLoading(false);
+ },[sede,proveedor,admin]);
  useEffect(()=>{void load();},[load]);
 
  const suppliers=useMemo(()=>[...new Map(pending.map(p=>[p.proveedor_id,p.proveedor])).entries()].sort((a,b)=>a[1].localeCompare(b[1])),[pending]);
@@ -118,7 +120,7 @@ function Payments(){
       {!p.anulado_at&&(siigoP[p.id]?.estado==='enviado'?<span className={styles.badge}>Siigo: enviado {siigoP[p.id].numero||''} ✓</span>:<>
        {siigoP[p.id]&&<span className={styles.badge} title={siigoP[p.id].error||''}>Siigo: {siigoP[p.id].estado==='error'?'error':'en cola'}{siigoP[p.id].error?` · ${siigoP[p.id].error}`:''}</span>}
        <button onClick={()=>{setSiigoPago(p);setProvDoc(null);void supabase.from('proveedores').select('documento,nombre').eq('id',p.proveedor_id).maybeSingle().then(({data})=>setProvDoc(data||{documento:null,nombre:p.proveedor}));}}>{siigoP[p.id]?'Corregir Siigo':'Enviar a Siigo'}</button></>)}
-      {!p.anulado_at&&<button className={styles.danger} onClick={()=>void annul(p)}>Anular</button>}</div></td></tr>)}</tbody>
+      {admin&&!p.anulado_at&&<button className={styles.danger} onClick={()=>void annul(p)}>Anular</button>}</div></td></tr>)}</tbody>
    </table></div>
    {!payments.length&&<p className={styles.empty}>Aún no hay pagos.</p>}
   </section>
