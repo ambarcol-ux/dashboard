@@ -205,7 +205,7 @@ export const PROTOCOLOS=[
   {type:'steps',title:'📝 Registrar un abono',items:[
    '**Paso 1 · Cuándo:** registra el abono **en el momento en que lo recibes**, nunca después.',
    '**Paso 2 · Abrir el contrato:** búscalo en **Inicio** y toca **Registrar Abono**.',
-   '**Paso 3 · Monto y medio:** escribe el **monto** y elige el **medio de pago**.',
+   '**Paso 3 · Monto y medio:** escribe el **monto** y elige el **medio de pago**. Si es **transferencia o tarjeta**, elige también **¿A qué cuenta llegó?** (obligatorio): así el recibo llega a Siigo con su banco al cerrar la caja y no sale «Sin cuenta». **Nunca** uses «Otro».',
    '**Paso 4 · Fecha del pago:** elige el día en que la clienta pagó (hoy o una fecha pasada; si esa caja ya está cerrada, primero se reabre). El **número de recibo lo pone Siigo**: no se escribe.',
    '**Paso 5 · Soporte:** sube el pantallazo de la transferencia, el voucher del datáfono o la foto del recibo firmado. Sin soporte no deja guardar.',
    '**Paso 6 · Guardar:** el abono **entra solo a la caja del día**, se envía solo a Siigo y a la clienta le llega su recibo por WhatsApp. **No lo vuelvas a escribir en Cierres de caja.**',

@@ -18,6 +18,8 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import PaymentSupportUpload from '@/components/PaymentSupportUpload';
+import { AccountSelect } from '@/components/CashAccounts';
+import { accountsFor, needsAccount, type CashAccount } from '@/lib/cash';
 import AttachPaymentSupport from '@/components/AttachPaymentSupport';
 import SiigoContrato from '@/components/SiigoContrato';
 import { SUPPORT_BUCKET, type UploadedSupport } from '@/lib/payment-support';
@@ -38,6 +40,10 @@ export default function RegistrarPagoPage() {
   // «Fecha del pago»: the real day the customer paid (today or up to 15 days back); the cash register and Siigo receipt take it.
   const hoyBogota = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
   const [fechaPago, setFechaPago] = useState(hoyBogota);
+  // Bank or wallet where a transfer or card payment arrived: asked here so the cash register and the Siigo receipt get it right away.
+  const [cuentas, setCuentas] = useState<CashAccount[]>([]);
+  const [cuentaAbono, setCuentaAbono] = useState('');
+  useEffect(() => { let live = true; void supabase.rpc('cuentas_dinero_lista').then(({ data }) => { if (live) setCuentas((data || []) as CashAccount[]); }); return () => { live = false; }; }, []);
   const [subiendoSoporte, setSubiendoSoporte] = useState(false);
   const [esAdmin, setEsAdmin] = useState(false);
   const aprueba = useAprobadorSedes();
@@ -154,6 +160,10 @@ export default function RegistrarPagoPage() {
       toast.error('Adjunta el soporte para generar el recibo.');
       return;
     }
+    if (needsAccount(formData.medio_pago, accountsFor(formData.medio_pago, cuentas, contrato.sede_id)) && !cuentaAbono) {
+      toast.error('Elige a qué cuenta llegó el dinero.');
+      return;
+    }
 
     // Hard-stop: Operación denegada si genera saldo negativo
     const saldoPendienteActual = porPagarContrato(contrato);
@@ -180,6 +190,7 @@ export default function RegistrarPagoPage() {
         p_observaciones: formData.observaciones,
         p_soportes: soportes,
         p_fecha: fechaPago || hoyBogota,
+        p_cuenta: formData.medio_pago === 'Efectivo' ? null : (cuentaAbono || null),
       });
 
       if (insertError) throw insertError;
@@ -196,6 +207,7 @@ export default function RegistrarPagoPage() {
       
       // Limpiar y recargar
       setFormData({ valor_pagado: '', medio_pago: 'Transferencia', numero_recibo: '', observaciones: '' });
+      setCuentaAbono('');
       setFechaPago(hoyBogota);
       setSoportes([]);
       fetchData();
@@ -386,6 +398,12 @@ export default function RegistrarPagoPage() {
                           <option value="Tarjeta">Tarjeta (Datafono/Link)</option>
                         </select>
                       </div>
+                      {formData.medio_pago !== 'Efectivo' && <div className="space-y-1 md:col-span-2">
+                        <label className="text-sm font-medium text-gray-700">¿A qué cuenta llegó? *</label>
+                        <div className="[&_select]:w-full [&_select]:bg-gray-50 [&_select]:border [&_select]:border-gray-200 [&_select]:rounded-xl [&_select]:px-4 [&_select]:py-3">
+                          <AccountSelect medio={formData.medio_pago} cuentas={cuentas} sedeId={contrato.sede_id} value={cuentaAbono} onChange={setCuentaAbono} />
+                        </div>
+                      </div>}
                     </div>
                     
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
