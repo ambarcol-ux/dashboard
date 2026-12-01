@@ -1066,7 +1066,14 @@ const MANUAL_DATA = [
     icon: <Truck className="w-5 h-5" />,
     sections: [
       { type: 'intro', title: '🎯 ¿Para qué sirve?', content: 'Reúne a los proveedores de servicios (fotografía, maquillaje, locaciones, etc.) con sus tarifas por sede. Las asesoras consultan el catálogo y asignan el servicio dentro del contrato; administración maneja los datos del proveedor y le paga los servicios realizados.' },
-      { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **FINANZAS Y CONTABILIDAD** › **CATÁLOGO DE PROVEEDORES** (todas), **GESTIÓN DE PROVEEDORES** y **PAGOS A PROVEEDORES** (solo administración).' },
+      { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **FINANZAS Y CONTABILIDAD** › **CATÁLOGO DE PROVEEDORES** (todas), **GESTIÓN DE PROVEEDORES** (administración y, para los proveedores de su sede, la asesora líder y el franquiciado) y **PAGOS A PROVEEDORES** (solo administración).' },
+      { type: 'steps', title: '📝 Crear un proveedor de mi sede (asesora líder o franquiciado)', items: [
+        '**Paso 1 · Abrir:** entra a **GESTIÓN DE PROVEEDORES** y toca **Nuevo proveedor**.',
+        '**Paso 2 · Datos:** escribe código, nombre, servicio, celular, correo, cédula o NIT y la cuenta bancaria.',
+        '**Paso 3 · Sede:** marca tu sede (solo aparecen las tuyas) y guarda.',
+        '**Paso 4 · Tarifas y documentos:** en la ficha del proveedor agrega sus **Tarifas** de tu sede y sube sus **Documentos** (condiciones, RUT, etc.).',
+        '**Ojo:** solo ves y editas los proveedores de tu sede. Los pagos y el usuario del portal del proveedor los maneja administración.'
+      ] },
       { type: 'steps', title: '📝 Consultar el catálogo (asesoras)', items: [
         '**Paso 1 · Abrir:** entra a **CATÁLOGO DE PROVEEDORES**.',
         '**Paso 2 · Elegir sede:** en **Sede** escoge la sede del contrato (por defecto sale la tuya).',
