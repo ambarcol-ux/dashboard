@@ -215,6 +215,8 @@ export function catalogoParaSede(catalogs:string,sede?:string|null){
   +(sede?'':'\n\n(Inventario por vestido: se muestra cuando se sabe la sede de la clienta; pregúntale primero su ciudad.)');
 }
 
+// The system prompt (rules + store inventory) is cached for 1 hour (owner's order, 01/12/2026): in quiet hours a 5-minute cache
+// expired between chats and its write was paid again.
 async function loadBasics(db:SupabaseClient){
  const [{data:cfg},{data:sites},clauses,catalogs]=await Promise.all([
   db.from('whatsapp_ia_config').select('conocimientos,instrucciones,escalamiento,auto_activa,reactivar_horas').eq('id',1).maybeSingle(),
@@ -243,7 +245,7 @@ export async function handleComment(db:SupabaseClient,id:string,auto=true){
   const {cfg,sites,clauses,catalogs}=await loadBasics(db);
   const today=new Date().toLocaleDateString('es-CO',{timeZone:'America/Bogota',weekday:'long',year:'numeric',month:'long',day:'numeric'});
   const response=await aiClient('comentarios_redes').messages.create({model:MODEL,max_tokens:1500,
-   system:[{type:'text',text:systemPrompt(cfg,sites,clauses,catalogoParaSede(catalogs)),cache_control:{type:'ephemeral'}}],
+   system:[{type:'text',text:systemPrompt(cfg,sites,clauses,catalogoParaSede(catalogs)),cache_control:{type:'ephemeral',ttl:'1h'}}],
    output_config:{effort:'low',format:{type:'json_schema',schema:COMMENT_SCHEMA}},
    messages:[{role:'user',content:`Hoy es ${today}. Recibimos un COMENTARIO PÚBLICO en una publicación de ${c.canal==='facebook'?'Facebook':'Instagram'} de Ámbar Couture${c.publicacion_texto?` (texto de la publicación: «${String(c.publicacion_texto).slice(0,400)}»)`:''}.\nComentario de ${c.canal==='facebook'?'':'@'}${c.autor_nombre||'cliente'}: ${c.texto}\n\nClasifícalo y escribe la respuesta pública y, si hay interés, el primer mensaje directo. El mensaje directo empieza mencionando con naturalidad que vimos su comentario. Si no sabes su ciudad, pregúntala para enviarle el catálogo de su sede.`}]});
   const text=response.content.find(b=>b.type==='text');
@@ -286,7 +288,7 @@ export async function runWhatsappAI(cfg:IaConfig,sites:Site[],customer:unknown,c
  for(let round=0;;round++){
   response=await client.messages.create({
    model:MODEL,max_tokens:maxTokens,
-   system:[{type:'text',text:systemPrompt(cfg,sites,clauses,catalogs),cache_control:{type:'ephemeral'}}],
+   system:[{type:'text',text:systemPrompt(cfg,sites,clauses,catalogs),cache_control:{type:'ephemeral',ttl:'1h'}}],
    output_config:{effort:'low',format:{type:'json_schema',schema:SCHEMA}},
    ...(db?{tools:WHATSAPP_TOOLS,tool_choice:{type:'auto' as const}}:{}),
    messages,
@@ -301,7 +303,7 @@ export async function runWhatsappAI(cfg:IaConfig,sites:Site[],customer:unknown,c
  }
  if(response.stop_reason==='max_tokens'&&maxTokens<8000){
   maxTokens=8000;
-  response=await client.messages.create({model:MODEL,max_tokens:maxTokens,system:[{type:'text',text:systemPrompt(cfg,sites,clauses,catalogs),cache_control:{type:'ephemeral'}}],
+  response=await client.messages.create({model:MODEL,max_tokens:maxTokens,system:[{type:'text',text:systemPrompt(cfg,sites,clauses,catalogs),cache_control:{type:'ephemeral',ttl:'1h'}}],
    output_config:{effort:'low',format:{type:'json_schema',schema:SCHEMA}},messages});
  }
  if(response.stop_reason==='refusal')throw Error('La IA no quiso responder este chat.');
