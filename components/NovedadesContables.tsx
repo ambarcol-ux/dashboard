@@ -11,7 +11,13 @@ type Novedad={clave:string;tipo:string;sede:string;sede_id:string;titulo:string;
  *  Each one opens the process where it is solved; manual Siigo actions can be marked done. Shows nothing for other roles. */
 export default function NovedadesContables({sedeId=null}:{sedeId?:string|null}){
  const responsable=useResponsableContable();
- const [rows,setRows]=useState<Novedad[]|null>(null),[abierto,setAbierto]=useState<string|null>(null),[busy,setBusy]=useState('');
+ const [rows,setRows]=useState<Novedad[]|null>(null),[abierto,setAbierto]=useState<string|null>(null),[busy,setBusy]=useState(''),[revisor,setRevisor]=useState(false);
+ useEffect(()=>{void supabase.rpc('novedad_puede_revisar').then(({data})=>setRevisor(data===true));},[]);
+ // Reviewed by administración / contabilidad with a note: explained cash differences, old deposits or withdrawals, value differences…
+ const revisable=(clave:string)=>['dif','depfin','desliq','valfac','sinfac'].includes(clave.split(':')[0]);
+ const revisar=async(r:Novedad)=>{const nota=window.prompt(`¿Qué se revisó de «${r.tipo} · ${r.titulo}»? (queda en el historial)`);if(nota===null)return;
+  setBusy(r.clave);const {error}=await supabase.rpc('novedad_marcar_revisada',{p_clave:r.clave,p_nota:nota});setBusy('');
+  if(error){toast.error(error.message);return;}toast.success('Marcada como revisada.');void load();};
  const load=useCallback(async()=>{const {data,error}=await supabase.rpc('novedades_contables',{p_sede:sedeId});if(!error)setRows((data||[]) as Novedad[]);},[sedeId]);
  useEffect(()=>{const t=setTimeout(()=>void load(),0);const i=setInterval(()=>void load(),120000);return()=>{clearTimeout(t);clearInterval(i);};},[load]);
  if(!rows||!rows.length)return null;
@@ -30,6 +36,7 @@ export default function NovedadesContables({sedeId=null}:{sedeId?:string|null}){
     <span className="font-black text-gray-800">{r.titulo}</span><span className="text-gray-500">{r.sede}</span>
     <span className="flex-1 min-w-[12rem] text-gray-600">{r.detalle}</span>
     <Link href={r.href} className="rounded-lg bg-amber-600 px-3 py-1.5 font-bold text-white">Ir a resolver</Link>
+    {revisor&&revisable(r.clave)&&<button type="button" disabled={busy===r.clave} onClick={()=>void revisar(r)} className="rounded-lg border border-gray-300 px-3 py-1.5 font-bold text-gray-700 disabled:opacity-50">Marcar revisada</button>}
     {r.resoluble&&<button type="button" disabled={busy===r.clave} onClick={()=>void resolver(r)} className="rounded-lg border border-amber-300 px-3 py-1.5 font-bold text-amber-800 disabled:opacity-50">Ya lo hice en Siigo</button>}
    </div>)}
   </div>}

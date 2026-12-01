@@ -224,6 +224,7 @@ export const PROTOCOLOS=[
    '**Paso 4 · Resolver:** toca **Ir a resolver**: te lleva al contrato o a la caja exacta.',
    '**Paso 5 · Facturas de Siigo por corregir:** el contrato cambió de valor, vestido, fechas o forma de pago después de facturar y Siigo no dejó editarla. Corrígela a mano en Siigo, verifica el saldo y toca **Ya lo hice en Siigo**.',
    '**Paso 6 · Lo hecho en Siigo:** cuando Contabilidad anula o ajusta algo directamente en Siigo, toca **Ya lo hice en Siigo** para que salga de la lista.',
+   '**Paso 6b · Marcar revisada (administración o contabilidad):** una diferencia de caja explicada, un depósito o desistimiento antiguo ya resuelto por fuera, un valor distinto reportado o un contrato facturado antes de Siigo: toca **Marcar revisada** y escribe qué se revisó. Sale de la lista y queda en el historial. Las diferencias de caja de $1.000 o menos (monedas) no salen.',
    '**Borradores:** la sede los firma o los cierra; los que están sin factura, sin abono, duplicados o con fecha imposible los revisa Contabilidad.']},
   {type:'steps',title:'🏦 Conciliación bancaria (contabilidad, cada mes)',items:[
    '**Paso 1 · Abrir:** entra a **Finanzas › Bancos y conciliación** y elige la cuenta.',
