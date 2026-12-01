@@ -236,7 +236,8 @@ export async function sendJob(db:SupabaseClient,c:SiigoCred,j:Job):Promise<Sent>
   // A payment made on or before the date of an invoice the store made by hand in Siigo is already in that invoice.
   if((f.respuesta as Value|null)?.hecha_en_siigo&&fecha(d.fecha)<=fecha((f.respuesta as Value).date))return {siigoId:null,numero:`Incluido en ${f.numero}`,respuesta:{omitido:true}};
   const due=split(f.numero);if(!due)throw new SiigoError(`No se reconoce el número de factura ${f.numero}.`);
-  const idCli=String((j.cliente||{}).documento||'').replace(/\D/g,'')||String((f.respuesta?.customer as Value)?.identification||'');
+  // The receipt goes to the invoice's customer (it may differ from the contract's document, e.g. invoiced to the mother).
+  const idCli=String((f.respuesta?.customer as Value)?.identification||'')||String((j.cliente||{}).documento||'').replace(/\D/g,'');
   const valor=Number(d.valor),medio=String(d.medio||'');
   // The payment is crossed with what is really pending in Siigo: the contract's invoices are read live (balance) and the payment goes
   // to the one queued first, then to the others with balance (an additional invoice, a replacement…), split if it covers several.
@@ -310,7 +311,7 @@ export async function sendJob(db:SupabaseClient,c:SiigoCred,j:Job):Promise<Sent>
    if(!prod){const {data:cat}=await db.from('siigo_catalogos').select('datos').eq('sede_id',j.sede_id).eq('tipo','productos').maybeSingle();
     prod=String((((cat?.datos||[]) as Value[]).find(x=>/arregl/i.test(String(x.name||'')))||{}).code||'');}
    if(!prod)throw new SiigoError('Falta el producto de «Ingreso por daños» (arreglos) en Facturación por sede.');
-   creditos.push({account:{code:k.ingreso_danos||'41700502',movement:'Credit'},customer:cust,product:{code:prod,quantity:1},description:`Ingreso por daños ${d.motivo_descuento?`· ${d.motivo_descuento} `:''}${obs}`.slice(0,500),value:retenido});
+   creditos.push({account:{code:k.ingreso_danos||'41700502',movement:'Credit'},customer:cust,product:{code:prod,quantity:1},description:`Ingreso por daños ${d.motivo_descuento?`· ${d.motivo_descuento} `:''}${obs}`.slice(0,100),value:retenido});
   }
   const r=await siigo(c,'/v1/journals',{method:'POST',body:{document:doc(c,'comprobante_devolucion','Devolución de depósitos'),date:fecha(d.fecha),observations:desc,items:[...debitos,...creditos]}});
   return {siigoId:r.id||null,numero:r.name||null,respuesta:r};
@@ -452,7 +453,7 @@ export async function sendJob(db:SupabaseClient,c:SiigoCred,j:Job):Promise<Sent>
   if(!tercero)throw new SiigoError(d.socio?`Falta la cédula del socio «${d.socio}» en Facturación por sede.`:'Falta el NIT de la empresa (tercero de comprobantes internos) en Facturación por sede.');
   const items=((d.lineas||[]) as Value[]).map(l=>{const code=l.cuenta==='caja'?cuentaCaja(c,String(l.medio||'Transferencia'),(l.cuenta_id as string)||null):k[String(l.cuenta)];
    if(!code)throw new SiigoError(`Falta la cuenta contable «${l.cuenta==='entre_sedes'?'Entre sedes':l.cuenta==='socios'?'Préstamos de socios':l.cuenta}» en Facturación por sede.`);
-   return {account:{code,movement:l.mov},customer:{identification:tercero,branch_office:0},description:String(d.descripcion||'').slice(0,300),value:valor};});
+   return {account:{code,movement:l.mov},customer:{identification:tercero,branch_office:0},description:String(d.descripcion||'').slice(0,100),value:valor};});
   const r=await siigo(c,'/v1/journals',{method:'POST',body:{document:doc(c,'comprobante_interno','Comprobante interno (traslados)'),date:fecha(d.fecha),observations:String(d.descripcion||'').slice(0,500),items}});
   return {siigoId:r.id||null,numero:r.name||null,respuesta:r};
  }
