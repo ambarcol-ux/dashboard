@@ -18,13 +18,14 @@ type Alerts={documentos_por_vencer:{proveedor_id:string;proveedor:string;titulo:
 type Sede={id:string;nombre:string};
 
 export default function SuppliersPage(){
- return <SupplierShell activePage="proveedores" crumb="Proveedores" title="Proveedores" icon={<Truck/>} adminOnly
+ return <SupplierShell activePage="proveedores" crumb="Proveedores" title="Proveedores" icon={<Truck/>} adminOnly permiso="panel.proveedores"
   description="Catálogo único de proveedores por sede: tarifas, servicios asignados a contratos, pagos y documentos.">
-  {()=><SuppliersAdmin/>}
+  {p=><SuppliersAdmin admin={p.rol==='admin'}/>}
  </SupplierShell>;
 }
 
-function SuppliersAdmin(){
+/** Administración sees every supplier, payments and packages; a store (permiso «panel.proveedores») manages the suppliers of its stores. */
+function SuppliersAdmin({admin}:{admin:boolean}){
  const router=useRouter();
  const today=bogotaDay(new Date().toISOString())!;
  const [tab,setTab]=useState<'proveedores'|'paquetes'>('proveedores');
@@ -36,10 +37,11 @@ function SuppliersAdmin(){
   try{
    const [summary,sites]=await Promise.all([supabase.rpc('proveedores_resumen',{p_mes:`${mes}-01`}),supabase.from('sedes').select('id,nombre').order('nombre')]);
    if(summary.error)throw summary.error;
-   setRows(summary.data.proveedores||[]);setAlerts(summary.data.alertas);setSedes(sites.data||[]);setError('');
+   const mias=admin?null:((await supabase.rpc('proveedores_mis_sedes')).data as string[]|null);
+   setRows(summary.data.proveedores||[]);setAlerts(summary.data.alertas);setSedes((sites.data||[]).filter(s=>!mias||mias.includes(s.id)));setError('');
   }catch(e){setError(errorText(e,'No se pudo cargar la lista de proveedores.'));}
   finally{setLoading(false);}
- },[mes]);
+ },[mes,admin]);
  useEffect(()=>{void load();},[load]);
 
  const types=useMemo(()=>[...new Set(rows.map(r=>r.tipo_servicio))].sort(),[rows]);
@@ -52,8 +54,8 @@ function SuppliersAdmin(){
  return <>
   <div className={styles.tabs}>
    <button className={`${styles.tab} ${tab==='proveedores'?styles.tabActive:''}`} onClick={()=>setTab('proveedores')}>Proveedores</button>
-   <button className={`${styles.tab} ${tab==='paquetes'?styles.tabActive:''}`} onClick={()=>setTab('paquetes')}>Paquetes Ámbar</button>
-   <Link className={styles.tab} href="/dashboard/proveedores/pagos">Pagos a proveedores →</Link>
+   {admin&&<button className={`${styles.tab} ${tab==='paquetes'?styles.tabActive:''}`} onClick={()=>setTab('paquetes')}>Paquetes Ámbar</button>}
+   {admin&&<Link className={styles.tab} href="/dashboard/proveedores/pagos">Pagos a proveedores →</Link>}
    <Link className={styles.tab} href="/dashboard/proveedores/catalogo">Catálogo de asesoras →</Link>
   </div>
   {error&&<p role="alert" className={styles.error}>{error}</p>}
@@ -84,11 +86,11 @@ function SuppliersAdmin(){
      </div>
     </div>
     <div className={styles.tableScroll}><table className={styles.table}>
-     <thead><tr><th>Código</th><th>Proveedor</th><th>Servicio</th><th>Sedes</th><th>Celular</th><th>Servicios del mes</th><th>Por pagar</th><th>Estado</th></tr></thead>
+     <thead><tr><th>Código</th><th>Proveedor</th><th>Servicio</th><th>Sedes</th><th>Celular</th><th>Servicios del mes</th>{admin&&<th>Por pagar</th>}<th>Estado</th></tr></thead>
      <tbody>{list.map(r=><tr key={r.id} className={styles.clickable} onClick={()=>router.push(`/dashboard/proveedores/${r.id}`)}>
       <td>{r.codigo}</td><td><b>{r.nombre}</b>{r.tiene_usuario&&<small>Con acceso al portal</small>}</td><td>{r.tipo_servicio}</td>
       <td>{r.sedes.map(sedeName).join(', ')||'—'}</td><td>{r.celular||'—'}</td><td>{r.servicios_mes}</td>
-      <td className={Number(r.por_pagar)>0?styles.out:''}>{money(r.por_pagar)}</td>
+      {admin&&<td className={Number(r.por_pagar)>0?styles.out:''}>{money(r.por_pagar)}</td>}
       <td><span className={`${styles.badge} ${r.estado==='Activo'?styles.badgeIn:styles.badgeWarn}`}>{r.estado}</span></td></tr>)}</tbody>
     </table></div>
     {!list.length&&!loading&&<p className={styles.empty}>{rows.length?'Ningún proveedor coincide con los filtros.':'Aún no hay proveedores. Crea el primero o carga el Excel de proveedores.'}</p>}

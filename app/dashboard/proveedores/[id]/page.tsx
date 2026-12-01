@@ -25,14 +25,15 @@ type Tab='datos'|'tarifas'|'servicios'|'pagos'|'documentos';
 
 export default function SupplierFilePage(){
  const {id}=useParams<{id:string}>();
- return <SupplierShell activePage="proveedores" backHref="/dashboard/proveedores" crumb="Proveedores / Ficha" title="Ficha del proveedor" icon={<Truck/>} adminOnly
+ return <SupplierShell activePage="proveedores" backHref="/dashboard/proveedores" crumb="Proveedores / Ficha" title="Ficha del proveedor" icon={<Truck/>} adminOnly permiso="panel.proveedores"
   description="Datos, sedes, tarifas, servicios asignados, pagos y documentos del proveedor.">
-  {()=><SupplierFile id={id}/>}
+  {p=><SupplierFile id={id} admin={p.rol==='admin'}/>}
  </SupplierShell>;
 }
 
-function SupplierFile({id}:{id:string}){
- const [tab,setTab]=useState<Tab>('datos');
+/** A store user (permiso «panel.proveedores») edits data, its stores, rates and documents; payments and the portal user stay with administración. */
+function SupplierFile({id,admin}:{id:string;admin:boolean}){
+ const [tab,setTab]=useState<Tab>('datos'),[asignables,setAsignables]=useState<Sede[]>([]);
  const [supplier,setSupplier]=useState<Supplier|null>(null),[sedes,setSedes]=useState<Sede[]>([]),[mySedes,setMySedes]=useState<string[]>([]);
  const [tariffs,setTariffs]=useState<Tariff[]>([]),[allTariffCodes,setAllTariffCodes]=useState<string[]>([]),[services,setServices]=useState<Service[]>([]),[payments,setPayments]=useState<Payment[]>([]),[docs,setDocs]=useState<Doc[]>([]);
  const [error,setError]=useState(''),[notice,setNotice]=useState(''),[password,setPassword]=useState('');
@@ -52,7 +53,8 @@ function SupplierFile({id}:{id:string}){
   const failed=[s,allSedes,ps,t,codes,sv,pg,d].find(r=>r.error);
   if(failed?.error)throw failed.error;
   if(!s.data)throw Error('Proveedor no encontrado.');
-  setSupplier(s.data as Supplier);setSedes(allSedes.data||[]);setMySedes((ps.data||[]).map(r=>r.sede_id));
+  const mias=(await supabase.rpc('proveedores_mis_sedes')).data as string[]|null;
+  setSupplier(s.data as Supplier);setSedes(allSedes.data||[]);setAsignables((allSedes.data||[]).filter(x=>!mias||mias.includes(x.id)));setMySedes((ps.data||[]).map(r=>r.sede_id));
   setTariffs((t.data||[]) as Tariff[]);setAllTariffCodes((codes.data||[]).map(r=>r.codigo));setServices((sv.data||[]) as unknown as Service[]);setPayments((pg.data||[]) as Payment[]);setDocs((d.data||[]) as Doc[]);setError('');
   }catch(e){setError(errorText(e,'No se pudo cargar el proveedor.'));}
  },[id]);
@@ -79,22 +81,22 @@ function SupplierFile({id}:{id:string}){
   <section className={styles.card}>
    <div className={styles.actions} style={{justifyContent:'space-between'}}>
     <div><h2>{supplier.codigo} · {supplier.nombre}</h2><p className={styles.help}>{supplier.tipo_servicio} · {mySedes.map(s=>sedes.find(x=>x.id===s)?.nombre).join(', ')||'Sin sede'} · {supplier.celular||'Sin celular'} · <span className={`${styles.badge} ${supplier.estado==='Activo'?styles.badgeIn:styles.badgeWarn}`}>{supplier.estado}</span></p></div>
-    <div className={styles.actions}><Link href={`/dashboard/proveedores/pagos?proveedor=${id}`} className={styles.button}>Ver pagos y pendientes</Link>
+    {admin&&<div className={styles.actions}><Link href={`/dashboard/proveedores/pagos?proveedor=${id}`} className={styles.button}>Ver pagos y pendientes</Link>
     {supplier.usuario_id?<span className={`${styles.badge} ${styles.badgeIn}`}>Tiene acceso al portal</span>
-     :<button className={`${styles.button} ${styles.primary}`} onClick={createUser}><KeyRound size={14} style={{display:'inline',verticalAlign:'-2px'}}/> Crear usuario</button>}</div>
+     :<button className={`${styles.button} ${styles.primary}`} onClick={createUser}><KeyRound size={14} style={{display:'inline',verticalAlign:'-2px'}}/> Crear usuario</button>}</div>}
    </div>
    {password&&<p className={styles.notice}>Acceso creado. Comparte con el proveedor: usuario <b>{supplier.correo}</b>, contraseña temporal <b>{password}</b>. Entra por /login y puede cambiarla con «¿Olvidaste tu contraseña?». Esta contraseña no se volverá a mostrar.</p>}
   </section>
   <div className={styles.stats}>
    <div><span>Servicios asignados</span><strong>{active.length}</strong></div>
-   <div><span>Pendiente por pagar</span><strong className={styles.out}>{money(pending)}</strong></div>
-   <div><span>Pagado en {year}</span><strong className={styles.in}>{money(paidYear)}</strong></div>
+   {admin&&<div><span>Pendiente por pagar</span><strong className={styles.out}>{money(pending)}</strong></div>}
+   {admin&&<div><span>Pagado en {year}</span><strong className={styles.in}>{money(paidYear)}</strong></div>}
   </div>
-  <div className={styles.tabs}>{(['datos','tarifas','servicios','pagos','documentos'] as Tab[]).map(t=><button key={t} className={`${styles.tab} ${tab===t?styles.tabActive:''}`} onClick={()=>{setTab(t);setNotice('');}}>{t[0].toUpperCase()+t.slice(1)}</button>)}</div>
+  <div className={styles.tabs}>{(['datos','tarifas','servicios',...(admin?['pagos']:[]),'documentos'] as Tab[]).map(t=><button key={t} className={`${styles.tab} ${tab===t?styles.tabActive:''}`} onClick={()=>{setTab(t);setNotice('');}}>{t[0].toUpperCase()+t.slice(1)}</button>)}</div>
   {error&&<p role="alert" className={styles.error}>{error}</p>}
   {notice&&<p role="status" className={styles.notice}>{notice}</p>}
-  {tab==='datos'&&<DataTab supplier={supplier} sedes={sedes} mySedes={mySedes} onDone={done} onError={setError}/>}
-  {tab==='tarifas'&&<TariffsTab supplierId={id} tariffs={tariffs} codes={allTariffCodes} sedes={sedes} mySedes={mySedes} defaultService={supplier.tipo_servicio} onDone={done} onError={setError}/>}
+  {tab==='datos'&&<DataTab supplier={supplier} sedes={asignables} mySedes={mySedes} onDone={done} onError={setError}/>}
+  {tab==='tarifas'&&<TariffsTab supplierId={id} tariffs={tariffs} codes={allTariffCodes} sedes={asignables} mySedes={mySedes} defaultService={supplier.tipo_servicio} onDone={done} onError={setError}/>}
   {tab==='servicios'&&<section className={styles.card}><div className={styles.tableScroll}><table className={styles.table}>
    <thead><tr><th>Fecha</th><th>Contrato</th><th>Servicio</th><th>Valor empresa</th><th>Valor cliente</th><th>Estado</th><th>Pago</th></tr></thead>
    <tbody>{services.map(s=><tr key={s.id} className={s.estado==='Cancelado'?styles.annulled:''}><td>{bogotaDateTime(s.fecha_servicio)}</td><td>{s.contratos?.numero_contrato}<small>{s.contratos?.cliente_nombre}</small></td>
@@ -121,13 +123,15 @@ function DataTab({supplier,sedes,mySedes,onDone,onError}:{supplier:Supplier;sede
  const save=async()=>{
   const celular=normalizePhone(f.celular),celular_2=normalizePhone(f.celular_2);
   if(celular===undefined||celular_2===undefined)return onError('Los celulares deben tener 10 dígitos.');
-  if(!selected.length)return onError('Elige al menos una sede.');
+  // A store user only sends its own stores; the supplier's other stores stay as they are.
+  const elegidas=selected.filter(x=>sedes.some(s=>s.id===x));
+  if(!elegidas.length)return onError('Elige al menos una sede.');
   if(cuentaObligatoria&&(!f.banco.trim()||!f.tipo_cuenta.trim()||!f.numero_cuenta.trim()))return onError('Completa la cuenta bancaria o llave: banco, tipo y número.');
   const badKey=f.numero_cuenta.trim()?keyError(f.tipo_cuenta,f.numero_cuenta):null;if(badKey)return onError(badKey);
   setBusy(true);
   const {error}=await supabase.from('proveedores').update({nombre:f.nombre.trim(),tipo_servicio:f.tipo_servicio,celular,celular_2,correo:f.correo.trim()||null,documento:f.documento.trim()||null,
    banco:f.banco.trim()||null,tipo_cuenta:f.tipo_cuenta.trim()||null,numero_cuenta:f.numero_cuenta.trim()||null,estado:f.estado,notas:f.notas.trim()||null}).eq('id',supplier.id);
-  const sedesResult=error?null:await supabase.rpc('guardar_sedes_proveedor',{p_proveedor:supplier.id,p_sedes:selected});
+  const sedesResult=error?null:await supabase.rpc('guardar_sedes_proveedor',{p_proveedor:supplier.id,p_sedes:elegidas});
   setBusy(false);
   if(error||sedesResult?.error)return onError((error||sedesResult?.error)!.message);
   onDone('Datos guardados.');
