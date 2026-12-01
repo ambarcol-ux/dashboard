@@ -123,6 +123,7 @@ export const PROTOCOLOS=[
    '**Paso 5 · Valor:** escribe el valor del alquiler.',
    '**Paso 6 · Adicionales:** en **Qué incluye además del vestido** agrega cada adicional con su valor (Pre XV, lavandería, moños, accesorios, vestido de cambio…). Cada uno sale en la factura.',
    '**Paso 7 · Depósito:** en **Depósito** escribe solo el valor **pactado**; no se da por pagado. Cuando la clienta lo pague, regístralo en **Depósitos › Pago de depósito** (Protocolo 5).',
+   '**Paso 7c · Fecha del evento y duplicados:** el ERP no deja guardar un evento en el pasado ni a más de 2 años (revisa el año), y si la clienta ya tiene un contrato para esa misma fecha te avisa: si es el mismo, cancela y edita ese contrato.',
    '**Paso 8a · Medio de pago del abono (obligatorio):** si hay abono, marca con qué pagó la clienta; sin medio el ERP no deja guardar.',
    '**Paso 8b · Abono con dos medios de pago:** si pagó una parte en efectivo y otra por transferencia, marca los dos medios y escribe **cuánto pagó con cada uno** (deben sumar el abono). El ERP guarda un abono por cada medio y la caja queda bien. En este caso el soporte se adjunta al crear el contrato.',
    '**Paso 8 · Abono:** registra el abono con la **foto del soporte** (Protocolo 7). Si aún no tienes el comprobante, marca **«El soporte lo adjunto después»** y adjúntalo desde el contrato o desde Cierres de caja **antes de cerrar la caja de hoy**.',

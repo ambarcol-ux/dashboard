@@ -1437,6 +1437,17 @@ export default function NuevoContratoPage() {
     if (conceptoError) { toast.error(conceptoError); return; }
     if ((formData.tipo_evento === 'Evento' || formData.tipo_evento === 'Ambos') && !formData.fecha_evento) { toast.error('Falta la fecha del evento.'); document.querySelector<HTMLInputElement>('[name="fecha_evento"]')?.focus(); return; }
     if (formData.tipo_evento === 'PreXV' && !formData.fecha_fotografia) { toast.error('Falta la fecha de la sesión PRE-XV.'); return; }
+    // Error prevention (owner's order, 01/12/2026): impossible event dates (past, more than 2 years ahead or a mistyped year like 0026).
+    if (!isEditMode && formData.fecha_evento) {
+      const hoyStr = new Date(Date.now() - 5 * 3600000).toISOString().slice(0, 10), maxStr = `${Number(hoyStr.slice(0, 4)) + 2}${hoyStr.slice(4)}`;
+      if (formData.fecha_evento < hoyStr || formData.fecha_evento > maxStr) { toast.error('Revisa la fecha del evento: no puede ser pasada ni a más de 2 años (revisa el año).'); document.querySelector<HTMLInputElement>('[name="fecha_evento"]')?.focus(); return; }
+    }
+    // Duplicate: the same client already has a valid contract for the same event date.
+    if (!isEditMode && !confirmado && formData.fecha_evento && formData.cliente_documento.trim()) {
+      const { data: dup } = await supabase.from('contratos').select('numero_contrato').eq('cliente_documento', formData.cliente_documento.trim()).eq('fecha_evento', formData.fecha_evento)
+        .not('estado', 'in', '("anulado","cancelado","cancelada","rechazado")').limit(1);
+      if (dup?.length && !window.confirm(`Esta clienta ya tiene el contrato ${dup[0].numero_contrato} para la misma fecha de evento. ¿Es un contrato nuevo y distinto? (Si es el mismo, cancela y edita ese contrato.)`)) return;
+    }
     if (!formData.por_agendar && (!formData.cita_medidas || !formData.prueba_final || !formData.fecha_entrega)) { toast.error('Indica las fechas de cita de medidas, prueba final y entrega/envío, o marca «Fechas por agendar».'); document.querySelector<HTMLInputElement>('[name="cita_medidas"]')?.focus(); return; }
 
     let depositoInicial: number;
