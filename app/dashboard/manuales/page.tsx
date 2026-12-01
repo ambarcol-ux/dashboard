@@ -1066,13 +1066,13 @@ const MANUAL_DATA = [
     icon: <Truck className="w-5 h-5" />,
     sections: [
       { type: 'intro', title: '🎯 ¿Para qué sirve?', content: 'Reúne a los proveedores de servicios (fotografía, maquillaje, locaciones, etc.) con sus tarifas por sede. Las asesoras consultan el catálogo y asignan el servicio dentro del contrato; administración maneja los datos del proveedor y le paga los servicios realizados.' },
-      { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **FINANZAS Y CONTABILIDAD** › **CATÁLOGO DE PROVEEDORES** (todas), **GESTIÓN DE PROVEEDORES** (administración y, para los proveedores de su sede, la asesora líder y el franquiciado) y **PAGOS A PROVEEDORES** (administración y, para los servicios de su sede, el franquiciado; anular un pago es solo de administración).' },
+      { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **FINANZAS Y CONTABILIDAD** › **CATÁLOGO DE PROVEEDORES** (todas), **GESTIÓN DE PROVEEDORES** (administración y, para los proveedores de su sede, la asesora líder y el franquiciado) y **PAGOS A PROVEEDORES** (administración y, para los servicios de su sede, el franquiciado y la asesora líder; anular un pago es solo de administración).' },
       { type: 'steps', title: '📝 Crear un proveedor de mi sede (asesora líder o franquiciado)', items: [
         '**Paso 1 · Abrir:** entra a **GESTIÓN DE PROVEEDORES** y toca **Nuevo proveedor**.',
         '**Paso 2 · Datos:** escribe código, nombre, servicio, celular, correo, cédula o NIT y la cuenta bancaria.',
         '**Paso 3 · Sede:** marca tu sede (solo aparecen las tuyas) y guarda.',
         '**Paso 4 · Tarifas y documentos:** en la ficha del proveedor agrega sus **Tarifas** de tu sede y sube sus **Documentos** (condiciones, RUT, etc.).',
-        '**Ojo:** solo ves y editas los proveedores de tu sede. El franquiciado también paga en **PAGOS A PROVEEDORES** los servicios realizados de su sede (anular un pago y el usuario del portal del proveedor son de administración). Si el pago es en **Efectivo**, la salida «Pago a proveedores» entra sola a la caja de ese día: no la escribas a mano.'
+        '**Ojo:** solo ves y editas los proveedores de tu sede. El franquiciado y la asesora líder también pagan en **PAGOS A PROVEEDORES** los servicios y arreglos realizados de su sede (la caja ya no deja escribir a mano pagos de sastrería, arreglos o lavandería) (anular un pago y el usuario del portal del proveedor son de administración). Si el pago es en **Efectivo**, la salida «Pago a proveedores» entra sola a la caja de ese día: no la escribas a mano.'
       ] },
       { type: 'steps', title: '📝 Consultar el catálogo (asesoras)', items: [
         '**Paso 1 · Abrir:** entra a **CATÁLOGO DE PROVEEDORES**.',
