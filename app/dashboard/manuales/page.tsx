@@ -829,7 +829,7 @@ const MANUAL_DATA = [
         '**Paso 1 · Abrir:** en la pestaña **Caja del día** (o en Inicio) abre el recuadro **Novedades contables**.',
         '**Paso 2 · Elegir el grupo:** toca un tipo de novedad. Cada uno muestra cuántas hay y su **Responsable** (sede, contabilidad o administración).',
         '**Paso 3 · Resolver:** toca **Ir a resolver**: te lleva al contrato o a la caja exacta.',
-        '**Paso 4 · Lo hecho en Siigo:** si la corrección se hizo directamente en Siigo, toca **Ya lo hice en Siigo** para que salga de la lista.'
+        '**Paso 4 · Lo hecho en Siigo:** si la corrección se hizo directamente en Siigo, toca **Ya lo hice en Siigo** para que salga de la lista. Si es una novedad ya analizada (diferencia de caja explicada, depósito o desistimiento antiguo, valor distinto reportado), administración o contabilidad tocan **Marcar revisada** y escriben qué se revisó.'
       ] },
       { type: 'steps', title: '📝 Quién puede hacer qué', items: [
         '**Asesoras:** agregar abonos a la caja, registrar movimientos y cerrar la caja de su sede.',
