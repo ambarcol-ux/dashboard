@@ -245,10 +245,16 @@ export async function sendJob(db:SupabaseClient,c:SiigoCred,j:Job):Promise<Sent>
   if(j.contrato_id){
    const {data:fs}=await db.from('siigo_documentos').select('siigo_id,siigo_numero,created_at').eq('contrato_id',j.contrato_id).eq('tipo','factura').eq('estado','enviado').order('created_at');
    const lista=((fs||[]) as Value[]).filter(x=>x.siigo_id).sort((a,b)=>(b.siigo_numero===f.numero?1:0)-(a.siigo_numero===f.numero?1:0));
-   const vivas:{name:string;date:string;balance:number}[]=[];
-   for(const x of lista){try{const v=await siigo(c,`/v1/invoices/${x.siigo_id}`) as Value;vivas.push({name:String(v.name||x.siigo_numero),date:String(v.date||''),balance:Number(v.balance)||0});}catch{/* annulled or not readable: skip */}}
+   const vivas:{name:string;date:string;balance:number;cuotas:number[]}[]=[];
+   for(const x of lista){try{const v=await siigo(c,`/v1/invoices/${x.siigo_id}`) as Value;
+    // Credit lines (with due date) are the invoice's quotes in order; what is already paid covers the first ones.
+    const cuotas=((v.payments||[]) as Value[]).filter(p=>p.due_date).map(p=>Number(p.value)||0);
+    vivas.push({name:String(v.name||x.siigo_numero),date:String(v.date||''),balance:Number(v.balance)||0,cuotas});}catch{/* annulled or not readable: skip */}}
    let resta=valor;const rep:Value[]=[];
-   for(const v of vivas){if(resta<=0)break;const s=split(v.name);if(!s||v.balance<=0)continue;const parte=Math.min(resta,v.balance);rep.push({due:{...s,quote:1,date:fecha(v.date)},value:parte});resta=Math.round((resta-parte)*100)/100;}
+   for(const v of vivas){if(resta<=0)break;const s=split(v.name);if(!s||v.balance<=0)continue;
+    const cuotas=v.cuotas.length>1?v.cuotas:[v.balance];let pagado=Math.max(0,cuotas.reduce((a,b)=>a+b,0)-v.balance);
+    for(const [i,q] of cuotas.entries()){if(resta<=0)break;const libre=Math.max(0,q-pagado);pagado=Math.max(0,pagado-q);if(libre<=0)continue;
+     const parte=Math.min(resta,libre);rep.push({due:{...s,quote:i+1,date:fecha(v.date)},value:parte});resta=Math.round((resta-parte)*100)/100;}}
    if(rep.length&&resta<=0)items=rep;
    else if(vivas.length&&resta>0)throw new SiigoError(`El abono ($${valor.toLocaleString('es-CO')}) supera lo pendiente en las facturas de Siigo del contrato: revisa si ya estaba pagado.`);
   }
