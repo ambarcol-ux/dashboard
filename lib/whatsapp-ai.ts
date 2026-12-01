@@ -208,6 +208,13 @@ export async function loadCatalogLinks(db:SupabaseClient){
  return lines.join('\n');
 }
 
+/** The AI gets only the visible inventory of the chat's store (owner's order, 01/12/2026): the full inventory of every store took the
+ *  prompt past 100k tokens, where Haiku bills 5x. Without a known store it keeps the links and counts and asks for the city first. */
+export function catalogoParaSede(catalogs:string,sede?:string|null){
+ return catalogs.split('\nInventario visible en ').map((b,i)=>i===0?b:(sede&&b.startsWith(`${sede} (`)?`\nInventario visible en ${b}`:'')).join('')
+  +(sede?'':'\n\n(Inventario por vestido: se muestra cuando se sabe la sede de la clienta; pregúntale primero su ciudad.)');
+}
+
 async function loadBasics(db:SupabaseClient){
  const [{data:cfg},{data:sites},clauses,catalogs]=await Promise.all([
   db.from('whatsapp_ia_config').select('conocimientos,instrucciones,escalamiento,auto_activa,reactivar_horas').eq('id',1).maybeSingle(),
@@ -236,7 +243,7 @@ export async function handleComment(db:SupabaseClient,id:string,auto=true){
   const {cfg,sites,clauses,catalogs}=await loadBasics(db);
   const today=new Date().toLocaleDateString('es-CO',{timeZone:'America/Bogota',weekday:'long',year:'numeric',month:'long',day:'numeric'});
   const response=await aiClient('comentarios_redes').messages.create({model:MODEL,max_tokens:1500,
-   system:[{type:'text',text:systemPrompt(cfg,sites,clauses,catalogs),cache_control:{type:'ephemeral'}}],
+   system:[{type:'text',text:systemPrompt(cfg,sites,clauses,catalogoParaSede(catalogs)),cache_control:{type:'ephemeral'}}],
    output_config:{effort:'low',format:{type:'json_schema',schema:COMMENT_SCHEMA}},
    messages:[{role:'user',content:`Hoy es ${today}. Recibimos un COMENTARIO PÚBLICO en una publicación de ${c.canal==='facebook'?'Facebook':'Instagram'} de Ámbar Couture${c.publicacion_texto?` (texto de la publicación: «${String(c.publicacion_texto).slice(0,400)}»)`:''}.\nComentario de ${c.canal==='facebook'?'':'@'}${c.autor_nombre||'cliente'}: ${c.texto}\n\nClasifícalo y escribe la respuesta pública y, si hay interés, el primer mensaje directo. El mensaje directo empieza mencionando con naturalidad que vimos su comentario. Si no sabes su ciudad, pregúntala para enviarle el catálogo de su sede.`}]});
   const text=response.content.find(b=>b.type==='text');
@@ -349,7 +356,7 @@ export async function suggestWhatsappReply(db:SupabaseClient,conversationId:stri
    if(tel.length===10){const {data:fc}=await db.from('primeras_citas').select('id,favoritos').like('telefono',`%${tel}`).gte('created_at',new Date(Date.now()-60*864e5).toISOString()).neq('favoritos','{}').order('created_at',{ascending:false}).limit(1).maybeSingle();
     const f=fc as {id:string;favoritos:string[]}|null,k=process.env.FIRST_VISIT_LINK_SECRET||process.env.SUPABASE_SERVICE_ROLE_KEY||'';
     if(f?.favoritos?.length&&k)favs={favoritos_vestidos:f.favoritos,enlace_favoritos:favoritesLink((process.env.FIRST_VISIT_PUBLIC_ORIGIN||'https://erp.ambarcouture.com').replace(/\/$/,''),f.id,Date.now()+45*864e5,k)};}}
-  const out=await runWhatsappAI(cfg,sites,{canal:conv.canal||'whatsapp',nombre_perfil:conv.nombre,...(sedeChat?{sede_del_chat:sedeChat}:{}),...(conv.anuncio_titulo?{llego_por_anuncio:conv.anuncio_titulo}:{}),...(delAnuncio?{primer_mensaje_del_anuncio:true}:{}),...(favs||{}),...(conv.como_se_entero?{como_se_entero:conv.como_se_entero}:{}),...(conv.ciudad?{ciudad:conv.ciudad}:{}),...(ctx||{}),...(seguimiento?{seguimiento}:{})},chat+(opts.empujon?EMPUJON:''),clauses,catalogs,extra,db);
+  const out=await runWhatsappAI(cfg,sites,{canal:conv.canal||'whatsapp',nombre_perfil:conv.nombre,...(sedeChat?{sede_del_chat:sedeChat}:{}),...(conv.anuncio_titulo?{llego_por_anuncio:conv.anuncio_titulo}:{}),...(delAnuncio?{primer_mensaje_del_anuncio:true}:{}),...(favs||{}),...(conv.como_se_entero?{como_se_entero:conv.como_se_entero}:{}),...(conv.ciudad?{ciudad:conv.ciudad}:{}),...(ctx||{}),...(seguimiento?{seguimiento}:{})},chat+(opts.empujon?EMPUJON:''),clauses,catalogoParaSede(catalogs,sedeChat),extra,db);
   out.respuesta=marcarCanal(out.respuesta,conv.canal);
   // She said she already rented, is not interested or wants no more messages: the follow-up of her phone is closed.
   // Prospect temperature (v1): kept on the chat; the first visit booked from this phone copies it (trigger primeras_citas_temperatura).

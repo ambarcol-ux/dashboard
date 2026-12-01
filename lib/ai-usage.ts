@@ -12,7 +12,10 @@ type Usage={input_tokens?:number|null;output_tokens?:number|null;cache_read_inpu
 
 /** Estimated cost in USD of one response. */
 export function usageCost(model:string,u:Usage){
- const p=PRICES[model]||PRICES['claude-haiku-5-5'],m=1_000_000;
+ const base=PRICES[model]||PRICES['claude-haiku-5-5'],m=1_000_000;
+ // Haiku 5.5 bills a request whose prompt passes 100k tokens at 5x (input, output and cache).
+ const prompt=(u.input_tokens||0)+(u.cache_creation_input_tokens||0)+(u.cache_read_input_tokens||0);
+ const f=model==='claude-haiku-5-5'&&prompt>100_000?5:1,p={in:base.in*f,out:base.out*f,read:base.read*f};
  const w1h=u.cache_creation?.ephemeral_1h_input_tokens||0,w5m=(u.cache_creation_input_tokens||0)-w1h;
  return ((u.input_tokens||0)*p.in+(u.output_tokens||0)*p.out+(u.cache_read_input_tokens||0)*p.read+Math.max(0,w5m)*p.in*1.25+w1h*p.in*2)/m;
 }
