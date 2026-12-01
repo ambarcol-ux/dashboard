@@ -11,7 +11,9 @@ export type Params={envio_activo?:boolean;tipo_factura_defecto?:'electronica'|'i
  /** Partner name → cédula (loans) and the store's own NIT for internal journals. */
  socios?:Record<string,string>;tercero_defecto?:string;
  /** Pilot: a higher value goes into the same invoice even if it has cash receipts (they are taken off and created again). */
- adicional_misma_factura?:boolean};
+ adicional_misma_factura?:boolean;
+ /** Pilot: a deposit return without an advance receipt in Siigo creates it from the contract's deposit data. */
+ anticipo_faltante?:boolean};
 const API='https://api.siigo.com';
 const CITY:Record<string,{state_code:string;city_code:string}>={villavicencio:{state_code:'50',city_code:'50001'},'bogotá':{state_code:'11',city_code:'11001'},bogota:{state_code:'11',city_code:'11001'},
  pereira:{state_code:'66',city_code:'66001'},barranquilla:{state_code:'08',city_code:'08001'}};
@@ -271,14 +273,34 @@ export async function sendJob(db:SupabaseClient,c:SiigoCred,j:Job):Promise<Sent>
    const vs=(await siigoAll(c,`/v1/vouchers?created_start=${desde}`,15)).filter(v=>v.type==='AdvancePayment'&&String((v.customer as Value)?.identification||'')===String(id)).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
    if(vs[0])rc={name:String(vs[0].name),date:String(vs[0].date)};}
   const due=rc&&split(rc.name)?{...split(rc.name),quote:1,date:fecha(rc.date)}:null;
-  if(!due)throw new SiigoError('No encontré en Siigo el recibo de anticipo (depósito) de esta clienta para cruzar la devolución.');
+  // Pilot (Params.anticipo_faltante): a deposit paid before Siigo was connected has no advance receipt there; it is created now with the
+  // contract's deposit data (signing date, value, method) and kept in the ERP, so the return below is crossed with it.
+  if(!due&&c.parametros.anticipo_faltante&&j.contrato_id){
+   const {data:k2}=await db.from('contratos').select('created_at,valor_deposito,deposito_pagado_previo,medio_deposito,numero_contrato').eq('id',j.contrato_id).maybeSingle();
+   const dep=Number(k2?.deposito_pagado_previo)||Number(k2?.valor_deposito)||0;
+   if(k2&&dep>=valor+(Number(d.descuento)||0)){
+    const fdep=new Date(Date.parse(String(k2.created_at))-5*3600000).toISOString().slice(0,10);
+    const r0=await siigo(c,'/v1/vouchers',{method:'POST',body:{document:doc(c,'recibo_caja','Recibo de caja'),date:fdep,type:'AdvancePayment',customer:cust,
+     payment:{id:formaPago(c,String(k2.medio_deposito||''),null),value:dep},observations:`Depósito en garantía (pagado antes de conectar Siigo) ${obs}`}});
+    await db.from('siigo_documentos').insert({sede_id:j.sede_id,contrato_id:j.contrato_id,tipo:'anticipo',origen:'deposito_previo',origen_id:j.contrato_id,estado:'enviado',
+     siigo_id:r0.id?String(r0.id):null,siigo_numero:r0.name?String(r0.name):null,respuesta:r0,enviado_at:new Date().toISOString(),
+     datos:{valor:dep,medio:k2.medio_deposito,fecha:fdep,numero_contrato:k2.numero_contrato,previo:true}});
+   }
+  }
   // Deposit paid in parts: each advance receipt of the contract is crossed with its share (oldest first). Retained amount for damages or
   // missing items goes in the same voucher to «Ingreso por daños» (account in Facturación por sede, by default 41700502).
   const retenido=Number(d.descuento)||0,total=valor+retenido;
   const {data:ants}=await db.from('siigo_documentos').select('siigo_numero,respuesta,datos').eq('contrato_id',j.contrato_id).eq('tipo','anticipo').eq('estado','enviado').order('created_at');
+  if(!due&&!((ants||[]) as Value[]).length){
+   const cop=(n:number)=>`$${Math.round(n).toLocaleString('es-CO')}`,cli=String(((j.cliente||d.cliente||{}) as Value).nombre||'la clienta');
+   throw new SiigoError(`Falta en Siigo el recibo de anticipo del depósito de ${cli} (CC ${id}) para cruzar la devolución de ${cop(total)}: el depósito se pagó antes de conectar Siigo y no se registró allá. `+
+    `Cómo resolverlo: 1) La asesora confirma con el soporte la fecha, el medio y la cuenta en que entró el depósito y se lo pasa a la contadora. `+
+    `2) La contadora crea en Siigo un Recibo de caja tipo Anticipo a la CC ${id} por el valor del depósito, con esa fecha y cuenta. 3) Aquí toca Reintentar: la devolución se cruza sola.`);
+  }
   const debitos:Value[]=[];let resta=total;
   for(const a of (ants||[]) as Value[]){const s=split(String(a.siigo_numero||''));const v=Math.min(resta,Number((a.datos as Value)?.valor)||0);if(!s||v<=0)continue;
    debitos.push({account:{code:k.anticipo,movement:'Debit'},customer:cust,description:desc,value:v,due:{...s,quote:1,date:fecha((a.respuesta as Value|null)?.date||(a.datos as Value)?.fecha)}});resta=Math.round((resta-v)*100)/100;}
+  if(resta>0&&!due)throw new SiigoError(`Los anticipos del depósito en Siigo suman menos que la devolución (faltan $${Math.round(resta).toLocaleString('es-CO')}): la contadora revisa el depósito en Siigo y toca Reintentar.`);
   if(resta>0)debitos.push({account:{code:k.anticipo,movement:'Debit'},customer:cust,description:desc,value:resta,due});
   const creditos:Value[]=[];
   if(valor>0)creditos.push({account:{code:cuentaCaja(c,String(d.medio||''),j.cuenta_id),movement:'Credit'},customer:cust,description:desc,value:valor});

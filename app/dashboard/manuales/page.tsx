@@ -1168,7 +1168,8 @@ const MANUAL_DATA = [
         '**Paso 2 · Ajustar:** corrige el texto, quita fotos con **✕** o aplica un **Diseño** del kit de marca; si cambias algo toca **Guardar cambios**.',
         '**Paso 3 · Aprobar (administración):** toca **Aprobar y programar** (si tiene fecha) o **Aprobar y publicar**. Si es urgente usa **Publicar ya**.',
         '**Paso 4 · WhatsApp:** si la pieza incluye estado de WhatsApp, toca **Descargar** en cada foto y **Copiar texto para el estado de WhatsApp**.',
-        '**Paso 5 · Errores:** si queda en **Con error**, lee el aviso y toca **Reintentar**. Lo que no sirva, **Descartar**.'
+        '**Paso 5 · Errores:** si queda en **Con error**, lee el aviso y toca **Reintentar**. Lo que no sirva, **Descartar**.',
+        '**Devolución sin anticipo en Siigo:** pasa con depósitos pagados antes de conectar Siigo. El aviso trae la clienta, la cédula, el valor y el paso a paso: la asesora confirma fecha, medio y cuenta del depósito con el soporte; la contadora crea en Siigo el **Recibo de caja tipo Anticipo**; luego **Reintentar**. En la sede piloto (Pereira) el ERP crea ese anticipo solo con los datos del contrato.'
       ] },
       { type: 'steps', title: '📣 Promocionar una pieza o un reel subido directo en Instagram (administración)', items: [
         '**Paso 1 · Enlace:** en Instagram abre el reel › **Compartir** › **Copiar enlace**.',
