@@ -5,6 +5,7 @@ import SupplierShell,{type ShellProfile} from '@/components/suppliers/SupplierSh
 import MoneyInput from '@/components/MoneyInput';
 import ArregloFotos,{subirFotosArreglo} from '@/components/arreglos/ArregloFotos';
 import VestidoHistorial from '@/components/arreglos/VestidoHistorial';
+import ManualVideos from '@/components/ManualVideos';
 import {supabase} from '@/lib/supabase';
 
 type Arreglo={id:string;vestido_id:string;codigo:string;vestido:string|null;sede:string|null;tipo:'SASTRERÍA'|'LAVANDERÍA';estado:string|null;trabajo:string|null;descripcion:string|null;
@@ -34,7 +35,7 @@ function Tablero({profile}:{profile:ShellProfile}){
  const [sedes,setSedes]=useState<{id:string;nombre:string}[]>([]),[sede,setSede]=useState<string>(profile.sede_id||'');
  const [data,setData]=useState<{arreglos:Arreglo[];del_contrato:Ajuste[];proveedores:Prov[];jornada_sedes?:string[]}|null>(null),[error,setError]=useState('');
  // Done in the store (advisor or per-day person) and the per-day person's day (pilot stores).
- const [tienda,setTienda]=useState<Arreglo|null>(null),[jornada,setJornada]=useState(false);
+ const [tienda,setTienda]=useState<Arreglo|null>(null),[jornada,setJornada]=useState(false),[videos,setVideos]=useState(false);
  const [form,setForm]=useState<Form|null>(null),[recibir,setRecibir]=useState<Arreglo|null>(null),[historial,setHistorial]=useState<{id:string;codigo:string}|null>(null);
  const load=useCallback(async()=>{
   const {data:d,error:e}=await supabase.rpc('arreglos_tablero',{p_sede:sede||null});
@@ -75,6 +76,7 @@ function Tablero({profile}:{profile:ShellProfile}){
  return <div className="space-y-4">
   <div className="flex flex-wrap gap-2 items-center">
    <select className="border border-gray-200 rounded-xl px-2 py-1.5 text-sm bg-white" value={sede} onChange={e=>setSede(e.target.value)}><option value="">Todas las sedes</option>{sedes.map(s=><option key={s.id} value={s.id}>{s.nombre}</option>)}</select>
+   <button type="button" onClick={()=>setVideos(true)} className="px-3 py-2 rounded-xl border border-indigo-200 text-indigo-700 text-sm font-black">🎬 Ver video</button>
    {(data?.jornada_sedes||[]).some(x=>!sede||x===sede)&&<button type="button" onClick={()=>setJornada(true)} className="ml-auto px-4 py-2 rounded-xl border border-sky-600 text-sky-700 text-sm font-black">Registrar jornada por día</button>}
    <button type="button" onClick={()=>setForm({vestido_id:'',codigo:'',tipo:'SASTRERÍA',proveedor_id:'',trabajo:'',descripcion:'',costo:''})} className={`${(data?.jornada_sedes||[]).some(x=>!sede||x===sede)?'':'ml-auto '}px-4 py-2 rounded-xl bg-rose-600 text-white text-sm font-black`}>+ Nuevo arreglo</button>
   </div>
@@ -94,6 +96,7 @@ function Tablero({profile}:{profile:ShellProfile}){
   {recibir&&<Recibir a={recibir} onClose={()=>setRecibir(null)} onSaved={()=>{setRecibir(null);void load();}}/>}
   {tienda&&<HechoEnTienda a={tienda} provs={provs} onClose={()=>setTienda(null)} onSaved={()=>{setTienda(null);void load();}}/>}
   {jornada&&<Jornada sedes={sedes.filter(s=>(data?.jornada_sedes||[]).includes(s.id))} sede={sede} provs={provs} onClose={()=>setJornada(false)} onSaved={()=>{setJornada(false);void load();}}/>}
+  {videos&&<Modal titulo="Videos · Adaptaciones y confección" onClose={()=>setVideos(false)}><ManualVideos modulo="arreglos" titulo="Elige el proceso"/></Modal>}
   {historial&&<Modal titulo={`Historial del vestido ${historial.codigo}`} onClose={()=>setHistorial(null)}><VestidoHistorial vestidoId={historial.id}/></Modal>}
  </div>;
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import ManualVideos from '@/components/ManualVideos';
 import React, { useState, useMemo } from 'react';
 import { BookOpen, Search, Menu, X, ChevronRight, CheckCircle2, AlertTriangle, Lightbulb, Play, ArrowRight, LayoutDashboard, CalendarDays, ShoppingBag, HandCoins, Package, TrendingUp, Handshake, Clock, ShieldCheck, Store, Truck, Images, Gift, Wallet, Receipt, BarChart3, Mail, Settings, UserCircle, Sparkles, ClipboardList, Printer } from 'lucide-react';
 import { useRouter } from 'next/navigation';
@@ -1431,6 +1432,12 @@ const MANUAL_DATA = [
     sections: [
       { type: 'intro', title: '🎯 ¿Para qué sirve?', content: 'Desde aquí administración maneja quién entra al ERP, qué puede hacer cada rol, las listas y reglas del negocio, el texto del contrato, las conexiones externas y el historial de todos los cambios.' },
       { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **EQUIPO Y ACCESOS** (Recursos humanos) y, en el bloque Configuración, **CONFIGURACIÓN BASE**, **CLÁUSULAS DEL CONTRATO**, **INTEGRACIONES** e **HISTORIAL Y AUDITORÍA**.' },
+      { type: 'steps', title: '📝 Videos del manual', items: [
+        '**Paso 1 · Subir el video a Drive:** súbelo a **03. Manuales Maestros › Videos instructivos ERP** y compártelo como **«Cualquier persona con el enlace · Lector»** (si no, las asesoras no lo pueden ver).',
+        '**Paso 2 · Agregarlo:** abre el módulo del manual que corresponde y toca **+ Agregar video**. Escribe el título (ej.: «A · Vestido devuelto que va a lavandería»), pega el enlace de Drive y el orden.',
+        '**Paso 3 · Cambiar u ocultar:** en cada video toca **Editar** para cambiar el título o el enlace, u **Ocultar** para quitarlo sin borrarlo. Los cambios quedan en el historial.',
+        '**Paso 4 · En la pantalla:** los videos de Adaptaciones y confección también se abren con el botón **🎬 Ver video** de esa pantalla.'
+      ] },
       { type: 'steps', title: '📝 Equipo y accesos: dar acceso a una persona nueva', items: [
         '**Paso 1 · Abrir:** entra a **EQUIPO Y ACCESOS**, pestaña **Personas**.',
         '**Paso 2 · Nueva persona:** toca **Nueva persona**.',
@@ -1745,6 +1752,7 @@ export default function ManualUsuarioPage() {
           {/* Cuerpo del Artículo */}
           <div className="p-8 md:p-12">
             {activeContent.indicador === 'puntaje' ? <div className="mb-8"><PuntajeAmbar /></div> : activeContent.indicador === 'auditoria' || activeContent.indicador === 'academia' ? null : activeContent.indicador && <IndicadorAmbar clave={activeContent.indicador} />}
+            <ManualVideos key={`v-${activeContent.id}`} modulo={activeContent.id} />
             {activeContent.sections.map((sec, i) => sec.type === 'steps' ? (
               <div key={i}>
                 <div className="flex justify-end -mb-6 relative z-10"><button type="button" onClick={() => imprimirSeccion(i)} title="Imprimir o descargar solo esta parte" className="flex items-center gap-1 px-2.5 py-1 rounded-lg border border-gray-200 bg-white text-[11px] font-bold text-gray-600 hover:text-indigo-700 hover:border-indigo-300"><Printer className="w-3.5 h-3.5" /> Imprimir esta parte</button></div>
