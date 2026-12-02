@@ -8,7 +8,7 @@ type Sede={id:string;nombre:string;efectivo:number;bancos:number;depositos:numbe
  vendido:number;vendido_ant:number;contratos_mes:number;citas_mes:number;entro:number;salio:number;salio_ant:number;fijos_mes:number;fijos_pendientes:number;vestidos:number};
 type EmbSede={id:string;nombre:string;chats:number;chats_anuncio:number;citas:number;asistieron:number;contratos_de_citas:number;contratos:number;vendido:number;sin_dato:number;por_canal:Record<string,number>;anuncios:{gasto:number;chats:number;citas:number;contratos:number}|null};
 type Embudo={anuncios_desde:string|null;anuncios_hasta:string|null;sedes:EmbSede[]};
-type Data={hoy:string;dia_mes:number;dias_mes:number;proveedores_por_pagar:number|null;sedes:Sede[]};
+type Data={hoy:string;mes?:string;cerrado?:boolean;dia_mes:number;dias_mes:number;proveedores_por_pagar:number|null;sedes:Sede[]};
 const KEYS:(keyof Sede)[]=['efectivo','bancos','depositos','plan_ahorro','socios','por_cobrar','por_cobrar_vencido','asegurado','contratos_futuros','vendido','vendido_ant','contratos_mes','citas_mes','entro','salio','salio_ant','fijos_mes','fijos_pendientes','vestidos'];
 const cop=(v:number)=>`${v<0?'-':''}$${Math.abs(Math.round(v)).toLocaleString('es-CO')}`;
 const pct=(a:number,b:number)=>b>0?Math.round(a/b*100):0;
@@ -21,12 +21,16 @@ function Card({titulo,valor,nota,tono='gray'}:{titulo:string;valor:string;nota?:
 /** Ámbar Exitoso · Tablero CEO (Reportes y Estadísticas): where the money is, what the company has and owes, the month and where it goes. */
 export default function TableroCEO(){
  const [data,setData]=useState<Data|null>(null),[sede,setSede]=useState(''),[error,setError]=useState('');
+ // Month shown: '' = this month (live); a past month shows it closed (sales, cash in/out and funnel of that month).
+ const [mes,setMes]=useState('');
+ const mesesOpc=useMemo(()=>{const h=new Date(Date.now()-5*3600000);return Array.from({length:12},(_,i)=>{const d=new Date(Date.UTC(h.getUTCFullYear(),h.getUTCMonth()-i-1,1));return {v:d.toISOString().slice(0,10),l:d.toLocaleDateString('es-CO',{month:'long',year:'numeric',timeZone:'UTC'})};});},[]);
  const [inv,setInv]=useState<Record<string,{costo:number;sin_costo:number}>>({}),[emb,setEmb]=useState<Embudo|null>(null);
  const load=useCallback(async()=>{
-  const hoy=new Date(Date.now()-5*3600000).toISOString().slice(0,10),ini=`${hoy.slice(0,8)}01`;
-  const [{data:d,error:e},{data:i},{data:f}]=await Promise.all([supabase.rpc('tablero_ceo',{p_sede:null}),supabase.rpc('tablero_inventario'),supabase.rpc('embudo_sede',{p_desde:ini,p_hasta:hoy})]);
+  const hoyReal=new Date(Date.now()-5*3600000).toISOString().slice(0,10),ini=mes||`${hoyReal.slice(0,8)}01`;
+  const fin=mes?new Date(Date.UTC(+mes.slice(0,4),+mes.slice(5,7),0)).toISOString().slice(0,10):hoyReal,hoy=fin<hoyReal?fin:hoyReal;
+  const [{data:d,error:e},{data:i},{data:f}]=await Promise.all([mes?supabase.rpc('tablero_ceo',{p_sede:null,p_mes:mes}):supabase.rpc('tablero_ceo',{p_sede:null}),supabase.rpc('tablero_inventario'),supabase.rpc('embudo_sede',{p_desde:ini,p_hasta:hoy})]);
   if(e)setError(e.message);else{setError('');setData(d as Data);setInv((i||{}) as typeof inv);setEmb(f as Embudo);}
- },[]);
+ },[mes]);
  useEffect(()=>{const t=setTimeout(()=>void load(),0);const i=setInterval(()=>void load(),5*60000);return()=>{clearTimeout(t);clearInterval(i);};},[load]);
  const s=useMemo(()=>{
   if(!data)return null;
@@ -45,8 +49,9 @@ export default function TableroCEO(){
  const semaforo=(x:Sede)=>{const p=x.vendido/(avance||1),g=x.vendido-x.salio;return x.vendido_ant>0&&p>=x.vendido_ant*0.95&&g>0?'🟢':g<0||(x.vendido_ant>0&&p<x.vendido_ant*0.7)?'🔴':'🟡';};
  return <div className="space-y-6">
   <div className="flex flex-wrap items-center justify-between gap-3">
-   <div><h2 className="text-2xl font-black text-gray-900">Tablero CEO</h2><p className="text-xs text-gray-500">En tiempo real desde el ERP · día {data.dia_mes} de {data.dias_mes} del mes · se actualiza cada 5 minutos</p></div>
-   <select className="border rounded-xl px-3 py-2 text-sm font-bold bg-white" value={sede} onChange={e=>setSede(e.target.value)}><option value="">Todas las sedes</option>{data.sedes.map(x=><option key={x.id} value={x.id}>{x.nombre}</option>)}</select>
+   <div><h2 className="text-2xl font-black text-gray-900">Tablero CEO</h2><p className="text-xs text-gray-500">{data.cerrado?`Mes cerrado · ${mesesOpc.find(o=>o.v===mes)?.l||''} · efectivo y bancos al último día del mes; por cobrar y depósitos son los de hoy`:`En tiempo real desde el ERP · día ${data.dia_mes} de ${data.dias_mes} del mes · se actualiza cada 5 minutos`}</p></div>
+   <div className="flex flex-wrap gap-2"><select aria-label="Mes" className="border rounded-xl px-3 py-2 text-sm font-bold bg-white" value={mes} onChange={e=>setMes(e.target.value)}><option value="">Este mes</option>{mesesOpc.map(o=><option key={o.v} value={o.v}>{o.l}</option>)}</select>
+   <select className="border rounded-xl px-3 py-2 text-sm font-bold bg-white" value={sede} onChange={e=>setSede(e.target.value)}><option value="">Todas las sedes</option>{data.sedes.map(x=><option key={x.id} value={x.id}>{x.nombre}</option>)}</select></div>
   </div>
 
   {!sede&&<section><h3 className="font-black text-gray-800 mb-2">Puntaje Ámbar por sede (últimos 30 días)</h3><PuntajeAmbar/></section>}
@@ -85,7 +90,7 @@ export default function TableroCEO(){
     <td className="p-3 text-gray-500">{cop(x.vendido_ant)}</td><td className={`p-3 font-bold ${x.vendido-x.salio>=0?'text-emerald-700':'text-rose-700'}`}>{cop(x.vendido-x.salio)}</td><td className="p-3">{cop(x.por_cobrar_vencido)}</td><td className="p-3">{x.citas_mes} → {x.contratos_mes} ({pct(x.contratos_mes,x.citas_mes)} %)</td></tr>)}</tbody>
   </table></div><p className="text-[11px] text-gray-500 mt-2">🟢 vende al ritmo del mes pasado o más y gana · 🟡 se está quedando atrás · 🔴 pierde plata o va por debajo del 70 % del mes pasado.</p></section>}
 
-  {emb&&<section><h3 className="font-black text-gray-800 mb-2">6. Embudo por sede (este mes)</h3><div className="grid md:grid-cols-2 gap-3">
+  {emb&&<section><h3 className="font-black text-gray-800 mb-2">6. Embudo por sede ({mes?'mes elegido':'este mes'})</h3><div className="grid md:grid-cols-2 gap-3">
    {emb.sedes.filter(x=>!sede||x.id===sede).map(x=>{const a=x.anuncios,canales=Object.entries(x.por_canal).sort((p,q)=>q[1]-p[1]);
     const paso=(l:string,v:number,base?:number)=><div className="flex justify-between text-sm border-b py-1"><span>{l}</span><b>{v}{base!==undefined?` · ${pct(v,base)} %`:''}</b></div>;
     return <div key={x.id} className="bg-white rounded-2xl border p-4 space-y-2"><p className="font-black">{x.nombre}</p>
