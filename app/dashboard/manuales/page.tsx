@@ -1350,7 +1350,7 @@ const MANUAL_DATA = [
       { type: 'intro', title: '🎯 ¿Para qué sirve?', content: 'Es la vista del dueño: dónde está la plata, cuánto se debe, cómo va el mes, hacia dónde va cada sede y de dónde llegan las clientas. Abajo están los reportes de facturado y los vestidos más alquilados. Solo lo ve administración.' },
       { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **TABLERO CEO Y REPORTES** (bloque Reportes e indicadores), o **Ver Reporte Full →** en el Dashboard.' },
       { type: 'steps', title: '📝 Leer el Tablero CEO', items: [
-        '**Paso 1 · Elegir la sede:** arriba a la derecha deja **Todas las sedes** o elige una.',
+        '**Paso 1 · Elegir el mes y la sede:** arriba a la derecha deja **Este mes** o elige un mes pasado (lo ves cerrado: ventas, entradas, salidas y embudo de ese mes; efectivo y bancos al último día) y deja **Todas las sedes** o elige una.',
         '**Paso 2 · Puntaje Ámbar:** con todas las sedes ves el **Puntaje Ámbar por sede (últimos 30 días)**.',
         '**Paso 3 · Dónde está la plata:** **Efectivo en cajas**, **Bancos**, **No es tuya todavía** (depósitos, Plan Ahorro y socios) y **Plata libre**.',
         '**Paso 4 · Lo que tienes y lo que debes:** **Tienes**, **Debes**, **Lo que vale la empresa** y **Te deben vencido**.',
