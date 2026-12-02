@@ -2032,6 +2032,12 @@ export default function DashboardPage() {
                    <LinkIcon className="w-4 h-4 text-rose-500" /> Copiar Link de Firma
                  </button>
                )}
+               {/* Repeat a bad signature: the old one and its copy stay in the history; the server checks who may (admin; líder/franquiciado in pilot stores). */}
+               {isDashboardAdmin && ['firmado','pagado totalmente'].includes(String(c.estado || '').toLowerCase()) && (
+                 <button onClick={() => { setOpenDropdownId(null); void repeatSignature(c.id, c.numero_contrato); }} className="w-full text-left px-4 py-3 text-sm text-gray-700 hover:bg-rose-50 rounded-xl flex items-center gap-3 font-bold transition-all">
+                   <LinkIcon className="w-4 h-4 text-amber-500" /> Repetir firma
+                 </button>
+               )}
 
                {canTypeInvoice && <button 
                  onClick={() => { 
@@ -2235,6 +2241,17 @@ export default function DashboardPage() {
     const url = `${window.location.origin}/firma/${id}`;
     navigator.clipboard.writeText(url);
     toast.success(`Enlace del contrato ${numero} copiado al portapapeles.`);
+  };
+
+  const repeatSignature = async (id: string, numero: string) => {
+    const motivo = window.prompt(`Repetir la firma del contrato ${numero}. La firma actual queda guardada en el historial y la clienta firma otra vez con un enlace nuevo.\n\nMotivo (obligatorio):`);
+    if (motivo === null) return;
+    if (motivo.trim().length < 5) { toast.error('Escribe el motivo (mínimo 5 letras).'); return; }
+    const { error } = await supabase.rpc('repetir_firma', { p_contrato: id, p_motivo: motivo.trim() });
+    if (error) { toast.error(error.message); return; }
+    await navigator.clipboard.writeText(`${window.location.origin}/firma/${id}`).catch(() => undefined);
+    toast.success(`Firma de ${numero} lista para repetir: el enlace quedó copiado, envíaselo a la clienta.`);
+    void fetchContratos();
   };
 
   const isToday = (dateString: string) => {
