@@ -266,6 +266,7 @@ export const PROTOCOLOS=[
    '**Paso 5 · Cambio de sede:** usa **Traslados**.',
    '**Paso 6 · Daño o venta:** actualiza su estado.',
    '**Paso 7 · Rotación:** en **Inventario › Rotación** ves cuánto ha producido cada vestido; filtra por sede y por tipo.',
+   '**Paso 7b · Vestidos comprados:** cuando llegan vestidos nuevos, la sede los crea en **Inventario › Nuevo vestido**; administración o contabilidad registra la compra (proveedor, documento, pago y costo de cada uno) en **Finanzas › Compras de vestidos**. El costo no lo ven las sedes.',
    '**Paso 8 · Toma física (cada mes):** en **Inventario › Toma física** inicia la toma, marca cada vestido por su código y ciérrala. Los que no aparecen quedan como faltantes en Novedades contables hasta encontrarlos.']},
   {type:'checklist',title:'✅ Lista de chequeo',items:['Código con talla','Fotos completas','Estilo revisado','Estado y sede al día']}]),
  P('pa-seguimiento','💛 Protocolo 9 · Seguimiento, reseñas y aliados','Las que no cerraron vuelven; las felices nos recomiendan.',<HeartHandshake className="w-5 h-5"/>,null,[
