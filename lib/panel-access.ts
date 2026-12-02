@@ -35,6 +35,7 @@ export const PANELS:Panel[]=[
  {id:'bancos',label:'Bancos y conciliación',href:'/dashboard/bancos',block:'FINANZAS',paths:['/dashboard/bancos'],grantable:true},
  {id:'pagos_fijos',label:'Pagos fijos de sede',href:'/dashboard/pagos-fijos',block:'FINANZAS',paths:['/dashboard/pagos-fijos'],grantable:true},
  {id:'gastos',label:'Gastos, entre sedes y socios',href:'/dashboard/gastos',block:'FINANZAS',paths:['/dashboard/gastos'],grantable:true},
+ {id:'compras-vestidos',label:'Compras de vestidos',href:'/dashboard/compras-vestidos',block:'FINANZAS',paths:['/dashboard/compras-vestidos'],grantable:true},
  {id:'proveedores-catalogo',label:'Catálogo de proveedores',href:'/dashboard/proveedores/catalogo',block:'PROVEEDORES',paths:['/dashboard/proveedores/catalogo'],staff:true,grantable:true},
  {id:'proveedores',label:'Gestión de proveedores',href:'/dashboard/proveedores',block:'PROVEEDORES',paths:['/dashboard/proveedores'],grantable:true},
  {id:'proveedores-pagos',label:'Pagos a proveedores',href:'/dashboard/proveedores/pagos',block:'PROVEEDORES',paths:['/dashboard/proveedores/pagos'],grantable:true},

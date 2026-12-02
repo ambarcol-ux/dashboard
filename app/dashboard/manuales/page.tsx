@@ -1349,6 +1349,25 @@ const MANUAL_DATA = [
     ]
   },
   {
+    id: 'compras-vestidos',
+    title: '🛍️ Compras de vestidos',
+    description: 'Registrar cada compra de vestidos que entra al inventario, con su costo y su soporte (solo administración y contabilidad).',
+    icon: <BarChart3 className="w-5 h-5" />,
+    sections: [
+      { type: 'intro', title: '🎯 ¿Para qué sirve?', content: 'Deja registrada cada compra de vestidos: a quién se le compró, el documento (factura, contrato de compraventa o cuenta de cobro) con su foto o PDF, cómo se pagó, a qué sede llegó y cuánto costó cada vestido. Ese costo pasa solo al inventario y al **Tablero CEO** (valor del inventario). Solo la ven **administración y contabilidad**.' },
+      { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **FINANZAS Y CONTABILIDAD › COMPRAS DE VESTIDOS**.' },
+      { type: 'steps', title: '📝 Registrar una compra', items: [
+        '**Paso 1 · Crear los vestidos:** si los vestidos son nuevos, créalos primero en **Inventario › Nuevo vestido** (código, fotos, precio de alquiler).',
+        '**Paso 2 · Abrir:** en Compras de vestidos toca **+ Registrar compra**.',
+        '**Paso 3 · Datos:** elige la **sede** a la que llegan, **a quién se le compró** (de Gestión de proveedores o escribe el nombre), la **fecha**, la **forma de pago** y el **documento** con su número.',
+        '**Paso 4 · Soporte:** sube la foto o el PDF de la factura o del contrato de compraventa.',
+        '**Paso 5 · Vestidos:** busca cada vestido por su código y escribe **cuánto costó**. El total se suma solo.',
+        '**Paso 6 · Guardar:** toca **Guardar compra**. El costo de cada vestido queda en el inventario.'
+      ] },
+      { type: 'warning', title: '⚠️ ¡Ojo con esto!', content: 'Un vestido solo puede estar en una compra. Si te equivocaste, administración **anula** la compra (con motivo) y se registra de nuevo. Cada cambio queda en **Configuración › Historial y auditoría**.' }
+    ]
+  },
+  {
     id: 'reportes',
     title: '📊 Tablero CEO y reportes',
     description: 'La plata, lo que se debe, cómo va el mes, el semáforo y el embudo por sede, y el ranking de vestidos.',
