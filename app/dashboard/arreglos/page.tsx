@@ -9,7 +9,7 @@ import {supabase} from '@/lib/supabase';
 
 type Arreglo={id:string;vestido_id:string;codigo:string;vestido:string|null;sede:string|null;tipo:'SASTRERÍA'|'LAVANDERÍA';estado:string|null;trabajo:string|null;descripcion:string|null;
  proveedor_id:string|null;proveedor:string|null;costo:number|null;estado_pago:string|null;fecha_entrada:string;fecha_envio:string|null;fecha_regreso:string|null;
- fotos_antes:string[]|null;fotos_despues:string[]|null;contrato:string|null;proximo_evento:string|null};
+ fotos_antes:string[]|null;fotos_despues:string[]|null;contrato:string|null;proximo_evento:string|null;hecho_por?:'asesora'|'dia'|'externo'|null;origen?:string|null;dia_trabajo?:string|null};
 type Ajuste={arreglo_id:number;tipo_arreglo:string|null;centimetros:number|null;precio:number|null;contrato_id:string;contrato:string;cliente:string|null;fecha_evento:string;sede:string|null;vestidos:{id:string;codigo:string}[]|null};
 type Prov={id:string;nombre:string;tipo_servicio:string|null;celular:string|null};
 type Form={id?:string;vestido_id:string;codigo:string;tipo:'SASTRERÍA'|'LAVANDERÍA';proveedor_id:string;trabajo:string;descripcion:string;costo:string;contrato_id?:string;arreglo_id?:number;opciones?:{id:string;codigo:string}[]};
@@ -32,7 +32,9 @@ export default function ArreglosPage(){
 
 function Tablero({profile}:{profile:ShellProfile}){
  const [sedes,setSedes]=useState<{id:string;nombre:string}[]>([]),[sede,setSede]=useState<string>(profile.sede_id||'');
- const [data,setData]=useState<{arreglos:Arreglo[];del_contrato:Ajuste[];proveedores:Prov[]}|null>(null),[error,setError]=useState('');
+ const [data,setData]=useState<{arreglos:Arreglo[];del_contrato:Ajuste[];proveedores:Prov[];jornada_sedes?:string[]}|null>(null),[error,setError]=useState('');
+ // Done in the store (advisor or per-day person) and the per-day person's day (pilot stores).
+ const [tienda,setTienda]=useState<Arreglo|null>(null),[jornada,setJornada]=useState(false);
  const [form,setForm]=useState<Form|null>(null),[recibir,setRecibir]=useState<Arreglo|null>(null),[historial,setHistorial]=useState<{id:string;codigo:string}|null>(null);
  const load=useCallback(async()=>{
   const {data:d,error:e}=await supabase.rpc('arreglos_tablero',{p_sede:sede||null});
@@ -56,14 +58,15 @@ function Tablero({profile}:{profile:ShellProfile}){
    <div className="flex justify-between gap-2"><button type="button" onClick={()=>setHistorial({id:a.vestido_id,codigo:a.codigo})} className="text-left"><b className="text-sm text-gray-900 underline decoration-dotted">{a.tipo==='LAVANDERÍA'?'🧼':'✂️'} {a.codigo}</b> <span className="text-xs text-gray-500">{a.vestido}</span></button>
     <span className="text-[11px] text-gray-400 whitespace-nowrap">{a.sede}</span></div>
    {urgente&&<p className="text-xs font-black text-red-600">⚠️ Evento {dias===0?'hoy':dias===1?'mañana':`en ${dias} días`} ({dia(a.proximo_evento)}) y el vestido no ha vuelto.</p>}
-   <p className="text-xs text-gray-700">{a.trabajo||a.descripcion||'Sin descripción'}{a.contrato?<span className="text-gray-400"> · {a.contrato}</span>:null}</p>
-   <p className="text-xs text-gray-500">{a.proveedor?<>👤 {a.proveedor}</>:<span className="text-amber-700 font-bold">Falta elegir quién lo hace</span>}{a.costo!=null&&Number(a.costo)>0?<> · {cop(a.costo)}</>:null}
+   <p className="text-xs text-gray-700">{a.trabajo||a.descripcion||(a.origen==='devolucion'?'Lavandería al recibir el vestido de la clienta: elige quién lo lava':'Sin descripción')}{a.contrato?<span className="text-gray-400"> · {a.contrato}</span>:null}</p>
+   <p className="text-xs text-gray-500">{a.hecho_por==='asesora'?<>👩 Lo hizo la asesora en la tienda</>:a.hecho_por==='dia'?<>🧺 Persona por día: {a.proveedor}{a.dia_trabajo?` · ${dia(a.dia_trabajo)}`:''}</>:a.proveedor?<>👤 {a.proveedor}</>:<span className="text-amber-700 font-bold">Falta elegir quién lo hace</span>}{a.costo!=null&&Number(a.costo)>0?<> · {cop(a.costo)}</>:null}
     {a.fecha_envio?<> · salió {dia(a.fecha_envio)}</>:null}{a.fecha_regreso?<> · volvió {dia(a.fecha_regreso)}</>:null}{a.estado_pago?<> · pago: <b>{a.estado_pago}</b></>:null}</p>
    <ArregloFotos antes={a.fotos_antes} despues={a.fotos_despues}/>
    {abierto&&<div className="flex flex-wrap gap-1.5">
     <button type="button" onClick={()=>editar(a)} className="px-3 py-1.5 rounded-xl border text-xs font-black text-gray-700">Editar</button>
     {!a.fecha_envio&&<button type="button" onClick={()=>void enviar(a)} className="px-3 py-1.5 rounded-xl bg-amber-500 text-white text-xs font-black">Enviar</button>}
     <button type="button" onClick={()=>setRecibir(a)} className="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-black">Recibir</button>
+    {!a.fecha_envio&&<button type="button" onClick={()=>setTienda(a)} className="px-3 py-1.5 rounded-xl bg-sky-600 text-white text-xs font-black">Hecho en tienda</button>}
     {wa&&<a href={wa} target="_blank" rel="noopener noreferrer" className="px-3 py-1.5 rounded-xl border text-xs font-black text-emerald-700">WhatsApp</a>}
     <button type="button" onClick={()=>cancelar(a)} className="px-3 py-1.5 rounded-xl border text-xs font-black text-red-600">Cancelar</button>
    </div>}
@@ -72,7 +75,8 @@ function Tablero({profile}:{profile:ShellProfile}){
  return <div className="space-y-4">
   <div className="flex flex-wrap gap-2 items-center">
    <select className="border border-gray-200 rounded-xl px-2 py-1.5 text-sm bg-white" value={sede} onChange={e=>setSede(e.target.value)}><option value="">Todas las sedes</option>{sedes.map(s=><option key={s.id} value={s.id}>{s.nombre}</option>)}</select>
-   <button type="button" onClick={()=>setForm({vestido_id:'',codigo:'',tipo:'SASTRERÍA',proveedor_id:'',trabajo:'',descripcion:'',costo:''})} className="ml-auto px-4 py-2 rounded-xl bg-rose-600 text-white text-sm font-black">+ Nuevo arreglo</button>
+   {(data?.jornada_sedes||[]).some(x=>!sede||x===sede)&&<button type="button" onClick={()=>setJornada(true)} className="ml-auto px-4 py-2 rounded-xl border border-sky-600 text-sky-700 text-sm font-black">Registrar jornada por día</button>}
+   <button type="button" onClick={()=>setForm({vestido_id:'',codigo:'',tipo:'SASTRERÍA',proveedor_id:'',trabajo:'',descripcion:'',costo:''})} className={`${(data?.jornada_sedes||[]).some(x=>!sede||x===sede)?'':'ml-auto '}px-4 py-2 rounded-xl bg-rose-600 text-white text-sm font-black`}>+ Nuevo arreglo</button>
   </div>
   {error&&<p role="alert" className="text-red-600 text-sm font-bold">{error}</p>}
   {!provs.some(p=>['Costura y arreglos','Lavandería'].includes(p.tipo_servicio||''))&&data&&<p className="rounded-2xl bg-blue-50 border border-blue-100 p-3 text-xs text-blue-900">Para elegir a la costurera, el sastre o la lavandería, regístralos en <b>Finanzas › Gestión de proveedores</b> con el servicio «Costura y arreglos» o «Lavandería».</p>}
@@ -88,8 +92,43 @@ function Tablero({profile}:{profile:ShellProfile}){
    <ul className="space-y-2">{l.map(tarjeta)}</ul></section>)}</div>}
   {form&&<FormArreglo form={form} provs={provs} onClose={()=>setForm(null)} onSaved={()=>{setForm(null);void load();}}/>}
   {recibir&&<Recibir a={recibir} onClose={()=>setRecibir(null)} onSaved={()=>{setRecibir(null);void load();}}/>}
+  {tienda&&<HechoEnTienda a={tienda} provs={provs} onClose={()=>setTienda(null)} onSaved={()=>{setTienda(null);void load();}}/>}
+  {jornada&&<Jornada sedes={sedes.filter(s=>(data?.jornada_sedes||[]).includes(s.id))} sede={sede} provs={provs} onClose={()=>setJornada(false)} onSaved={()=>{setJornada(false);void load();}}/>}
   {historial&&<Modal titulo={`Historial del vestido ${historial.codigo}`} onClose={()=>setHistorial(null)}><VestidoHistorial vestidoId={historial.id}/></Modal>}
  </div>;
+}
+
+/** Closes a card done in the store: by the advisor (part of her salary, $0) or by the person paid per day ($0 per dress; the day is paid apart). */
+function HechoEnTienda({a,provs,onClose,onSaved}:{a:Arreglo;provs:Prov[];onClose:()=>void;onSaved:()=>void}){
+ const [modo,setModo]=useState<'asesora'|'dia'>('asesora'),[prov,setProv]=useState(''),[fecha,setFecha]=useState(hoy()),[nota,setNota]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ const guardar=async()=>{setBusy(true);setError('');const {error:e}=await supabase.rpc('arreglo_hecho_en_tienda',{p_id:a.id,p_modo:modo,p_proveedor:modo==='dia'?prov||null:null,p_fecha:fecha,p_nota:nota});setBusy(false);if(e)setError(motivo(e));else onSaved();};
+ return <Modal titulo={`Hecho en tienda · ${a.codigo}`} onClose={onClose}>
+  <p className="text-xs text-gray-600">Usa esto cuando el {a.tipo==='LAVANDERÍA'?'lavado':'arreglo'} se hizo en la tienda, sin enviarlo a un proveedor externo.</p>
+  <label className="flex items-center gap-2 text-sm font-bold"><input type="radio" checked={modo==='asesora'} onChange={()=>setModo('asesora')}/>Lo hizo la asesora (no se paga aparte)</label>
+  <label className="flex items-center gap-2 text-sm font-bold"><input type="radio" checked={modo==='dia'} onChange={()=>setModo('dia')}/>Lo hizo la persona que se paga por día</label>
+  {modo==='dia'&&<label className="text-xs font-bold text-gray-600 block">¿Quién?<select className={input} value={prov} onChange={e=>setProv(e.target.value)}><option value="">Elige la persona…</option>{provs.map(p=><option key={p.id} value={p.id}>{p.nombre}</option>)}</select>
+   <span className="font-normal text-gray-500">El vestido queda en $0; el día se paga con «Registrar jornada por día».</span></label>}
+  <label className="text-xs font-bold text-gray-600 block">Día en que se hizo<input type="date" className={input} max={hoy()} value={fecha} onChange={e=>setFecha(e.target.value)}/></label>
+  <label className="text-xs font-bold text-gray-600 block">Nota (opcional)<input className={input} value={nota} onChange={e=>setNota(e.target.value)} placeholder="Ej.: lavado a mano, sin manchas"/></label>
+  {error&&<p role="alert" className="text-red-600 text-xs font-bold">{error}</p>}
+  <button type="button" disabled={busy||(modo==='dia'&&!prov)} onClick={()=>void guardar()} className="w-full py-2.5 rounded-xl bg-sky-600 text-white font-black disabled:opacity-50">{busy?'Guardando…':'Cerrar como hecho en tienda'}</button>
+ </Modal>;
+}
+
+/** The per-day person's day: it becomes a «Jornada» pending payment in Pagos a proveedores (cash creates its own cash-register exit). */
+function Jornada({sedes,sede,provs,onClose,onSaved}:{sedes:{id:string;nombre:string}[];sede:string;provs:Prov[];onClose:()=>void;onSaved:()=>void}){
+ const [s,setS]=useState(sede&&sedes.some(x=>x.id===sede)?sede:sedes[0]?.id||''),[prov,setProv]=useState(''),[fecha,setFecha]=useState(hoy()),[valor,setValor]=useState(''),[nota,setNota]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ const guardar=async()=>{setBusy(true);setError('');const {error:e}=await supabase.rpc('registrar_jornada',{p_proveedor:prov,p_sede:s,p_fecha:fecha,p_valor:Number(valor),p_nota:nota});setBusy(false);if(e)setError(motivo(e));else{alert('Jornada registrada: págala en Proveedores › Pagos a proveedores.');onSaved();}};
+ return <Modal titulo="Registrar jornada por día" onClose={onClose}>
+  <p className="text-xs text-gray-600">Para la persona que va a la tienda a lavar o arreglar y se le paga el día. Queda pendiente de pago en <b>Pagos a proveedores</b> con los vestidos que hizo ese día.</p>
+  {sedes.length>1&&<label className="text-xs font-bold text-gray-600 block">Sede<select className={input} value={s} onChange={e=>setS(e.target.value)}>{sedes.map(x=><option key={x.id} value={x.id}>{x.nombre}</option>)}</select></label>}
+  <label className="text-xs font-bold text-gray-600 block">¿Quién trabajó?<select className={input} value={prov} onChange={e=>setProv(e.target.value)}><option value="">Elige la persona…</option>{provs.map(p=><option key={p.id} value={p.id}>{p.nombre}</option>)}</select></label>
+  <label className="text-xs font-bold text-gray-600 block">Día trabajado<input type="date" className={input} max={hoy()} value={fecha} onChange={e=>setFecha(e.target.value)}/></label>
+  <label className="text-xs font-bold text-gray-600 block">Valor del día<MoneyInput className={input} value={valor} onChange={e=>setValor(e.target.value)} name="valor"/></label>
+  <label className="text-xs font-bold text-gray-600 block">Nota (opcional)<input className={input} value={nota} onChange={e=>setNota(e.target.value)} placeholder="Ej.: lavó 6 vestidos y planchó"/></label>
+  {error&&<p role="alert" className="text-red-600 text-xs font-bold">{error}</p>}
+  <button type="button" disabled={busy||!prov||!s||!Number(valor)} onClick={()=>void guardar()} className="w-full py-2.5 rounded-xl bg-sky-600 text-white font-black disabled:opacity-50">{busy?'Guardando…':'Registrar jornada'}</button>
+ </Modal>;
 }
 
 function Modal({titulo,onClose,children}:{titulo:string;onClose:()=>void;children:React.ReactNode}){

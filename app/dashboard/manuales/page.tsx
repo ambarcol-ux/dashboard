@@ -683,6 +683,13 @@ const MANUAL_DATA = [
         '**Paso 4 · Cerrar:** toca **Recibir y cerrar**. El arreglo pasa a **Listos** y, si tiene costo, queda pendiente de pago al proveedor.',
         '**Paso 5 · Ver el historial:** toca el código del vestido en la tarjeta para ver todos sus arreglos.'
       ] },
+      { type: 'steps', title: '📝 Hecho en tienda y persona por día', items: [
+        '**De dónde salen las tarjetas:** solas al tocar **Recibir devolución (Triage)** en un contrato (una de lavandería por vestido); en la sede piloto, solas al registrar un ajuste en un contrato de un vestido; o a mano con **+ Nuevo arreglo**.',
+        '**Lo hizo la asesora:** en la tarjeta toca **Hecho en tienda**, elige **Lo hizo la asesora** y guarda. Queda cerrada en $0 (va en su sueldo).',
+        '**Lo hizo la persona por día:** **Hecho en tienda** › **Lo hizo la persona que se paga por día**, elige la persona y el día. El vestido queda en $0.',
+        '**Pagar el día (piloto Pereira):** toca **Registrar jornada por día**, elige la persona, el día y el valor. Queda pendiente en **Pagos a proveedores** con los vestidos de ese día; págalo ahí (en efectivo la salida de caja se crea sola).',
+        '**Externo:** como siempre: **Editar** (quién lo hace), **Enviar**, **Recibir** con foto y costo.'
+      ] },
       { type: 'warning', title: '⚠️ ¡Ojo con esto!', content: 'No se puede **Enviar** sin elegir quién lo hace ni, en sastrería, sin la foto del antes. La tarjeta sale en rojo si el evento es en 3 días o menos y el vestido no ha vuelto. Si un arreglo ya se pagó, su costo no se puede cambiar. Para que aparezcan en **Quién lo hace**, los proveedores deben estar en **Gestión de proveedores** con el servicio «Costura y arreglos» o «Lavandería».' },
       { type: 'example', title: '💡 Ejemplo práctico', content: 'El contrato de Sara pide subir el ruedo 3 cm. Tocas «Crear arreglo», eliges a la costurera, tomas la foto del antes y lo envías. Cuando vuelve, tocas «Recibir», tomas la foto del después, pones $25.000 y queda listo para pagarle.' }
     ]

@@ -193,7 +193,8 @@ export const PROTOCOLOS=[
   {type:'steps',title:'📝 Cómo se hace',items:[
    '**Paso 1 · Recibir:** recibe el vestido y revísalo frente a las fotos de la entrega.',
    '**Paso 2 · Daños o retraso:** si hay daño, registra el triage con fotos; si llegó tarde, la multa se calcula sola. Con dos vestidos en fechas distintas, la mora se cuenta desde la **última fecha** del contrato.',
-   '**Paso 3 · Lavandería o arreglo:** envíalo a lavandería o arreglo en **Adaptaciones y confección**.',
+   '**Paso 3 · Lavandería o arreglo:** al tocar **Recibir devolución (Triage)** el ERP crea sola la tarjeta en **Adaptaciones y confección › Por enviar**. Complétala ese mismo día: si lo hace un externo, **Editar** (quién lo hace) y **Enviar**; si se hizo en la tienda, **Hecho en tienda** (la asesora, sin costo, o la persona por día).',
+   '**Paso 3b · Persona por día (piloto Pereira):** el día de la persona que lava o arregla en la tienda se registra con **Registrar jornada por día** (persona, día y valor) y se paga en **Pagos a proveedores**; en efectivo la salida de caja se crea sola. Nunca se paga por la caja.',
    '**Paso 4 · Aprobar la devolución:** con el vestido en la tienda, entra a **DEPÓSITOS Y DEVOLUCIONES**, busca el contrato y toca **Aprobar devolución**.',
    '**Paso 5 · Descuento:** si hay daños o faltantes, escribe el **descuento (retención)** y su motivo. Lo retenido no se devuelve: va a Siigo como **Ingreso por daños**.',
    '**Paso 5b · No canceles para cerrar:** una solicitud de devolución **no se cancela** porque «ya se devolvió» o «se realizó el pago»: se toma y se registra el pago con su fecha y comprobante. Si después se decide descontar o retener, primero crea una **nueva solicitud con el descuento y su motivo** (puede ser devolver $0 y descontar todo) y luego cancela la anterior. El ERP no deja cancelar de otra forma.',
