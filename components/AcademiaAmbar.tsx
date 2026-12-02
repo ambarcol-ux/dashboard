@@ -41,7 +41,9 @@ export const EVALUACIONES:Record<string,{titulo:string;preguntas:Q[]}>={
   q('f2','¿En cuántos días máximo se devuelve el depósito?',['8 días','30 días','Cuando la clienta lo pida'],0),
   q('f5','Si el vestido vuelve con daños, el valor retenido del depósito…',['Se registra como descuento en «Aprobar devolución» con su motivo','Se devuelve igual y se cobra después','No se registra'],0),
   q('f3','Si llegó tarde, la multa…',['Se calcula sola en el ERP','Se inventa','No se cobra nunca'],0),
-  q('f4','Después de lavandería y depósito se…',['Deja abierto el contrato','Finaliza el contrato','Borra el contrato'],1)]},
+  q('f4','Después de lavandería y depósito se…',['Deja abierto el contrato','Finaliza el contrato','Borra el contrato'],1),
+  q('f6','Si la asesora lavó el vestido devuelto en la tienda, en Adaptaciones y confección…',['Toco «Hecho en tienda» › «Lo hizo la asesora» y queda en $0','Lo pago por la caja','Dejo la tarjeta sin tocar'],0),
+  q('f7','A la persona que va por días a lavar o arreglar se le paga…',['Con «Registrar jornada por día» y luego en Pagos a proveedores','Como gasto en la caja','Por cada vestido en la caja'],0)]},
  'pa-caja':{titulo:'Caja del día',preguntas:[
   q('g1','¿Cada cuánto se cierra la caja?',['Cada semana','Todos los días','Cada mes'],1),
   q('g2','Una clienta te pagó un abono. ¿Dónde lo registras?',['En el contrato, con Registrar Abono y su soporte','Escribiéndolo a mano en Cierres de caja','En un cuaderno y luego en el ERP'],0),

@@ -149,6 +149,7 @@ export const PROTOCOLOS=[
    '**Paso 2 · Registrar el arreglo:** si necesita arreglo, regístralo en **Operaciones › Adaptaciones y confección** con el vestido, el contrato, fotos, **quién lo hace**, **cuánto cuesta** y la fecha de entrega del proveedor.',
    '**Paso 3 · Recibir el arreglo:** cuando vuelva, revísalo y márcalo **recibido**. El costo es obligatorio (0 si lo hizo la sede) y queda pendiente en **Pagos a proveedores**.',
    '**Paso 4 · Prueba final:** verifica talla, largo y detalles, y registra el resultado en el contrato.',
+   '**Quién lo hace (3 formas):** **la asesora en la tienda** (botón **Hecho en tienda** › «Lo hizo la asesora», $0, va en su sueldo) · **la persona que se paga por día** (**Hecho en tienda** › «persona por día»; su día se paga con **Registrar jornada por día** en Pagos a proveedores) · **un externo** (Editar › quién lo hace, Enviar, Recibir con foto y costo). Ver el instructivo «Adaptaciones y confección».',
    '**Ojo:** no se paga sastrería por la caja sin registrarla en Adaptaciones y confección; si se hace, sale en Novedades contables.']},
   {type:'checklist',title:'✅ Lista de chequeo',items:['Medidas registradas','Arreglo con fotos y fecha','Arreglo recibido y revisado','Prueba final registrada']}]),
  P('pa-entrega','📦 Protocolo 5 · Entrega y depósito','El vestido sale paz y salvo, revisado y con depósito.',<PackageCheck className="w-5 h-5"/>,'entrega',[
