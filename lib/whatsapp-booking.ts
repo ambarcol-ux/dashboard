@@ -53,8 +53,24 @@ async function citaPendiente(db:SupabaseClient,telefono:string){
  return (data as Pendiente|null)||null;
 }
 
-/** She already has a pending first visit: free slots to move it (same store and mode), changed with one tap and no ID number. */
-async function enviarCambio(db:SupabaseClient,settings:Settings,c:{conversacion:string;telefono:string},cita:Pendiente,desde?:string,origen:'ia'|'erp'='ia'){
+const sedeCod=(id:string)=>id.replace(/-/g,''),sedeDe=(c:string)=>`${c.slice(0,8)}-${c.slice(8,12)}-${c.slice(12,16)}-${c.slice(16,20)}-${c.slice(20)}`;
+const nombreSede=async(db:SupabaseClient,id:string)=>String((await db.from('sedes').select('nombre').eq('id',id).maybeSingle()).data?.nombre||'la otra sede');
+
+/** She already has a pending first visit: free slots to move it, changed with one tap and no ID number. When she asks for another store
+ *  (e.g. booked Bogotá and wants Villavicencio), the slots are of the new store and choosing one moves the visit there (ag_x / ag_y). */
+async function enviarCambio(db:SupabaseClient,settings:Settings,c:{conversacion:string;telefono:string},cita:Pendiente,desde?:string,origen:'ia'|'erp'='ia',sedeNueva?:string|null){
+ const otra=!!sedeNueva&&sedeNueva!==cita.sede_id&&cita.modalidad==='presencial';
+ if(otra){
+  const libres=await horariosLibres(db,sedeNueva!,'presencial',9,desde),[antes,despues]=await Promise.all([nombreSede(db,cita.sede_id),nombreSede(db,sedeNueva!)]);
+  if(!libres.length){
+   const texto=`En ${despues} no quedan horarios libres en los próximos días. Escríbeme qué día te sirve y lo revisamos con la sede 💛`;
+   await guardar(db,c.conversacion,await sendWhatsappText(settings,c.telefono,texto),texto,origen);return;
+  }
+  const k=sedeCod(sedeNueva!),filas=libres.map(s=>({id:`ag_x_${compacta(s.fecha)}_${s.hora.slice(0,2)}_${k}`,titulo:etiquetaHorario(s.fecha,s.hora)}));
+  filas.push({id:`ag_y_${compacta(libres[libres.length-1].fecha)}_${k}`,titulo:'Ver más días'});
+  const texto=`Tu cita está en ${antes} el ${etiquetaHorario(cita.fecha,cita.hora.slice(0,5))}. Para pasarla a ${despues}, toca «Elegir horario» y escoge el nuevo: la de ${antes} se cambia sola 📅`;
+  await guardar(db,c.conversacion,await sendWhatsappList(settings,c.telefono,texto,'Elegir horario',filas),`${texto}\n[${filas.map(f=>f.titulo).join(' · ')}]`,origen);return;
+ }
  const libres=(await horariosLibres(db,cita.sede_id,cita.modalidad,9,desde)).filter(s=>!(s.fecha===cita.fecha&&s.hora===cita.hora.slice(0,5)));
  if(!libres.length){
   const texto='En los próximos días no quedan otros horarios libres. Escríbeme qué día te sirve y lo revisamos con la sede 💛';
@@ -70,7 +86,7 @@ async function enviarCambio(db:SupabaseClient,settings:Settings,c:{conversacion:
 export async function enviarHorarios(db:SupabaseClient,settings:Settings,c:{conversacion:string;telefono:string;sede_id:string|null},modalidad:'presencial'|'virtual',tipo:string,desde?:string,origen:'ia'|'erp'='ia'){
  if(!/^\d{10,15}$/.test(c.telefono))return false;
  const pendiente=await citaPendiente(db,c.telefono);
- if(pendiente){await enviarCambio(db,settings,c,pendiente,desde,origen);return true;}
+ if(pendiente){await enviarCambio(db,settings,c,pendiente,desde,origen,c.sede_id);return true;}
  if(!c.sede_id)return false;
  const libres=await horariosLibres(db,c.sede_id,modalidad,9,desde);
  const t=TIPO_COD[tipo]||'Q',m=modalidad==='virtual'?'v':'p';
@@ -111,6 +127,19 @@ export async function manejarAgenda(db:SupabaseClient,settings:Settings,a:{conve
   await guardar(db,a.conversacion,await sendWhatsappText(settings,a.telefono,texto),texto,'erp');return;
  }
  // Moving her pending visit (ag_n more days, ag_m new time): the same reschedule the reminder buttons use, no ID number.
+ // Moving her pending visit to another store (ag_y more days, ag_x new time in that store).
+ const masOtra=a.accion.match(/^ag_y_(\d{8})_([0-9a-f]{32})$/),otra=a.accion.match(/^ag_x_(\d{8})_(\d{2})_([0-9a-f]{32})$/);
+ if(masOtra||otra){
+  const cita=await citaPendiente(db,a.telefono);
+  if(!cita){const texto='No encuentro una primera cita pendiente con este número. Si quieres, te ayudo a agendar una nueva 💛';await guardar(db,a.conversacion,await sendWhatsappText(settings,a.telefono,texto),texto,'erp');return;}
+  if(masOtra){await enviarCambio(db,settings,a,cita,larga(masOtra[1]),'erp',sedeDe(masOtra[2]));return;}
+  const fecha=larga(otra![1]),hora=`${otra![2]}:00`,sede=sedeDe(otra![3]);
+  const {error}=await db.rpc('accion_cliente_primera_cita',{p_id:cita.id,p_accion:'reprogramar',p_datos:{version:cita.updated_at,fecha,hora,modalidad:'presencial',sede,motivo:'La clienta cambió de sede desde el chat de WhatsApp'}});
+  if(error){const texto='Ese horario se acaba de ocupar 🙈 Te envío los que siguen libres:';await guardar(db,a.conversacion,await sendWhatsappText(settings,a.telefono,texto),texto,'erp');await enviarCambio(db,settings,a,cita,undefined,'erp',sede);return;}
+  await db.from('whatsapp_conversaciones').update({sede_id:sede}).eq('id',a.conversacion);
+  const texto=`¡Listo! 🎉 Tu cita quedó en ${await nombreSede(db,sede)}, ${etiquetaHorario(fecha,hora)}. Te esperamos 💛`;
+  await guardar(db,a.conversacion,await sendWhatsappText(settings,a.telefono,texto),texto,'erp');return;
+ }
  const masCambio=a.accion.match(/^ag_n_(\d{8})$/),cambio=a.accion.match(/^ag_m_(\d{8})_(\d{2})$/);
  if(masCambio||cambio){
   const cita=await citaPendiente(db,a.telefono);
