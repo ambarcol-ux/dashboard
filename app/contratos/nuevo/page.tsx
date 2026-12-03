@@ -1495,6 +1495,11 @@ export default function NuevoContratoPage() {
         if (!anticipoSoportes.length) { toast.error('Con más de un medio de pago adjunta el soporte del abono ahora.'); return; }
       }
     }
+    // The initial payment goes to today's cash register: if it is already closed, the money would stay out of it (owner's order, 03/12/2026).
+    if (!isEditMode && abonoConSoporte > 0 && formData.sede_id) {
+      const { data: cerrada } = await supabase.rpc('caja_dia_esta_cerrado', { p_sede: formData.sede_id, p_fecha: null });
+      if (cerrada === true) { toast.error('La caja de hoy de esta sede ya está cerrada: pide en Cierres de caja que la reabran para registrar el abono, así el dinero queda en la caja.'); return; }
+    }
 
     // Final check (owner's order): the advisor reviews a summary and confirms before anything is saved.
     if (!confirmado) { setVerificar(true); return; }
