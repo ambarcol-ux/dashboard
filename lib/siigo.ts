@@ -141,7 +141,15 @@ async function editarConRecibos(c:SiigoCred,db:SupabaseClient,f:Value,inv:Value,
  return {...r,recibos_rehechos:await reponer()};
 }
 
-export type Job={id:string;sede_id:string;tipo:string;datos:Value;intentos:number;contrato_id:string|null;cliente:Value|null;contrato:Value|null;factura:Value|null;cuenta_id:string|null};
+/** A job taken again after an attempt whose answer never came back (siigo_tomar_servidor «retoma»): Siigo may already have the voucher.
+ *  Looks for the same receipt (type, customer, value and text) created in the last 7 days, so it is reused instead of created twice. */
+async function reciboYaEnSiigo(c:SiigoCred,tipo:'AdvancePayment'|'DebtPayment',cliente:string,valor:number,texto:string){
+ const desde=new Date(Date.now()-5*3600000-7*86400000).toISOString().slice(0,10);
+ const vs=await siigoAll(c,`/v1/vouchers?created_start=${desde}`,15);
+ return vs.find(v=>v.type===tipo&&String((v.customer as Value)?.identification||'')===String(cliente)&&Math.abs(Number((v.payment as Value)?.value)-valor)<1&&String(v.observations||'').startsWith(texto))||null;
+}
+
+export type Job={retoma?:boolean;id:string;sede_id:string;tipo:string;datos:Value;intentos:number;contrato_id:string|null;cliente:Value|null;contrato:Value|null;factura:Value|null;cuenta_id:string|null};
 export type Sent={siigoId:string|null;numero:string|null;respuesta:Value;esperar?:boolean;mensaje?:string};
 
 /** Builds and sends one queued document. Returns what Siigo answered (or «esperar» when its invoice is not in Siigo yet). */
@@ -258,12 +266,14 @@ export async function sendJob(db:SupabaseClient,c:SiigoCred,j:Job):Promise<Sent>
    if(rep.length&&resta<=0)items=rep;
    else if(vivas.length&&resta>0)throw new SiigoError(`El abono ($${valor.toLocaleString('es-CO')}) supera lo pendiente en las facturas de Siigo del contrato: revisa si ya estaba pagado.`);
   }
+  if(j.retoma){const ya=await reciboYaEnSiigo(c,'DebtPayment',idCli,valor,`Abono ${obs}`);if(ya)return {siigoId:String(ya.id||'')||null,numero:String(ya.name||'')||null,respuesta:{...ya,recuperado:true}};}
   const r=await siigo(c,'/v1/vouchers',{method:'POST',body:{document:doc(c,'recibo_caja','Recibo de caja'),date:fecha(d.fecha),type:'DebtPayment',customer:{identification:idCli,branch_office:0},
    items,payment:{id:formaPago(c,medio,j.cuenta_id),value:valor},observations:`Abono ${obs}${d.recibo?` · recibo ${d.recibo}`:''}`}});
   return {siigoId:r.id||null,numero:r.name||null,respuesta:r};
  }
  if(j.tipo==='anticipo'){
   const id=await ensureThird(c,(j.cliente||d.cliente) as never,'Customer'),valor=Number(d.valor);
+  if(j.retoma){const ya=await reciboYaEnSiigo(c,'AdvancePayment',String(id),valor,`Depósito en garantía ${obs}`);if(ya)return {siigoId:String(ya.id||'')||null,numero:String(ya.name||'')||null,respuesta:{...ya,recuperado:true}};}
   const r=await siigo(c,'/v1/vouchers',{method:'POST',body:{document:doc(c,'recibo_caja','Recibo de caja'),date:fecha(d.fecha),type:'AdvancePayment',customer:{identification:id,branch_office:0},
    payment:{id:formaPago(c,String(d.medio||''),j.cuenta_id),value:valor},observations:`Depósito en garantía ${obs}`}});
   return {siigoId:r.id||null,numero:r.name||null,respuesta:r};
