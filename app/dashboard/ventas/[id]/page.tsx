@@ -5,7 +5,7 @@ import {useParams} from 'next/navigation';
 import {supabase} from '@/lib/supabase';
 import {ventaNumero} from '@/components/SalesModule';
 
-type Comprobante={id:string;consecutivo:number;fecha:string;created_at:string;estado:string;motivo_anulacion:string|null;precio_lista:number;descuento:number;motivo_descuento:string|null;total:number;medio_pago:string;
+type Comprobante={id:string;consecutivo:number;fecha:string;created_at:string;estado:string;motivo_anulacion:string|null;precio_lista:number;descuento:number;motivo_descuento:string|null;total:number;pagado:number|null;medio_pago:string;
  cliente_nombre:string;cliente_documento:string;cliente_telefono:string|null;cliente_email:string|null;numero_factura:string|null;codigo_siigo:string;siigo_estado:string;
  vestido:{codigo:string;nombre:string|null;talla:string|null;color:string|null;tipo:string|null};sede:{nombre:string|null;direccion:string|null;telefono:string|null};vendedor:string|null;
  empresa:{nit:string|null;direccion:string|null;ciudad:string|null;correo:string|null;telefono:string|null}|null};
@@ -58,11 +58,12 @@ export default function SaleReceiptPage(){
    <section className="py-4 border-b max-w-xs ml-auto">
     {row('Precio de venta',money(c.precio_lista))}
     {Number(c.descuento)>0&&row(`Descuento${c.motivo_descuento?` (${c.motivo_descuento})`:''}`,`− ${money(c.descuento)}`)}
-    <div className="flex justify-between gap-4 pt-2 mt-1 border-t text-base"><span className="font-black">Total pagado</span><span className="font-black">{money(c.total)}</span></div>
+    <div className="flex justify-between gap-4 pt-2 mt-1 border-t text-base"><span className="font-black">Total</span><span className="font-black">{money(c.total)}</span></div>
+    {Number(c.pagado??c.total)<Number(c.total)&&<><div className="flex justify-between gap-4"><span>Pagado</span><span className="font-bold">{money(Number(c.pagado))}</span></div><div className="flex justify-between gap-4"><span className="font-black">Saldo pendiente</span><span className="font-black">{money(Number(c.total)-Number(c.pagado))}</span></div></>}
     {row('Medio de pago',c.medio_pago)}
    </section>
    <footer className="pt-4 text-xs text-gray-500 space-y-1">
-    <p>Venta de contado. Atendió: {c.vendedor||'—'}.</p>
+    <p>{Number(c.pagado??c.total)<Number(c.total)?'Venta con saldo pendiente':'Venta de contado'}. Atendió: {c.vendedor||'—'}.</p>
     {!c.numero_factura&&<p>Este comprobante soporta el pago recibido. La factura electrónica válida ante la DIAN se emite en Siigo con el código {c.codigo_siigo}.</p>}
     {anulada&&<p className="text-rose-700 font-bold">Venta anulada{c.motivo_anulacion?`: ${c.motivo_anulacion}`:''}.</p>}
    </footer>
