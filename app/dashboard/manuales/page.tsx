@@ -526,9 +526,9 @@ const MANUAL_DATA = [
         '**Paso 3 · Vender:** toca **Vender** en el vestido. Se abre **Vender vestido**.',
         '**Paso 4 · Descuento (opcional):** escribe el **Descuento** y el **Motivo del descuento**. Revisa el **Total a cobrar**.',
         '**Paso 5 · Pago:** elige el **Medio de pago** y, si no es efectivo, la **Cuenta que recibió**. Si la clienta deja saldo (todas las sedes), escribe en **Paga hoy** lo que entrega hoy: la factura de Siigo sale con el resto a crédito.',
-        '**Paso 6 · Datos para la factura:** escribe **Nombre de quien compra**, **Cédula o NIT**, **Teléfono** y **Correo**.',
+        '**Paso 6 · Datos para la factura:** escribe **Nombre de quien compra**, **Cédula o NIT**, **Teléfono** y **Correo**. Elige la **Fecha de la venta** (hoy o hasta 31 días atrás; si la caja de ese día ya está cerrada, pide en Cierres de caja que la reabran) y el **Tipo de factura** (**Electrónica** o **De ingreso**).',
         '**Paso 7 · Autorización de datos:** marca el tratamiento de datos y elige **Sí autoriza** o **No autoriza**.',
-        '**Paso 8 · Guardar:** toca **Registrar venta**, revisa la **Verificación final** (vestido, total, pago y datos de factura) y toca **Sí, registrar venta**. Se abre el **Comprobante** (VTA-000001…) para imprimir o guardar en PDF.'
+        '**Paso 8 · Guardar:** toca **Registrar venta**, revisa la **Verificación final** (vestido, total, pago y datos de factura) y toca **Sí, registrar venta**. Se abre el **Comprobante** (VTA-000001…) para imprimir o guardar en PDF; si quedó saldo muestra **Total**, **Pagado** y **Saldo pendiente**.'
       ] },
       { type: 'steps', title: '🧾 Anotar la factura de Siigo', items: [
         '**Paso 1 · Ubicar la venta:** en **Ventas del mes** elige el **Mes** y busca la venta con factura **Pendiente**.',

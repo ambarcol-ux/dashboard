@@ -9,12 +9,13 @@ import {commercialPending,type AuthChoice,type AuthState} from '@/lib/data-autho
 type SaleDress={id:string|number;codigo:string;nombre?:string|null;precio_venta?:number|null;sede_actual_id?:string|null};
 const money=(n:number)=>new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0}).format(n);
 const digits=(v:string)=>v.replace(/\D/g,'');
+const hoyBogota=(d=0)=>new Date(Date.now()-5*3600000-d*86400000).toISOString().slice(0,10);
 
 /** Sale of a dress (cash sale, no contract): sale price minus an optional discount with reason, buyer data for the invoice.
  * The income goes into today's cash register as «Venta de vestido»; Siigo will use the code + V. */
 export default function DressSaleDialog({dress,onClose,onSaved}:{dress:SaleDress;onClose:()=>void;onSaved:(ventaId?:string)=>void}){
  const precio=Number(dress.precio_venta)||0;
- const [f,setF]=useState({descuento:'',motivo_descuento:'',medio_pago:'Efectivo',cuenta_id:'',cliente_nombre:'',cliente_documento:'',cliente_telefono:'',cliente_email:'',numero_factura:'',pago_hoy:''}),[busy,setBusy]=useState(false),[revisar,setRevisar]=useState(false);
+ const [f,setF]=useState({descuento:'',motivo_descuento:'',medio_pago:'Efectivo',cuenta_id:'',cliente_nombre:'',cliente_documento:'',cliente_telefono:'',cliente_email:'',numero_factura:'',pago_hoy:'',fecha:hoyBogota(),tipo_factura:'electronica'}),[busy,setBusy]=useState(false),[revisar,setRevisar]=useState(false);
  const [cuentas,setCuentas]=useState<CashAccount[]>([]);
  // Data authorization of the buyer: processing required, commercial «Sí/No» required (same as citas and contratos).
  const [auth,setAuth]=useState<AuthChoice>({tratamiento:false,comercial:null}),[authState,setAuthState]=useState<AuthState>(null);
@@ -42,7 +43,7 @@ export default function DressSaleDialog({dress,onClose,onSaved}:{dress:SaleDress
     <label className={label}>Descuento (opcional)<input className={input} inputMode="numeric" value={f.descuento?Number(f.descuento).toLocaleString('es-CO'):''} onChange={e=>setF({...f,descuento:digits(e.target.value)})} placeholder="0"/></label>
     <div className={label}>Total a cobrar<p className="mt-1 px-4 py-3 rounded-xl bg-emerald-50 text-emerald-700 text-lg font-black">{money(total)}</p></div>
    </div>
-   <label className={label}>Paga hoy (si deja saldo, solo sede piloto)<input className={input} inputMode="numeric" value={f.pago_hoy?Number(f.pago_hoy).toLocaleString('es-CO'):''} onChange={e=>setF({...f,pago_hoy:digits(e.target.value)})} placeholder={money(total)}/></label>
+   <label className={label}>Paga hoy (si deja saldo)<input className={input} inputMode="numeric" value={f.pago_hoy?Number(f.pago_hoy).toLocaleString('es-CO'):''} onChange={e=>setF({...f,pago_hoy:digits(e.target.value)})} placeholder={money(total)}/></label>
    {saldo>0&&<p className="text-xs font-bold text-amber-700">Queda un saldo de {money(saldo)}: la factura sale con ese saldo a crédito y los pagos siguientes se registran en Ventas del mes › Abono.</p>}
    {dto>0&&<label className={label}>Motivo del descuento *<input className={input} maxLength={500} value={f.motivo_descuento} onChange={e=>setF({...f,motivo_descuento:e.target.value})}/></label>}
    <div className="grid grid-cols-2 gap-4">
@@ -55,6 +56,8 @@ export default function DressSaleDialog({dress,onClose,onSaved}:{dress:SaleDress
     <label className={label}>Cédula o NIT *<input className={input} maxLength={20} value={f.cliente_documento} onChange={e=>setF({...f,cliente_documento:e.target.value.replace(/[^0-9A-Za-z-]/g,'')})}/></label>
     <label className={label}>Teléfono<input className={input} inputMode="tel" maxLength={20} value={f.cliente_telefono} onChange={e=>setF({...f,cliente_telefono:e.target.value})}/></label>
     <label className={label}>Correo<input className={input} type="email" maxLength={160} value={f.cliente_email} onChange={e=>setF({...f,cliente_email:e.target.value})}/></label>
+    <label className={label}>Fecha de la venta<input className={input} type="date" min={hoyBogota(31)} max={hoyBogota()} value={f.fecha} onChange={e=>setF({...f,fecha:e.target.value})}/></label>
+    <label className={label}>Tipo de factura<select className={input} value={f.tipo_factura} onChange={e=>setF({...f,tipo_factura:e.target.value})}><option value="electronica">Electrónica</option><option value="ingreso">De ingreso</option></select></label>
     <label className={label}>N° de factura (si ya existe)<input className={input} maxLength={40} value={f.numero_factura} onChange={e=>setF({...f,numero_factura:e.target.value})}/></label>
    </div>
    <DataAuthorization documento={f.cliente_documento} telefono={f.cliente_telefono} value={auth} onChange={setAuth} onState={setAuthState}/>
@@ -64,6 +67,7 @@ export default function DressSaleDialog({dress,onClose,onSaved}:{dress:SaleDress
     <p className="font-black text-rose-800">Verificación final antes de registrar</p>
     <p>Vestido <b>{dress.codigo}</b> · total <b>{money(total)}</b>{dto>0?` (descuento ${money(dto)}: ${f.motivo_descuento})`:''}</p>
     <p>Paga hoy <b>{money(pagoHoy)}</b>{saldo?<> · saldo <b>{money(saldo)}</b></>:null} · <b>{f.medio_pago}</b>{f.cuenta_id?` · ${accountLabel(opciones.find(c=>c.id===f.cuenta_id)||{id:'',nombre:''} as CashAccount)}`:''}</p>
+    <p>Fecha <b>{f.fecha.split('-').reverse().join('/')}</b> · factura <b>{f.tipo_factura==='ingreso'?'de ingreso':'electrónica'}</b></p>
     <p>Factura a nombre de <b>{f.cliente_nombre}</b> · {f.cliente_documento} · {f.cliente_email||'sin correo'}</p>
     <p className="font-black text-rose-700 pt-1">¿Estás segura de que todo está correcto y ya hiciste los últimos cambios?</p>
    </div>}
