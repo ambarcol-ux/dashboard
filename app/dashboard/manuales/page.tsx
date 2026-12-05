@@ -525,7 +525,7 @@ const MANUAL_DATA = [
         '**Paso 2 · Revisar:** si el vestido no se puede vender, el ERP dice por qué (no marcado «Venta», sin precio o vendido) y te da **Abrir en Inventario**.',
         '**Paso 3 · Vender:** toca **Vender** en el vestido. Se abre **Vender vestido**.',
         '**Paso 4 · Descuento (opcional):** escribe el **Descuento** y el **Motivo del descuento**. Revisa el **Total a cobrar**.',
-        '**Paso 5 · Pago:** elige el **Medio de pago** y, si no es efectivo, la **Cuenta que recibió**. Si la clienta deja saldo (solo sede piloto), escribe en **Paga hoy** lo que entrega hoy: la factura de Siigo sale con el resto a crédito.',
+        '**Paso 5 · Pago:** elige el **Medio de pago** y, si no es efectivo, la **Cuenta que recibió**. Si la clienta deja saldo (todas las sedes), escribe en **Paga hoy** lo que entrega hoy: la factura de Siigo sale con el resto a crédito.',
         '**Paso 6 · Datos para la factura:** escribe **Nombre de quien compra**, **Cédula o NIT**, **Teléfono** y **Correo**.',
         '**Paso 7 · Autorización de datos:** marca el tratamiento de datos y elige **Sí autoriza** o **No autoriza**.',
         '**Paso 8 · Guardar:** toca **Registrar venta**, revisa la **Verificación final** (vestido, total, pago y datos de factura) y toca **Sí, registrar venta**. Se abre el **Comprobante** (VTA-000001…) para imprimir o guardar en PDF.'
