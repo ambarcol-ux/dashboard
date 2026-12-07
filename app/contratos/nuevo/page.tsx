@@ -1147,7 +1147,7 @@ export default function NuevoContratoPage() {
         .from('contratos')
         .select('numero_contrato')
         .like('numero_contrato', `${prefix}-${year}-%`)
-        .order('created_at', { ascending: false })
+        .order('numero_contrato', { ascending: false })
         .limit(1);
 
       if (countError) throw countError;
@@ -1579,7 +1579,7 @@ export default function NuevoContratoPage() {
         .from('contratos')
         .select('numero_contrato')
         .like('numero_contrato', `${prefix}-${year}-%`)
-        .order('created_at', { ascending: false })
+        .order('numero_contrato', { ascending: false })
         .limit(1);
 
       if (countError) throw countError;
