@@ -1473,7 +1473,7 @@ export default function NuevoContratoPage() {
     // Services without a dress (laundry, petticoat rental…): a contract may carry only additional concepts (owner's order, 09/12/2026).
     const hasValidDress = vestidos.some(v => v.vestido_id || v.referencia.trim().length > 0);
     if (!hasValidDress && !conceptosLineas.length) {
-      toast.error('¡Atención! Asigna al menos un vestido o, si es solo un servicio (lavandería, alquiler de cancán…), agrégalo en «Qué incluye además del vestido».');
+      toast.error('¡Atención! Asigna al menos un vestido o, si es solo lavandería, agrégala en «Qué incluye además del vestido». El cancán de alquiler va aquí, por su código.');
       return;
     }
 
