@@ -11,7 +11,7 @@ $function$;
 do $m$
 declare f text:=pg_get_functiondef('private.bloquear_entrega_sin_deposito()'::regprocedure);
 begin
- if position('entrega_sin_deposito' in f)=0 then
+ if position('c.entrega_sin_deposito' in f)=0 then
   f:=replace(f,$a$ if coalesce(c.valor_deposito,0)<=0 then raise exception 'Primero registra el depósito recibido.'; end if;$a$,
    $b$ if c.entrega_sin_deposito and coalesce(c.valor_deposito,0)=0 then
   if lower(c.estado) in ('cancelado','anulado','rechazado','finalizado') then raise exception 'El contrato no permite nuevas entregas.'; end if;
@@ -20,7 +20,7 @@ begin
   return new;
  end if;
  if coalesce(c.valor_deposito,0)<=0 then raise exception 'Primero registra el depósito recibido.'; end if;$b$);
-  if position('entrega_sin_deposito' in f)=0 then raise exception 'No se encontró el punto de cambio'; end if;
+  if position('c.entrega_sin_deposito' in f)=0 then raise exception 'No se encontró el punto de cambio'; end if;
   execute f;
  end if;
 end $m$;
