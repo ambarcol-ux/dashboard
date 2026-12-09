@@ -14,7 +14,7 @@ export async function POST(request:Request){
   const {data:ally}=await db.from('aliados').select('id,nombre_completo').eq('token',token).eq('estado','activo').maybeSingle();
   if(!ally)return publicReply({error:'El enlace no es válido o el aliado no está activo.'},404);
   if(body.accion!=='consultar'){
-   const {data}=await db.from('clasificaciones_vestido').select('id,nombre').eq('activo',true).order('orden');
+   const {data}=await db.from('clasificaciones_vestido').select('id,nombre').eq('activo',true).neq('nombre','Cancán').order('orden');
    return publicReply({aliado:ally.nombre_completo,categorias:data||[]});
   }
   const fecha=String(body.fecha||''),codigo=String(body.vestido||'').trim().toUpperCase(),categoria=Number(body.categoria)||null;

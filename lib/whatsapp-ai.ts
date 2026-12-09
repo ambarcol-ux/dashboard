@@ -157,7 +157,7 @@ const dressPhoto=(d:CatalogDress)=>[d.foto_frente,d.imagen_url,d.foto_espalda,d.
 /** Sends after the AI reply the photos of up to 3 dresses it chose: only visible dresses of the chat's store (or of any store if unknown). */
 async function sendDressPhotos(db:SupabaseClient,settings:{token:string;phoneNumberId:string},conversationId:string,to:string,codes:string[],sedeId:string|null){
  const want=[...new Set(codes.map(c=>String(c).trim().toUpperCase()).filter(Boolean))].slice(0,3);if(!want.length)return;
- const {data}=await db.from('vestidos').select('codigo,sede_actual_id,foto_frente,foto_espalda,foto_detalle,imagen_url,precio_sugerido,para_alquiler,estado').eq('archivado',false).in('codigo',want);
+ const {data}=await db.from('vestidos').select('codigo,sede_actual_id,categoria,foto_frente,foto_espalda,foto_detalle,imagen_url,precio_sugerido,para_alquiler,estado').eq('archivado',false).in('codigo',want);
  const list=((data||[]) as (CatalogDress&{codigo:string;sede_actual_id:string|null})[]).filter(d=>isPublicCatalogDress(d)&&(!sedeId||d.sede_actual_id===sedeId));
  for(const code of want){
   const d=list.find(x=>String(x.codigo).trim().toUpperCase()===code),link=d&&dressPhoto(d);if(!d||!link)continue;

@@ -556,7 +556,7 @@ const MANUAL_DATA = [
       { type: 'steps', title: '📝 Crear un vestido', items: [
         '**Paso 1 · Abrir el formulario:** en la pestaña **Por sede** toca **Nuevo Vestido** (solo si puedes editar el inventario de tu sede).',
         '**Paso 2 · Código:** en **1. Código de Referencia** escribe la referencia, solo letras, números o guiones, sin espacios (de 2 a 20 caracteres). Si hay varias tallas del mismo modelo usa referencia-talla, por ejemplo 1046-S.',
-        '**Paso 3 · Clasificación:** en **2. Clasificación** elige XV Años, Gala, Novia, Pajecita, Vestido de cambio u Otro.',
+        '**Paso 3 · Clasificación:** en **2. Clasificación** elige XV Años, Gala, Novia, Pajecita, Vestido de cambio u Otro. Para un **cancán de alquiler** elige **Cancán**: queda como «Complemento», no sale en catálogos ni a aliados, y en el contrato se agrega en la sección de vestidos por su código, con su precio y sus fechas.',
         '**Paso 4 · Nombre:** en **3. Nombre / Descripción** escribe una descripción corta (mínimo 3 letras).',
         '**Paso 5 · Talla y color:** llena **4. Talla** y **5. Color**.',
         '**Paso 6 · Estilo:** elige **Silueta**, **Corpiño**, **Escote** y **Mangas**, y marca todos los **Detalles** que tenga. La **Tela** es opcional.',

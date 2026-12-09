@@ -35,7 +35,7 @@ export async function POST(request:Request){
     }
    }else{
     const desde=r.ultimo_revisado||r.created_at;
-    const {data:ds}=await db.from('vestidos').select('id,codigo,created_at,sede_actual_id,foto_frente,foto_espalda,foto_detalle,imagen_url,precio_sugerido,para_alquiler,estado').eq('archivado',false).gt('created_at',desde).order('created_at').limit(10);
+    const {data:ds}=await db.from('vestidos').select('id,codigo,created_at,sede_actual_id,foto_frente,foto_espalda,foto_detalle,imagen_url,categoria,precio_sugerido,para_alquiler,estado').eq('archivado',false).gt('created_at',desde).order('created_at').limit(10);
     let ultimo=desde;
     for(const d of (ds||[]) as (CatalogDress&{id:string;codigo:string;created_at:string;sede_actual_id:string|null})[]){
      if(creadas>=POR_CORRIDA)break;
