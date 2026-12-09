@@ -19,7 +19,7 @@ export async function GET(request:Request){
   let {data:c}=await (fixed?db.from('catalogos_publicos').select('titulo,clasificacion_id,categoria,sede_id,activo,sin_precios').eq('ruta',ruta):db.from('catalogos_publicos').select('titulo,clasificacion_id,categoria,sede_id,activo,sin_precios').eq('token',token)).maybeSingle();
   // Fixed link /[sede]/[tipo]: created on first visit from the sede and type names; it can be deactivated like any public link.
   if(!c&&fixed){
-   const [{data:sedes},{data:tipos}]=await Promise.all([db.from('sedes').select('id,nombre').eq('activo',true),db.from('clasificaciones_vestido').select('id,nombre').eq('activo',true)]);
+   const [{data:sedes},{data:tipos}]=await Promise.all([db.from('sedes').select('id,nombre').eq('activo',true),db.from('clasificaciones_vestido').select('id,nombre').eq('activo',true).neq('nombre','Cancán')]);
    const sede=(sedes||[]).find(x=>allySlug(x.nombre)===sp.get('s')),tipo=(tipos||[]).find(x=>allySlug(x.nombre)===sp.get('k'));
    if(sede&&tipo){const {data:n}=await db.from('catalogos_publicos').upsert({ruta,titulo:`${tipo.nombre} · ${sede.nombre}`,clasificacion_id:tipo.id,sede_id:sede.id},{onConflict:'ruta',ignoreDuplicates:true}).select('titulo,clasificacion_id,categoria,sede_id,activo,sin_precios').maybeSingle();
     c=n||(await db.from('catalogos_publicos').select('titulo,clasificacion_id,categoria,sede_id,activo,sin_precios').eq('ruta',ruta).maybeSingle()).data;}

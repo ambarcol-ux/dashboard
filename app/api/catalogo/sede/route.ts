@@ -17,7 +17,7 @@ export async function GET(request:Request){
   const [{data:sedes},{data:tipos}]=await Promise.all([db.from('sedes').select('id,nombre').eq('activo',true),db.from('clasificaciones_vestido').select('id,nombre').eq('activo',true).order('nombre')]);
   const sede=(sedes||[]).find(s=>allySlug(s.nombre)===slug);
   if(!sede)return publicReply({error:'No encontramos esa sede.'},404);
-  const {data,error}=await db.from('vestidos').select('clasificacion_id,precio_sugerido,para_alquiler,estado,foto_frente,foto_espalda,foto_detalle,imagen_url').eq('archivado',false).eq('sede_actual_id',sede.id).order('precio_sugerido',{ascending:false});
+  const {data,error}=await db.from('vestidos').select('clasificacion_id,categoria,precio_sugerido,para_alquiler,estado,foto_frente,foto_espalda,foto_detalle,imagen_url').eq('archivado',false).eq('sede_actual_id',sede.id).order('precio_sugerido',{ascending:false});
   if(error)return publicReply({error:'El servicio no está disponible.'},503);
   const visibles=((data||[]) as (CatalogDress&{clasificacion_id:number|null})[]).filter(isPublicCatalogDress);
   const lista=(tipos||[]).map(t=>{const del=visibles.filter(v=>v.clasificacion_id===t.id);const p=del[0];

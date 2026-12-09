@@ -44,7 +44,9 @@ const leerAccesorio = (a: string) => {
   const [, n = a, r] = a.match(/^(.*?)(?::\s*(.*))?$/) || [];
   const nombre = ACCESORIO_ALIAS[n.trim()] || n.trim(), resto = (r || '').trim();
   const cantidad = !resto ? 1 : /^no$/i.test(resto) ? 0 : Number(resto.match(/\d+/)?.[0] || (/^s[ií]/i.test(resto) ? 1 : 0));
-  return { nombre, cantidad };
+  // Optional reference of the piece (cancán, corona…): "Nombre: 1 · Ref ABC".
+  const ref = resto.match(/·\s*Ref\s+(.*)$/i)?.[1]?.trim() || '';
+  return { nombre, cantidad, ref };
 };
 const onlyDigits = (v: string) => v.replace(/[^0-9]/g, '');
 /** Money typed as $500.000; the form keeps only the number. */
@@ -1468,9 +1470,10 @@ export default function NuevoContratoPage() {
     if (errorModo) { toast.error(errorModo); return; }
 
     // 0. Validación de Vestido Obligatorio
+    // Services without a dress (laundry, petticoat rental…): a contract may carry only additional concepts (owner's order, 09/12/2026).
     const hasValidDress = vestidos.some(v => v.vestido_id || v.referencia.trim().length > 0);
-    if (!hasValidDress) {
-      toast.error('¡Atención! Debes asignar al menos un vestido para crear el contrato.');
+    if (!hasValidDress && !conceptosLineas.length) {
+      toast.error('¡Atención! Asigna al menos un vestido o, si es solo lavandería, agrégala en «Qué incluye además del vestido». El cancán de alquiler va aquí, por su código.');
       return;
     }
 
@@ -2249,17 +2252,22 @@ export default function NuevoContratoPage() {
                 <h3 className="font-bold text-gray-800 text-lg flex items-center gap-2"><Briefcase className="w-4 h-4 text-rose-500" /> Accesorios Incluidos</h3>
                 <div className="grid grid-cols-2 gap-3 p-4 border border-gray-200 rounded-xl bg-white shadow-sm">
                   {listas.accesorios.map(k => {
-                    const actual = accesoriosSeleccionados.map(leerAccesorio).filter(x => x.nombre === k).reduce((t, x) => t + x.cantidad, 0);
-                    const poner = (v: number) => setAccesoriosSeleccionados(prev => [...prev.filter(a => leerAccesorio(a).nombre !== k), ...(v > 0 ? [`${k}: ${v}`] : [])]);
+                    const items = accesoriosSeleccionados.map(leerAccesorio).filter(x => x.nombre === k);
+                    const actual = items.reduce((t, x) => t + x.cantidad, 0);
+                    const ref = items.map(x => x.ref).find(Boolean) || '';
+                    const poner = (v: number, rf = ref) => setAccesoriosSeleccionados(prev => [...prev.filter(a => leerAccesorio(a).nombre !== k), ...(v > 0 ? [`${k}: ${v}${rf.trim() ? ` · Ref ${rf.trim()}` : ''}`] : [])]);
                     return (
-                      <label key={k} className="flex items-center justify-between gap-2 text-sm font-medium text-gray-700">
-                        <span>{k}</span>
-                        <input type="number" min="0" max="20" aria-label={`Cantidad de ${k}`} value={actual || ''} placeholder="0" onChange={e => poner(Math.min(20, Math.max(0, Number(e.target.value) || 0)))} className="w-16 bg-gray-50 border border-gray-200 rounded-lg px-2 py-1 text-right" />
-                      </label>
+                      <div key={k} className="space-y-1">
+                        <label className="flex items-center justify-between gap-2 text-sm font-medium text-gray-700">
+                          <span>{k}</span>
+                          <input type="number" min="0" max="20" aria-label={`Cantidad de ${k}`} value={actual || ''} placeholder="0" onChange={e => poner(Math.min(20, Math.max(0, Number(e.target.value) || 0)))} className="w-16 bg-gray-50 border border-gray-200 rounded-lg px-2 py-1 text-right" />
+                        </label>
+                        {actual > 0 && <input type="text" maxLength={40} aria-label={`Referencia de ${k}`} value={ref} placeholder="Referencia (opcional)" onChange={e => poner(actual, e.target.value.replace(/[·,]/g, ''))} className="w-full bg-gray-50 border border-gray-200 rounded-lg px-2 py-1 text-xs" />}
+                      </div>
                     );
                   })}
                   {accesoriosSeleccionados.filter(a => !listas.accesorios.includes(leerAccesorio(a).nombre)).length > 0 && <p className="col-span-2 text-xs text-gray-400">Registrados antes: {accesoriosSeleccionados.filter(a => !listas.accesorios.includes(leerAccesorio(a).nombre)).join(', ')}</p>}
-                  <p className="col-span-2 text-xs text-gray-400">Cantidad en 0 = no incluido. La lista se edita en Configuración base › Listas.</p>
+                  <p className="col-span-2 text-xs text-gray-400">Cantidad en 0 = no incluido. Con cantidad, escribe la referencia de la pieza (cancán, corona…). La lista se edita en Configuración base › Listas.</p>
                 </div>
               </div>
 
