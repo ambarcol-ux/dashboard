@@ -11,7 +11,7 @@ import {CASH_METHODS,accountLabel,needsAccount,type CashAccount} from '@/lib/cas
 
 type Sede={id:string;nombre:string};
 type Gasto={id:string;sede_id:string|null;sede:string;clase:'gasto'|'retiro_utilidades';categoria:string;fecha:string;valor:number;medio:string;cuenta:string|null;
- beneficiario:string|null;descripcion:string;comprobante_path:string;comprobantes_extra?:string[]|null;anulado:boolean;motivo_anulacion:string|null;registrado_por:string|null};
+ beneficiario:string|null;descripcion:string;comprobante_path:string;comprobantes_extra?:string[]|null;anulado:boolean;motivo_anulacion:string|null;registrado_por:string|null;cuenta_id?:string|null};
 type Mov={id:string;fecha:string;tipo:'traslado'|'prestamo'|'devolucion'|'saldo_inicial';origen:string;destino:string;cuenta_origen:string|null;cuenta_destino:string|null;valor:number;
  descripcion:string|null;comprobante_path:string|null;comprobantes_extra?:string[]|null;anulado:boolean;motivo_anulacion:string|null};
 type Deuda={deudor:string;acreedor:string;saldo:number};
@@ -64,6 +64,7 @@ function Gastos(){
  const [siigoG,setSiigoG]=useState<Record<string,{tipo:string;estado:string;numero:string|null;error:string|null}>>({});
  const [gastos,setGastos]=useState<Gasto[]|null>(null),[movs,setMovs]=useState<Mov[]>([]),[deudas,setDeudas]=useState<Deuda[]>([]),[finanzas,setFinanzas]=useState(false);
  const [sedes,setSedes]=useState<Sede[]>([]),[cuentas,setCuentas]=useState<CashAccount[]>([]),[error,setError]=useState('');
+ const [editar,setEditar]=useState<Gasto|null>(null);
  const [nuevo,setNuevo]=useState(false),[nuevoMov,setNuevoMov]=useState(false),[saldoSedes,setSaldoSedes]=useState(false),[socios,setSocios]=useState<Socios|null>(null),[nuevoSocio,setNuevoSocio]=useState<'mov'|'saldo'|null>(null);
  const load=useCallback(async()=>{
   const [{data:g,error:e},{data:s},{data:k},{data:m,error:em},{data:ps}]=await Promise.all([supabase.rpc('gastos_listar',{p_desde:desde,p_hasta:hasta}),supabase.rpc('gastos_sedes'),
@@ -108,6 +109,7 @@ function Gastos(){
      <div className="flex gap-2"><button type="button" onClick={()=>void verComprobante(g.comprobante_path)} className="px-3 py-1.5 rounded-xl border text-xs font-black text-gray-600">Comprobante</button>
       {(g.comprobantes_extra||[]).map((c,i)=><button key={c} type="button" onClick={()=>void verComprobante(c)} className="px-3 py-1.5 rounded-xl border text-xs font-black text-gray-600">Comprobante {i+2}</button>)}
       {!g.anulado&&<SiigoGasto gastoId={g.id} beneficiario={g.beneficiario} estado={siigoG[g.id]} onDone={()=>void load()}/>}
+      {!g.anulado&&<button type="button" onClick={()=>setEditar(g)} className="px-3 py-1.5 rounded-xl border text-xs font-black text-blue-700">Editar</button>}
       {!g.anulado&&<button type="button" onClick={()=>void anular('gastos_anular',g.id)} className="px-3 py-1.5 rounded-xl border text-xs font-black text-red-600">Anular</button>}</div></div>)}
    </div></>}
   {tab==='sedes'&&finanzas&&<>
@@ -130,6 +132,7 @@ function Gastos(){
      {!m.anulado&&socios.puede_registrar&&<button type="button" onClick={()=>void anular('prestamos_socios_anular',m.id)} className="px-3 py-1.5 rounded-xl border text-xs font-black text-red-600">Anular</button>}</div></div>)}</div></>}
   {saldoSedes&&<FormSaldoSedes sedes={sedes} onClose={()=>setSaldoSedes(false)} onDone={()=>{setSaldoSedes(false);void load();}}/>}
   {nuevoSocio&&<FormSocio modo={nuevoSocio} sedes={sedes} cuentas={cuentas} onClose={()=>setNuevoSocio(null)} onDone={()=>{setNuevoSocio(null);void load();}}/>}
+  {editar&&<FormEditarGasto g={editar} sedes={sedes} cuentas={cuentas} enSiigo={!!siigoG[editar.id]&&siigoG[editar.id].estado!=='anulado'} onClose={()=>setEditar(null)} onDone={()=>{setEditar(null);void load();}}/>}
   {nuevo&&<FormGasto sedes={sedes} cuentas={cuentas} finanzas={finanzas} onClose={()=>setNuevo(false)} onDone={()=>{setNuevo(false);void load();}}/>}
   {nuevoMov&&<FormMovimiento cuentas={cuentas} onClose={()=>setNuevoMov(false)} onDone={()=>{setNuevoMov(false);void load();}}/>}
  </div>;
@@ -206,6 +209,45 @@ function FormGasto({sedes,cuentas,finanzas,onClose,onDone}:{sedes:Sede[];cuentas
   </div>}
   {aviso&&<p className="text-emerald-700 text-xs font-bold">{aviso}</p>}
   <div className="flex gap-2"><button type="button" disabled={busy||!archivo||!Number(f.valor)||f.descripcion.trim().length<3||(pideCuenta&&!f.cuenta_id)||sinSede||(!finanzas&&!f.sede_id)} onClick={()=>void guardar()} className="px-4 py-2 rounded-xl bg-rose-600 text-white text-sm font-black disabled:opacity-40">{busy?'Registrando…':'Registrar gasto'}</button>
+   <button type="button" onClick={onClose} className="px-4 py-2 rounded-xl border text-sm font-black text-gray-600">Cancelar</button></div>
+ </Modal>;
+}
+
+/** Edit a registered expense (owner's order, 10/12/2026): everything but the store and the type; its Cierres de caja egreso follows. */
+function FormEditarGasto({g,sedes,cuentas,enSiigo,onClose,onDone}:{g:Gasto;sedes:Sede[];cuentas:CashAccount[];enSiigo:boolean;onClose:()=>void;onDone:()=>void}){
+ const [f,setF]=useState({categoria:g.categoria,fecha:g.fecha,valor:String(Math.round(Number(g.valor))),medio:g.medio,cuenta_id:g.cuenta_id||'',beneficiario:g.beneficiario||'',descripcion:g.descripcion});
+ const [actuales,setActuales]=useState<string[]>([g.comprobante_path,...(g.comprobantes_extra||[])].filter(Boolean));
+ const [archivos,setArchivos]=useState<File[]>([]),[motivoCambio,setMotivoCambio]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ const opciones=f.medio==='Efectivo'?[]:cuentas.filter(c=>(c.activo||c.id===f.cuenta_id)&&c.tipo!=='efectivo'&&!c.solo_depositos)
+  .sort((x,y)=>Number(y.sede_id===g.sede_id)-Number(x.sede_id===g.sede_id)||String(x.sede||'').localeCompare(String(y.sede||'')));
+ const pideCuenta=needsAccount(f.medio,opciones),total=actuales.length+archivos.length;
+ const guardar=async()=>{
+  setBusy(true);setError('');
+  try{
+   const cuenta=f.medio==='Efectivo'?null:f.cuenta_id||null;
+   const nuevas:string[]=[];for(const x of archivos)nuevas.push(await subir(x,{sede_id:g.sede_id,cuenta_id:cuenta,medio:f.medio}));
+   const todas=[...actuales,...nuevas];
+   const {error:e}=await supabase.rpc('gastos_editar',{p_id:g.id,p:{...f,cuenta_id:cuenta,valor:Number(f.valor),comprobante_path:todas[0],comprobantes_extra:todas.slice(1)},p_motivo:motivoCambio});
+   if(e)throw e;setBusy(false);onDone();
+  }catch(e){setError(motivo(e,'No se pudo guardar el cambio.'));setBusy(false);}
+ };
+ return <Modal titulo={`Editar gasto · ${g.sede}`} onClose={onClose}>
+  <p className="text-xs text-gray-500">El cambio también corrige el egreso en Cierres de caja (ese día debe estar abierto). La sede no se cambia: para eso, anula y registra de nuevo.{enSiigo?' Este gasto ya pasó a Siigo: solo cambia la descripción, a quién se pagó y los comprobantes.':''}</p>
+  <div className="grid sm:grid-cols-2 gap-3">
+   {g.clase==='gasto'&&<label className="text-xs font-bold text-gray-600">Categoría<ConfigSelect lista="gastos_categorias" className={input} placeholder={null} value={f.categoria} onChange={v=>setF(p=>({...p,categoria:v}))}/></label>}
+   <label className="text-xs font-bold text-gray-600">Fecha<input type="date" className={input} value={f.fecha} max={hoyBogota()} onChange={e=>setF({...f,fecha:e.target.value})}/></label>
+   <label className="text-xs font-bold text-gray-600">Valor<MoneyInput className={input} inputMode="numeric" value={f.valor} onChange={e=>setF({...f,valor:e.target.value.replace(/\D/g,'')})}/></label>
+   <label className="text-xs font-bold text-gray-600">Medio<select className={input} value={f.medio} onChange={e=>setF({...f,medio:e.target.value,cuenta_id:''})}>{CASH_METHODS.map(m=><option key={m}>{m}</option>)}</select></label>
+   {f.medio!=='Efectivo'&&opciones.length>0&&<label className="text-xs font-bold text-gray-600">¿De qué cuenta salió?<select className={input} value={f.cuenta_id} onChange={e=>setF({...f,cuenta_id:e.target.value})}><option value="">{pideCuenta?'Elige la cuenta':'Sin cuenta'}</option>{opciones.map(o=><option key={o.id} value={o.id}>{accountLabel(o)} ({o.sede||'todas las sedes'})</option>)}</select></label>}
+   <label className="text-xs font-bold text-gray-600">A quién se pagó<input className={input} maxLength={120} value={f.beneficiario} onChange={e=>setF({...f,beneficiario:e.target.value})}/></label>
+   <label className="text-xs font-bold text-gray-600 sm:col-span-2">Descripción<input className={input} maxLength={500} value={f.descripcion} onChange={e=>setF({...f,descripcion:e.target.value})}/></label>
+   <div className="text-xs font-bold text-gray-600 sm:col-span-2">Comprobantes actuales{actuales.length?<span className="block mt-1 font-normal">{actuales.map((c,i)=><span key={c} className="inline-flex items-center gap-1 mr-3"><button type="button" onClick={()=>void verComprobante(c)} className="underline text-gray-700">Comprobante {i+1}</button><button type="button" onClick={()=>setActuales(p=>p.filter(x=>x!==c))} className="text-red-600 font-black" aria-label={`Quitar comprobante ${i+1}`}>×</button></span>)}</span>:<span className="block mt-1 font-normal text-gray-400">Ninguno</span>}</div>
+   <label className="text-xs font-bold text-gray-600 sm:col-span-2"><Comprobantes archivos={archivos} setArchivos={setArchivos}/></label>
+   <label className="text-xs font-bold text-gray-600 sm:col-span-2">Motivo del cambio<input className={input} maxLength={500} value={motivoCambio} onChange={e=>setMotivoCambio(e.target.value)} placeholder="Ej.: el valor real era $125.000"/></label>
+  </div>
+  {total>10&&<p className="text-amber-700 text-xs font-bold">Máximo 10 comprobantes por gasto.</p>}
+  {error&&<p className="text-red-600 text-sm font-bold">{error}</p>}
+  <div className="flex gap-2"><button type="button" disabled={busy||!total||total>10||!Number(f.valor)||f.descripcion.trim().length<3||(pideCuenta&&!f.cuenta_id)||motivoCambio.trim().length<5} onClick={()=>void guardar()} className="px-4 py-2 rounded-xl bg-rose-600 text-white text-sm font-black disabled:opacity-40">{busy?'Guardando…':'Guardar cambios'}</button>
    <button type="button" onClick={onClose} className="px-4 py-2 rounded-xl border text-sm font-black text-gray-600">Cancelar</button></div>
  </Modal>;
 }
