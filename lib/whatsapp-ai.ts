@@ -219,13 +219,13 @@ export function catalogoParaSede(catalogs:string,sede?:string|null){
 // expired between chats and its write was paid again.
 async function loadBasics(db:SupabaseClient){
  const [{data:cfg},{data:sites},clauses,catalogs]=await Promise.all([
-  db.from('whatsapp_ia_config').select('conocimientos,instrucciones,escalamiento,auto_activa,reactivar_horas').eq('id',1).maybeSingle(),
+  db.from('whatsapp_ia_config').select('conocimientos,instrucciones,escalamiento,auto_activa,reactivar_horas,piloto_sedes').eq('id',1).maybeSingle(),
   db.from('sedes').select('id,nombre,direccion,direccion_clientes,whatsapp,mapa_url,parqueadero').eq('activo',true).order('nombre'),
   loadContractClauses(db),
   loadCatalogLinks(db),
  ]);
  const [documentos,promociones,aliados]=await Promise.all([documentsForAI(db).catch(()=>''),promotionsForAI(db).catch(()=>''),allyAgreementForAI(db).catch(()=>'')]);
- return {clauses,catalogs,cfg:{...(cfg||{conocimientos:'',instrucciones:'',escalamiento:'',auto_activa:false,reactivar_horas:12}),documentos,promociones,aliados} as IaConfig&{auto_activa:boolean;reactivar_horas:number},sites:(sites||[]) as Site[]};
+ return {clauses,catalogs,cfg:{...(cfg||{conocimientos:'',instrucciones:'',escalamiento:'',auto_activa:false,reactivar_horas:12}),documentos,promociones,aliados} as IaConfig&{auto_activa:boolean;reactivar_horas:number;piloto_sedes?:string[]|null},sites:(sites||[]) as Site[]};
 }
 
 const COMMENT_SCHEMA={type:'object',additionalProperties:false,required:['tipo','publica','privado'],properties:{
@@ -322,6 +322,12 @@ export async function testWhatsappAI(db:SupabaseClient,cfg:IaConfig,turns:{rol:'
 
 /** Builds the suggestion for one chat and saves it. Errors are saved in ia_error so the screen can show them. */
 /** Nudge: we answered last and she has not come back nor booked; one short message before the 24 h window closes. */
+/** Sede piloto (whatsapp_ia_config.piloto_sedes): the contract details and these rules apply only there until the owner extends them. */
+const PILOTO=`\n\n[Reglas adicionales de esta sede (en prueba), no las cites:
+- Cada contrato de sus datos trae «accesorios», «vestidos» (código y talla), «asesora», «tipo_entrega», «fecha_entrega» y «deposito» (estado de la devolución, sin valores). Úsalos para responder sobre su contrato: qué accesorios quedaron (si pide uno que no aparece, dile que no quedó en el contrato y que su asesora lo revisa), quién es su asesora, cuándo es la entrega y si su depósito ya se devolvió o sigue en trámite. Nunca des valores de dinero.
+- Lo de su caso particular (su contrato, depósito, arreglo, envío, cita de medidas o prueba final, una propuesta de precio) que estos datos no resuelven, o si ella dice algo distinto a lo que muestran: marca atender_persona=true con el motivo; no va en «falta_informacion», porque no es un dato del negocio.
+- Si envió un audio, video, archivo o mensaje que no puedes ver, pídele con amabilidad que te lo escriba o que te envíe una foto; no va en «falta_informacion».
+- Si falta un dato de un vestido concreto (talla sin registrar, largo, lazo o moño, forro, tela), dile que su asesora se lo confirma con fotos o video y marca atender_persona=true; no va en «falta_informacion».]`;
 const EMPUJON='\n\n[Nota del sistema, no la cites: no ha vuelto a escribir desde hace unas horas. Escríbele UN mensaje corto y cálido para retomar. Si solo escribió el mensaje del anuncio y no respondió tu pregunta, no repitas la pregunta: ofrécele de una vez la cita con «agendar» (por ejemplo «¿Te separo una cita para que te midas los que más te gusten?»). Si lo último que recibió fue el catálogo («Ver vestidos»), pregúntale cuál le gustó y ofrécele una cita para medírselo. Si es clienta: recuerda lo que buscaba, ofrécele la promoción vigente si aplica a su tipo de vestido y propón agendar: por WhatsApp, si sabes su sede, pon «agendar» para enviarle los horarios con botones; si no, el enlace de su sede (o pregúntale su ciudad si no la sabes). Si es un posible aliado: resuelve la duda que le quede y anímalo a completar su vinculación con el enlace de su sede. No repitas lo que ya le dijiste ni pidas disculpas.]';
 export async function suggestWhatsappReply(db:SupabaseClient,conversationId:string,opts:{empujon?:boolean}={}){
  if(!process.env.ANTHROPIC_API_KEY)return;
@@ -358,7 +364,8 @@ export async function suggestWhatsappReply(db:SupabaseClient,conversationId:stri
    if(tel.length===10){const {data:fc}=await db.from('primeras_citas').select('id,favoritos').like('telefono',`%${tel}`).gte('created_at',new Date(Date.now()-60*864e5).toISOString()).neq('favoritos','{}').order('created_at',{ascending:false}).limit(1).maybeSingle();
     const f=fc as {id:string;favoritos:string[]}|null,k=process.env.FIRST_VISIT_LINK_SECRET||process.env.SUPABASE_SERVICE_ROLE_KEY||'';
     if(f?.favoritos?.length&&k)favs={favoritos_vestidos:f.favoritos,enlace_favoritos:favoritesLink((process.env.FIRST_VISIT_PUBLIC_ORIGIN||'https://erp.ambarcouture.com').replace(/\/$/,''),f.id,Date.now()+45*864e5,k)};}}
-  const out=await runWhatsappAI(cfg,sites,{canal:conv.canal||'whatsapp',nombre_perfil:conv.nombre,...(sedeChat?{sede_del_chat:sedeChat}:{}),...(conv.anuncio_titulo?{llego_por_anuncio:conv.anuncio_titulo}:{}),...(delAnuncio?{primer_mensaje_del_anuncio:true}:{}),...(favs||{}),...(conv.como_se_entero?{como_se_entero:conv.como_se_entero}:{}),...(conv.ciudad?{ciudad:conv.ciudad}:{}),...(ctx||{}),...(seguimiento?{seguimiento}:{})},chat+(opts.empujon?EMPUJON:''),clauses,catalogoParaSede(catalogs,sedeChat),extra,db);
+  const piloto=!!cfg.piloto_sedes?.some(id=>id===(conv.sede_id||(ctx as {sede_id?:string}|null)?.sede_id));
+  const out=await runWhatsappAI(cfg,sites,{canal:conv.canal||'whatsapp',nombre_perfil:conv.nombre,...(sedeChat?{sede_del_chat:sedeChat}:{}),...(conv.anuncio_titulo?{llego_por_anuncio:conv.anuncio_titulo}:{}),...(delAnuncio?{primer_mensaje_del_anuncio:true}:{}),...(favs||{}),...(conv.como_se_entero?{como_se_entero:conv.como_se_entero}:{}),...(conv.ciudad?{ciudad:conv.ciudad}:{}),...(ctx||{}),...(seguimiento?{seguimiento}:{})},chat+(piloto?PILOTO:'')+(opts.empujon?EMPUJON:''),clauses,catalogoParaSede(catalogs,sedeChat),extra,db);
   out.respuesta=marcarCanal(out.respuesta,conv.canal);
   // She said she already rented, is not interested or wants no more messages: the follow-up of her phone is closed.
   // Prospect temperature (v1): kept on the chat; the first visit booked from this phone copies it (trigger primeras_citas_temperatura).
