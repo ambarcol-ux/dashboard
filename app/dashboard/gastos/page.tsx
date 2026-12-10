@@ -13,10 +13,10 @@ type Sede={id:string;nombre:string};
 type Gasto={id:string;sede_id:string|null;sede:string;clase:'gasto'|'retiro_utilidades';categoria:string;fecha:string;valor:number;medio:string;cuenta:string|null;
  beneficiario:string|null;descripcion:string;comprobante_path:string;comprobantes_extra?:string[]|null;anulado:boolean;motivo_anulacion:string|null;registrado_por:string|null};
 type Mov={id:string;fecha:string;tipo:'traslado'|'prestamo'|'devolucion'|'saldo_inicial';origen:string;destino:string;cuenta_origen:string|null;cuenta_destino:string|null;valor:number;
- descripcion:string|null;comprobante_path:string|null;anulado:boolean;motivo_anulacion:string|null};
+ descripcion:string|null;comprobante_path:string|null;comprobantes_extra?:string[]|null;anulado:boolean;motivo_anulacion:string|null};
 type Deuda={deudor:string;acreedor:string;saldo:number};
 type MovSocio={id:string;fecha:string;tipo:'prestamo'|'devolucion'|'saldo_inicial';socio:string;sede:string;cuenta:string|null;valor:number;descripcion:string|null;
- comprobante_path:string|null;anulado:boolean;motivo_anulacion:string|null};
+ comprobante_path:string|null;comprobantes_extra?:string[]|null;anulado:boolean;motivo_anulacion:string|null};
 type Socios={movimientos:MovSocio[];saldos:{socio:string;sede:string;saldo:number}[];puede_registrar:boolean};
 /** Cut-off date of the debts that existed before the ERP (agreed with the stores and partners). */
 const CORTE='2026-10-30';
@@ -41,6 +41,13 @@ async function subir(archivo:File,datos:Record<string,unknown>){
  const {error}=await supabase.storage.from('comprobantes_caja').uploadToSignedUrl(d.ruta,d.token,archivo,{contentType:archivo.type});
  if(error)throw error;return String(d.ruta);
 }
+/** Receipt picker: several files (up to 10); the first one is the main receipt. */
+function Comprobantes({archivos,setArchivos}:{archivos:File[];setArchivos:React.Dispatch<React.SetStateAction<File[]>>}){
+ return <>Comprobantes (foto o PDF, obligatorio; puedes elegir varios, hasta 10)<input type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf" className="block mt-1 text-sm" onChange={e=>{const n=Array.from(e.target.files||[]);setArchivos(p=>[...p,...n].slice(0,10));e.target.value='';}}/>
+    {archivos.length>0&&<span className="block mt-1 font-normal text-gray-500">{archivos.map((x,i)=><span key={i} className="inline-flex items-center gap-1 mr-2">{x.name}<button type="button" onClick={()=>setArchivos(p=>p.filter((_,j)=>j!==i))} className="text-red-600 font-black" aria-label={`Quitar ${x.name}`}>×</button></span>)}</span>}</>;
+}
+/** Uploads every receipt; returns the main path and the extra ones. */
+async function subirVarios(archivos:File[],datos:Record<string,unknown>){const rutas:string[]=[];for(const x of archivos)rutas.push(await subir(x,datos));return {ruta:rutas[0],extra:rutas.slice(1)};}
 const verComprobante=async(path:string)=>{try{const d=await api({accion:'ver',path});window.open(d.url,'_blank','noopener');}catch(e){alert(e instanceof Error?e.message:'No se pudo abrir.');}};
 
 /** Finanzas › Gastos: expenses of each store and of the administration (with receipt; when paid from a store's cash or account they
@@ -109,7 +116,7 @@ function Gastos(){
    <div className="bg-white rounded-2xl border p-4">{!movs.length?<p className="text-sm text-gray-400">No hay movimientos entre sedes en estas fechas.</p>:movs.map(m=><div key={m.id} className={`flex flex-wrap justify-between gap-2 py-2 border-b last:border-0 ${m.anulado?'opacity-50 line-through':''}`}>
     <div><p className="font-black text-sm text-gray-900">{TIPOS[m.tipo]} · {cop(m.valor)} <span className="text-xs font-bold text-gray-400">· {fecha(m.fecha)}</span></p>
      <p className="text-xs text-gray-500">{m.tipo==='saldo_inicial'?`${m.destino} le debía a ${m.origen}`:`${m.origen} (${m.cuenta_origen}) → ${m.destino} (${m.cuenta_destino})`}{m.descripcion?` · ${m.descripcion}`:''}{m.anulado&&m.motivo_anulacion?` · anulado: ${m.motivo_anulacion}`:''}</p></div>
-    <div className="flex gap-2">{m.comprobante_path&&<button type="button" onClick={()=>void verComprobante(m.comprobante_path!)} className="px-3 py-1.5 rounded-xl border text-xs font-black text-gray-600">Comprobante</button>}
+    <div className="flex gap-2">{m.comprobante_path&&<button type="button" onClick={()=>void verComprobante(m.comprobante_path!)} className="px-3 py-1.5 rounded-xl border text-xs font-black text-gray-600">Comprobante</button>}{(m.comprobantes_extra||[]).map((c,i)=><button key={c} type="button" onClick={()=>void verComprobante(c)} className="px-3 py-1.5 rounded-xl border text-xs font-black text-gray-600">Comprobante {i+2}</button>)}
      {!m.anulado&&<button type="button" onClick={()=>void anular('entre_sedes_anular',m.id)} className="px-3 py-1.5 rounded-xl border text-xs font-black text-red-600">Anular</button>}</div></div>)}</div></>}
   {tab==='resultados'&&<EstadoResultados desde={desde} hasta={hasta} finanzas={finanzas}/>}
   {tab==='socios'&&<>
@@ -119,7 +126,7 @@ function Gastos(){
    <div className="bg-white rounded-2xl border p-4">{!socios?.movimientos.length?<p className="text-sm text-gray-400">Aún no hay préstamos de socios registrados.</p>:socios.movimientos.map(m=><div key={m.id} className={`flex flex-wrap justify-between gap-2 py-2 border-b last:border-0 ${m.anulado?'opacity-50 line-through':''}`}>
     <div><p className="font-black text-sm text-gray-900">{TIPOS_SOCIO[m.tipo]} · {cop(m.valor)} <span className="text-xs font-bold text-gray-400">· {fecha(m.fecha)}</span></p>
      <p className="text-xs text-gray-500">{m.socio} · {m.sede}{m.cuenta?` · ${m.cuenta}`:''}{m.descripcion?` · ${m.descripcion}`:''}{m.anulado&&m.motivo_anulacion?` · anulado: ${m.motivo_anulacion}`:''}</p></div>
-    <div className="flex gap-2">{m.comprobante_path&&<button type="button" onClick={()=>void verComprobante(m.comprobante_path!)} className="px-3 py-1.5 rounded-xl border text-xs font-black text-gray-600">Comprobante</button>}
+    <div className="flex gap-2">{m.comprobante_path&&<button type="button" onClick={()=>void verComprobante(m.comprobante_path!)} className="px-3 py-1.5 rounded-xl border text-xs font-black text-gray-600">Comprobante</button>}{(m.comprobantes_extra||[]).map((c,i)=><button key={c} type="button" onClick={()=>void verComprobante(c)} className="px-3 py-1.5 rounded-xl border text-xs font-black text-gray-600">Comprobante {i+2}</button>)}
      {!m.anulado&&socios.puede_registrar&&<button type="button" onClick={()=>void anular('prestamos_socios_anular',m.id)} className="px-3 py-1.5 rounded-xl border text-xs font-black text-red-600">Anular</button>}</div></div>)}</div></>}
   {saldoSedes&&<FormSaldoSedes sedes={sedes} onClose={()=>setSaldoSedes(false)} onDone={()=>{setSaldoSedes(false);void load();}}/>}
   {nuevoSocio&&<FormSocio modo={nuevoSocio} sedes={sedes} cuentas={cuentas} onClose={()=>setNuevoSocio(null)} onDone={()=>{setNuevoSocio(null);void load();}}/>}
@@ -184,8 +191,7 @@ function FormGasto({sedes,cuentas,finanzas,onClose,onDone}:{sedes:Sede[];cuentas
    {f.medio!=='Efectivo'&&opciones.length>0&&<label className="text-xs font-bold text-gray-600">¿De qué cuenta salió?<select className={input} value={f.cuenta_id} onChange={e=>setF({...f,cuenta_id:e.target.value})}><option value="">{pideCuenta?'Elige la cuenta':'Sin cuenta'}</option>{opciones.map(o=><option key={o.id} value={o.id}>{accountLabel(o)} ({o.sede||'todas las sedes'})</option>)}</select></label>}
    <label className="text-xs font-bold text-gray-600">A quién se pagó<input className={input} maxLength={120} list="gastos-proveedores" value={f.beneficiario} onChange={e=>setF({...f,beneficiario:e.target.value})} placeholder="Elige un proveedor o escribe el nombre"/><datalist id="gastos-proveedores">{proveedores.map(p=><option key={p.nombre} value={p.nombre}>{p.tipo_servicio||'Proveedor'}</option>)}</datalist></label>
    <label className="text-xs font-bold text-gray-600 sm:col-span-2">Descripción<input className={input} maxLength={500} value={f.descripcion} onChange={e=>setF({...f,descripcion:e.target.value})} placeholder="Ej.: pago honorarios contador noviembre"/></label>
-   <label className="text-xs font-bold text-gray-600 sm:col-span-2">Comprobantes (foto o PDF, obligatorio; puedes elegir varios, hasta 10)<input type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf" className="block mt-1 text-sm" onChange={e=>{const n=Array.from(e.target.files||[]);setArchivos(p=>[...p,...n].slice(0,10));e.target.value='';}}/>
-    {archivos.length>0&&<span className="block mt-1 font-normal text-gray-500">{archivos.map((x,i)=><span key={i} className="inline-flex items-center gap-1 mr-2">{x.name}<button type="button" onClick={()=>setArchivos(p=>p.filter((_,j)=>j!==i))} className="text-red-600 font-black" aria-label={`Quitar ${x.name}`}>×</button></span>)}</span>}</label>
+   <label className="text-xs font-bold text-gray-600 sm:col-span-2"><Comprobantes archivos={archivos} setArchivos={setArchivos}/></label>
   </div>
   {sinSede&&<p className="text-amber-700 text-xs font-bold">Un gasto en efectivo sale de la caja menor de una sede: elige la sede.</p>}
   {error&&!cerrado&&<p className="text-red-600 text-sm font-bold">{error}</p>}
@@ -206,15 +212,16 @@ function FormGasto({sedes,cuentas,finanzas,onClose,onDone}:{sedes:Sede[];cuentas
 
 function FormMovimiento({cuentas,onClose,onDone}:{cuentas:CashAccount[];onClose:()=>void;onDone:()=>void}){
  const [f,setF]=useState({tipo:'prestamo',fecha:hoyBogota(),valor:'',cuenta_origen:'',cuenta_destino:'',descripcion:''});
- const [archivo,setArchivo]=useState<File|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ const [archivos,setArchivos]=useState<File[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ const archivo=archivos[0]||null;
  const deSede=cuentas.filter(c=>c.activo&&c.sede_id);
  const origen=deSede.find(c=>c.id===f.cuenta_origen),destinos=deSede.filter(c=>!origen||c.sede_id!==origen.sede_id);
  const etiqueta=(c:CashAccount)=>`${c.sede} · ${c.tipo==='efectivo'?'Caja menor (efectivo)':accountLabel(c)}`;
  const guardar=async()=>{
   if(!archivo)return;setBusy(true);setError('');
   try{
-   const ruta=await subir(archivo,{entre_sedes:true,cuenta_id:f.cuenta_origen});
-   const {error:e}=await supabase.rpc('entre_sedes_registrar',{p:{...f,valor:Number(f.valor),comprobante_path:ruta}});
+   const {ruta,extra}=await subirVarios(archivos,{entre_sedes:true,cuenta_id:f.cuenta_origen});
+   const {error:e}=await supabase.rpc('entre_sedes_registrar',{p:{...f,valor:Number(f.valor),comprobante_path:ruta,comprobantes_extra:extra}});
    if(e)throw e;onDone();
   }catch(e){setError(motivo(e,'No se pudo registrar.'));}
   setBusy(false);
@@ -228,7 +235,7 @@ function FormMovimiento({cuentas,onClose,onDone}:{cuentas:CashAccount[];onClose:
    <label className="text-xs font-bold text-gray-600 sm:col-span-2">Entra a<select className={input} value={f.cuenta_destino} onChange={e=>setF({...f,cuenta_destino:e.target.value})}><option value="">Elige la caja o cuenta</option>{destinos.map(c=><option key={c.id} value={c.id}>{etiqueta(c)}</option>)}</select></label>
    <label className="text-xs font-bold text-gray-600">Valor<MoneyInput className={input} inputMode="numeric" value={f.valor} onChange={e=>setF({...f,valor:e.target.value.replace(/\D/g,'')})}/></label>
    <label className="text-xs font-bold text-gray-600">Nota<input className={input} maxLength={500} value={f.descripcion} onChange={e=>setF({...f,descripcion:e.target.value})} placeholder="Para qué es"/></label>
-   <label className="text-xs font-bold text-gray-600 sm:col-span-2">Comprobante (foto o PDF, obligatorio)<input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="block mt-1 text-sm" onChange={e=>setArchivo(e.target.files?.[0]||null)}/></label>
+   <label className="text-xs font-bold text-gray-600 sm:col-span-2"><Comprobantes archivos={archivos} setArchivos={setArchivos}/></label>
   </div>
   {error&&<p className="text-red-600 text-sm font-bold">{error}</p>}
   <div className="flex gap-2"><button type="button" disabled={busy||!archivo||!Number(f.valor)||!f.cuenta_origen||!f.cuenta_destino} onClick={()=>void guardar()} className="px-4 py-2 rounded-xl bg-rose-600 text-white text-sm font-black disabled:opacity-40">{busy?'Registrando…':'Registrar'}</button>
@@ -262,15 +269,16 @@ function FormSaldoSedes({sedes,onClose,onDone}:{sedes:Sede[];onClose:()=>void;on
 /** A partner's loan to a store (enters its cash or account) or its repayment (leaves it), with receipt; or the partner's initial balance at 30/10. */
 function FormSocio({modo,sedes,cuentas,onClose,onDone}:{modo:'mov'|'saldo';sedes:Sede[];cuentas:CashAccount[];onClose:()=>void;onDone:()=>void}){
  const [f,setF]=useState({tipo:modo==='saldo'?'saldo_inicial':'prestamo',socio:'',fecha:hoyBogota(),valor:'',cuenta_id:'',sede_id:'',descripcion:''});
- const [archivo,setArchivo]=useState<File|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ const [archivos,setArchivos]=useState<File[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ const archivo=archivos[0]||null;
  const deSede=cuentas.filter(c=>c.activo&&c.sede_id&&!c.solo_depositos);
  const etiqueta=(c:CashAccount)=>`${c.sede} · ${c.tipo==='efectivo'?'Caja menor (efectivo)':accountLabel(c)}`;
  const saldo=modo==='saldo';
  const guardar=async()=>{
   setBusy(true);setError('');
   try{
-   const ruta=saldo?null:await subir(archivo!,{socios:true,cuenta_id:f.cuenta_id});
-   const {error:e}=await supabase.rpc('prestamos_socios_registrar',{p:{...f,valor:Number(f.valor),fecha:saldo?CORTE:f.fecha,comprobante_path:ruta}});
+   const {ruta,extra}=saldo?{ruta:null,extra:[] as string[]}:await subirVarios(archivos,{socios:true,cuenta_id:f.cuenta_id});
+   const {error:e}=await supabase.rpc('prestamos_socios_registrar',{p:{...f,valor:Number(f.valor),fecha:saldo?CORTE:f.fecha,comprobante_path:ruta,comprobantes_extra:extra}});
    if(e)throw e;onDone();
   }catch(e){setError(motivo(e,'No se pudo registrar.'));}
   setBusy(false);
@@ -287,7 +295,7 @@ function FormSocio({modo,sedes,cuentas,onClose,onDone}:{modo:'mov'|'saldo';sedes
      <label className="text-xs font-bold text-gray-600 sm:col-span-2">{f.tipo==='prestamo'?'Entra a':'Sale de'}<select className={input} value={f.cuenta_id} onChange={e=>setF({...f,cuenta_id:e.target.value})}><option value="">Elige la caja o cuenta de la sede</option>{deSede.map(c=><option key={c.id} value={c.id}>{etiqueta(c)}</option>)}</select></label></>}
    <label className="text-xs font-bold text-gray-600">Valor<MoneyInput className={input} inputMode="numeric" value={f.valor} onChange={e=>setF({...f,valor:e.target.value.replace(/\D/g,'')})}/></label>
    <label className="text-xs font-bold text-gray-600">{saldo?'Qué se acordó':'Nota'}<input className={input} maxLength={500} value={f.descripcion} onChange={e=>setF({...f,descripcion:e.target.value})} placeholder={saldo?'Ej.: deuda histórica acordada con la sede':'Para qué es'}/></label>
-   {!saldo&&<label className="text-xs font-bold text-gray-600 sm:col-span-2">Comprobante (foto o PDF, obligatorio)<input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="block mt-1 text-sm" onChange={e=>setArchivo(e.target.files?.[0]||null)}/></label>}
+   {!saldo&&<label className="text-xs font-bold text-gray-600 sm:col-span-2"><Comprobantes archivos={archivos} setArchivos={setArchivos}/></label>}
   </div>
   {error&&<p className="text-red-600 text-sm font-bold">{error}</p>}
   <div className="flex gap-2"><button type="button" disabled={busy||!listo} onClick={()=>void guardar()} className="px-4 py-2 rounded-xl bg-rose-600 text-white text-sm font-black disabled:opacity-40">{busy?'Registrando…':'Registrar'}</button>
