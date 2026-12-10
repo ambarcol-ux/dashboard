@@ -11,7 +11,7 @@
 - Historial: no crees tablas de bitácora nuevas. Para registrar cambios de una tabla, adjúntale el trigger `private.config_historial()` (guarda en `public.config_historial`; se ve en Configuración › Historial y auditoría).
 - No rompas lo que funciona: contratos, primeras citas, aliados y disponibilidad deben seguir operando igual.
 - Proyecto «Ámbar Exitoso»: hoja de ruta y regla de organización en docs/ambar-exitoso.md. Cada función en su módulo, sin dispersión ni duplicidad.
-- Publicación (orden del dueño, 30/11/2026): antes de publicar, typecheck + pruebas (`node --test tests/*.test.cjs`); el PR debe pasar «Pruebas ERP» en GitHub. Cambios grandes o delicados (cajas, depósitos, contratos, IA de WhatsApp): primero en una sede piloto que elige el dueño; cambios pequeños: directo. Después de publicar, revisar errores en Vercel las horas siguientes y confirmar al dueño. Sin base de prueba en Supabase.
+- Publicación (orden del dueño, 30/11/2026): antes de publicar, typecheck + pruebas (`node --test tests/*.test.cjs`); el PR debe pasar «Pruebas ERP» en GitHub. Sin sede piloto (orden del dueño, 10/12/2026): los cambios se aplican a todas las sedes. Después de publicar, revisar errores en Vercel las horas siguientes y confirmar al dueño. Sin base de prueba en Supabase.
 - Al terminar cada paso, responde solo: archivos tocados, migraciones creadas y una línea "Reutilizado:" con lo existente que aprovechaste.
 
 # Contexto del módulo Catálogo
