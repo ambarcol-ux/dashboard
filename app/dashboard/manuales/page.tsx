@@ -1017,7 +1017,7 @@ const MANUAL_DATA = [
         '**Paso 7 · Trazabilidad de ventas:** con la fuente Siigo ves por sede **Vendido**, **Abonos ERP**, **Facturado Siigo**, **Cobrado Siigo** y **Sin rastro**.',
         '**Qué no cuenta:** depósitos en garantía, base de caja, consignaciones, dinero entre sedes o socios ni retiros de utilidades. Lo retenido de un depósito por daños sí cuenta como ingreso.'
       ] },
-      { type: 'warning', title: '⚠️ ¡Ojo con esto!', content: '**Todo gasto lleva comprobante y descripción.** Si sale de la caja o de una cuenta de una sede, la fecha debe ser de los últimos 31 días y **ese día de caja debe estar abierto**. **La utilidad solo es real si cada sede registra todos sus gastos** (arriendo, nómina, servicios, insumos).' },
+      { type: 'warning', title: '⚠️ ¡Ojo con esto!', content: '**Todo gasto lleva comprobante y descripción** (puedes adjuntar varios comprobantes, hasta 10: factura, transferencia…; en la lista sale un botón por cada uno). Si sale de la caja o de una cuenta de una sede, la fecha debe ser de los últimos 31 días y **ese día de caja debe estar abierto**. **La utilidad solo es real si cada sede registra todos sus gastos** (arriendo, nómina, servicios, insumos).' },
       { type: 'example', title: '💡 Ejemplo práctico', content: 'El contador cobra $800.000 de honorarios a la administración: registras el gasto en «Administración general», categoría «Honorarios (contador, abogado)», por transferencia, con su cuenta de cobro, y luego tocas «Enviar a Siigo».' }
     ]
   },

@@ -15,8 +15,10 @@ export async function POST(request:Request){
  const storage=publicServerClient().storage.from('comprobantes_caja');
  if(b.accion==='ver'){
   const path=String(b.path||'');
+  // Only real receipt paths («carpeta/tipo/uuid.ext»): the path also goes into a PostgREST filter.
+  if(!/^[\w-]+\/[\w-]+\/[\w-]+\.(jpg|jpeg|png|webp|pdf)$/i.test(path))return publicReply({error:'No tienes acceso a este comprobante.'},403);
   // RLS decides: the receipt must belong to an expense or a movement the user can see.
-  const [{data:g},{data:m},{data:ps}]=await Promise.all([userDb.from('gastos').select('id').eq('comprobante_path',path).limit(1),userDb.from('movimientos_entre_sedes').select('id').eq('comprobante_path',path).limit(1),
+  const [{data:g},{data:m},{data:ps}]=await Promise.all([userDb.from('gastos').select('id').or(`comprobante_path.eq."${path}",comprobantes_extra.cs.{"${path}"}`).limit(1),userDb.from('movimientos_entre_sedes').select('id').eq('comprobante_path',path).limit(1),
    userDb.from('prestamos_socios').select('id').eq('comprobante_path',path).limit(1)]);
   if(!g?.length&&!m?.length&&!ps?.length)return publicReply({error:'No tienes acceso a este comprobante.'},403);
   const {data,error}=await storage.createSignedUrl(path,600);
