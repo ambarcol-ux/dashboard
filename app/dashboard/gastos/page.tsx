@@ -215,25 +215,26 @@ function FormGasto({sedes,cuentas,finanzas,onClose,onDone}:{sedes:Sede[];cuentas
 
 /** Edit a registered expense (owner's order, 10/12/2026): everything but the store and the type; its Cierres de caja egreso follows. */
 function FormEditarGasto({g,sedes,cuentas,enSiigo,onClose,onDone}:{g:Gasto;sedes:Sede[];cuentas:CashAccount[];enSiigo:boolean;onClose:()=>void;onDone:()=>void}){
- const [f,setF]=useState({categoria:g.categoria,fecha:g.fecha,valor:String(Math.round(Number(g.valor))),medio:g.medio,cuenta_id:g.cuenta_id||'',beneficiario:g.beneficiario||'',descripcion:g.descripcion});
+ const [f,setF]=useState({sede_id:g.sede_id||'',categoria:g.categoria,fecha:g.fecha,valor:String(Math.round(Number(g.valor))),medio:g.medio,cuenta_id:g.cuenta_id||'',beneficiario:g.beneficiario||'',descripcion:g.descripcion});
  const [actuales,setActuales]=useState<string[]>([g.comprobante_path,...(g.comprobantes_extra||[])].filter(Boolean));
  const [archivos,setArchivos]=useState<File[]>([]),[motivoCambio,setMotivoCambio]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const opciones=f.medio==='Efectivo'?[]:cuentas.filter(c=>(c.activo||c.id===f.cuenta_id)&&c.tipo!=='efectivo'&&!c.solo_depositos)
-  .sort((x,y)=>Number(y.sede_id===g.sede_id)-Number(x.sede_id===g.sede_id)||String(x.sede||'').localeCompare(String(y.sede||'')));
+  .sort((x,y)=>Number(y.sede_id===f.sede_id)-Number(x.sede_id===f.sede_id)||String(x.sede||'').localeCompare(String(y.sede||'')));
  const pideCuenta=needsAccount(f.medio,opciones),total=actuales.length+archivos.length;
  const guardar=async()=>{
   setBusy(true);setError('');
   try{
    const cuenta=f.medio==='Efectivo'?null:f.cuenta_id||null;
-   const nuevas:string[]=[];for(const x of archivos)nuevas.push(await subir(x,{sede_id:g.sede_id,cuenta_id:cuenta,medio:f.medio}));
+   const nuevas:string[]=[];for(const x of archivos)nuevas.push(await subir(x,{sede_id:f.sede_id||null,cuenta_id:cuenta,medio:f.medio}));
    const todas=[...actuales,...nuevas];
-   const {error:e}=await supabase.rpc('gastos_editar',{p_id:g.id,p:{...f,cuenta_id:cuenta,valor:Number(f.valor),comprobante_path:todas[0],comprobantes_extra:todas.slice(1)},p_motivo:motivoCambio});
+   const {error:e}=await supabase.rpc('gastos_editar',{p_id:g.id,p:{...f,sede_id:f.sede_id||null,cuenta_id:cuenta,valor:Number(f.valor),comprobante_path:todas[0],comprobantes_extra:todas.slice(1)},p_motivo:motivoCambio});
    if(e)throw e;setBusy(false);onDone();
   }catch(e){setError(motivo(e,'No se pudo guardar el cambio.'));setBusy(false);}
  };
- return <Modal titulo={`Editar gasto · ${g.sede}`} onClose={onClose}>
-  <p className="text-xs text-gray-500">El cambio también corrige el egreso en Cierres de caja (ese día debe estar abierto). La sede no se cambia: para eso, anula y registra de nuevo.{enSiigo?' Este gasto ya pasó a Siigo: solo cambia la descripción, a quién se pagó y los comprobantes.':''}</p>
+ return <Modal titulo="Editar gasto" onClose={onClose}>
+  <p className="text-xs text-gray-500">El cambio también corrige el egreso en Cierres de caja (ese día debe estar abierto). Puedes cambiar de quién es el gasto si sigue saliendo de la misma caja o cuenta.{enSiigo?' Este gasto ya pasó a Siigo: solo cambia la descripción, a quién se pagó y los comprobantes.':''}</p>
   <div className="grid sm:grid-cols-2 gap-3">
+   <label className="text-xs font-bold text-gray-600">¿De quién es el gasto?<select className={input} value={f.sede_id} onChange={e=>setF({...f,sede_id:e.target.value})}><option value="">Administración general</option>{sedes.map(x=><option key={x.id} value={x.id}>{x.nombre}</option>)}</select></label>
    {g.clase==='gasto'&&<label className="text-xs font-bold text-gray-600">Categoría<ConfigSelect lista="gastos_categorias" className={input} placeholder={null} value={f.categoria} onChange={v=>setF(p=>({...p,categoria:v}))}/></label>}
    <label className="text-xs font-bold text-gray-600">Fecha<input type="date" className={input} value={f.fecha} max={hoyBogota()} onChange={e=>setF({...f,fecha:e.target.value})}/></label>
    <label className="text-xs font-bold text-gray-600">Valor<MoneyInput className={input} inputMode="numeric" value={f.valor} onChange={e=>setF({...f,valor:e.target.value.replace(/\D/g,'')})}/></label>
