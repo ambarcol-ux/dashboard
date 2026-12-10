@@ -2279,14 +2279,17 @@ export default function DashboardPage() {
   // -- KPI STATS CALCULATION (Imagen 5 Request Restore) --
   const activeBranchName = filtroSede === 'Todas' ? 'Todas' : (filtroSede === 'unassigned' ? 'Sin sede válida' : (sedes.find(s => s.id === filtroSede)?.nombre || 'Todas'));
 
+  // Dress sales on credit count as pending too (same figure as Cuentas por cobrar; owner's order, 10/12/2026).
+  const [ventasCredito, setVentasCredito] = useState<{sede_id: string; saldo: number}[]>([]);
+  useEffect(() => { void supabase.from('ventas_vestidos').select('total,pagado,sede_id').eq('estado','registrada').is('anulada_at',null).then(({data}) => setVentasCredito((data||[]).map((v: any) => ({sede_id: v.sede_id, saldo: Math.max(0, Number(v.total) - Number(v.pagado ?? v.total))})).filter(v => v.saldo > 0))); }, []);
   const stats = React.useMemo(() => {
     return {
-      totalPendiente: summary?.totalPendiente ?? 0,
+      totalPendiente: (summary?.totalPendiente ?? 0) + ventasCredito.filter(v => filtroSede === 'Todas' || v.sede_id === filtroSede).reduce((t, v) => t + v.saldo, 0),
       totalContratos: summary?.total ?? 0,
       totalEnEvento: tabCounts.en_evento,
       activeBranch: activeBranchName
     };
-  }, [summary, tabCounts, activeBranchName]);
+  }, [summary, tabCounts, activeBranchName, ventasCredito, filtroSede]);
 
   // Top 5 most rented dresses of the selected sede (all sedes when none is chosen).
   const rankingSede = (filtroSede === 'Todas' ? kpiVestidos : kpiVestidos.filter((v: any) => v.sede_id === filtroSede)).slice(0, 5);
