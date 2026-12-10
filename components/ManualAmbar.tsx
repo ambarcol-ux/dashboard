@@ -252,7 +252,7 @@ export const PROTOCOLOS=[
    '**Paso 5 · Fuente Siigo (administración y contabilidad):** cambia la **Fuente** a **Siigo (facturas y compras)** para ver lo facturado y las compras de Siigo desde abril.',
    '**Paso 6 · Trazabilidad de ventas:** con la fuente Siigo, abajo ves por sede lo vendido, los abonos del ERP, lo facturado y cobrado en Siigo y lo **sin rastro**. Toca la sede para revisar los contratos uno por uno.',
    '**Qué no cuenta:** depósitos en garantía, base de caja, consignaciones, dinero entre sedes o socios ni retiros de utilidades. Lo retenido de un depósito por daños sí cuenta como ingreso.',
-   '**Para que la utilidad sea real:** toda sede registra **todos sus gastos** (arriendo, nómina, servicios, insumos) en Gastos o en Cierres de caja con su comprobante.','**Si un gasto quedó mal:** en la lista de Gastos toca **Editar**, corrige y escribe el motivo; el egreso de la caja se corrige solo. Si ya pasó a Siigo, solo cambian descripción, a quién se pagó y comprobantes.']},
+   '**Para que la utilidad sea real:** toda sede registra **todos sus gastos** (arriendo, nómina, servicios, insumos) en Gastos o en Cierres de caja con su comprobante.','**Si un gasto quedó mal:** contabilidad toca **Editar** en la lista de Gastos, corrige y escribe el motivo; el egreso de la caja se corrige solo. Si ya pasó a Siigo, solo cambian descripción, a quién se pagó y comprobantes.']},
   {type:'steps',title:'📝 Cerrar la caja (todos los días)',items:[
    '**Paso 1 · Pendientes:** revisa el recuadro **Pendientes de la sede** y resuelve lo que diga.',
    '**Paso 2 · Contar:** cuenta el cajón y escribe **cuántos billetes hay de cada valor** y el valor de las monedas; el sistema suma.',

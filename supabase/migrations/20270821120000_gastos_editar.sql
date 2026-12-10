@@ -1,4 +1,4 @@
--- Editar un gasto ya registrado (orden del dueño 10/12/2026): categoría, fecha, valor, medio, cuenta,
+-- Editar un gasto ya registrado (orden del dueño 10/12/2026, solo contabilidad): categoría, fecha, valor, medio, cuenta,
 -- a quién se pagó, descripción y comprobantes. La sede y el tipo no cambian (para eso: anular y registrar).
 -- El egreso de Cierres de caja se corrige con private.editar_movimiento_caja (mismos permisos y días abiertos).
 -- Si el gasto ya está en Siigo, solo se cambian descripción, a quién se pagó y comprobantes.
@@ -8,7 +8,7 @@ create or replace function public.gastos_listar(p_desde date, p_hasta date)
 as $function$
  select coalesce(jsonb_agg(jsonb_build_object('id',g.id,'sede_id',g.sede_id,'sede',coalesce(s.nombre,'Administración'),'clase',g.clase,'categoria',g.categoria,
   'fecha',g.fecha,'valor',g.valor,'medio',g.medio,'cuenta',k.nombre,'cuenta_id',g.cuenta_id,'beneficiario',g.beneficiario,'descripcion',g.descripcion,'comprobante_path',g.comprobante_path,'comprobantes_extra',g.comprobantes_extra,
-  'anulado',g.anulado_at is not null,'motivo_anulacion',g.motivo_anulacion,'registrado_por',pr.nombre) order by g.fecha desc,g.created_at desc),'[]'::jsonb)
+  'anulado',g.anulado_at is not null,'motivo_anulacion',g.motivo_anulacion,'registrado_por',pr.nombre,'puede_editar',private.es_contabilidad()) order by g.fecha desc,g.created_at desc),'[]'::jsonb)
  from public.gastos g left join public.sedes s on s.id=g.sede_id left join public.cuentas_dinero k on k.id=g.cuenta_id left join public.profiles pr on pr.id=g.registrado_por
  where g.fecha between p_desde and p_hasta and private.gastos_ver(g.sede_id);
 $function$;
@@ -22,8 +22,8 @@ begin
  select * into g from public.gastos where id=p_id for update;
  if g.id is null or not private.gastos_ver(g.sede_id) then raise exception 'Gasto no encontrado.' using errcode='42501'; end if;
  if g.anulado_at is not null then raise exception 'El gasto está anulado.'; end if;
- if not (private.es_finanzas() or private.lider_contable(g.sede_id) or g.registrado_por=auth.uid()) then
-  raise exception 'Solo administración, contabilidad, la líder de la sede o quien lo registró pueden editar el gasto.' using errcode='42501'; end if;
+ if not private.es_contabilidad() then
+  raise exception 'Solo contabilidad puede editar gastos.' using errcode='42501'; end if;
  if length(reason) not between 5 and 500 then raise exception 'Escribe el motivo del cambio (mínimo 5 caracteres).'; end if;
  n:=g;
  if p ? 'categoria' and g.clase='gasto' then n.categoria:=btrim(coalesce(p->>'categoria','')); end if;

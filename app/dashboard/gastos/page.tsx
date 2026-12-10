@@ -11,7 +11,7 @@ import {CASH_METHODS,accountLabel,needsAccount,type CashAccount} from '@/lib/cas
 
 type Sede={id:string;nombre:string};
 type Gasto={id:string;sede_id:string|null;sede:string;clase:'gasto'|'retiro_utilidades';categoria:string;fecha:string;valor:number;medio:string;cuenta:string|null;
- beneficiario:string|null;descripcion:string;comprobante_path:string;comprobantes_extra?:string[]|null;anulado:boolean;motivo_anulacion:string|null;registrado_por:string|null;cuenta_id?:string|null};
+ beneficiario:string|null;descripcion:string;comprobante_path:string;comprobantes_extra?:string[]|null;anulado:boolean;motivo_anulacion:string|null;registrado_por:string|null;cuenta_id?:string|null;puede_editar?:boolean};
 type Mov={id:string;fecha:string;tipo:'traslado'|'prestamo'|'devolucion'|'saldo_inicial';origen:string;destino:string;cuenta_origen:string|null;cuenta_destino:string|null;valor:number;
  descripcion:string|null;comprobante_path:string|null;comprobantes_extra?:string[]|null;anulado:boolean;motivo_anulacion:string|null};
 type Deuda={deudor:string;acreedor:string;saldo:number};
@@ -109,7 +109,7 @@ function Gastos(){
      <div className="flex gap-2"><button type="button" onClick={()=>void verComprobante(g.comprobante_path)} className="px-3 py-1.5 rounded-xl border text-xs font-black text-gray-600">Comprobante</button>
       {(g.comprobantes_extra||[]).map((c,i)=><button key={c} type="button" onClick={()=>void verComprobante(c)} className="px-3 py-1.5 rounded-xl border text-xs font-black text-gray-600">Comprobante {i+2}</button>)}
       {!g.anulado&&<SiigoGasto gastoId={g.id} beneficiario={g.beneficiario} estado={siigoG[g.id]} onDone={()=>void load()}/>}
-      {!g.anulado&&<button type="button" onClick={()=>setEditar(g)} className="px-3 py-1.5 rounded-xl border text-xs font-black text-blue-700">Editar</button>}
+      {!g.anulado&&g.puede_editar&&<button type="button" onClick={()=>setEditar(g)} className="px-3 py-1.5 rounded-xl border text-xs font-black text-blue-700">Editar</button>}
       {!g.anulado&&<button type="button" onClick={()=>void anular('gastos_anular',g.id)} className="px-3 py-1.5 rounded-xl border text-xs font-black text-red-600">Anular</button>}</div></div>)}
    </div></>}
   {tab==='sedes'&&finanzas&&<>
