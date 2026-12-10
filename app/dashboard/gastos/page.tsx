@@ -11,7 +11,7 @@ import {CASH_METHODS,accountLabel,needsAccount,type CashAccount} from '@/lib/cas
 
 type Sede={id:string;nombre:string};
 type Gasto={id:string;sede_id:string|null;sede:string;clase:'gasto'|'retiro_utilidades';categoria:string;fecha:string;valor:number;medio:string;cuenta:string|null;
- beneficiario:string|null;descripcion:string;comprobante_path:string;anulado:boolean;motivo_anulacion:string|null;registrado_por:string|null};
+ beneficiario:string|null;descripcion:string;comprobante_path:string;comprobantes_extra?:string[]|null;anulado:boolean;motivo_anulacion:string|null;registrado_por:string|null};
 type Mov={id:string;fecha:string;tipo:'traslado'|'prestamo'|'devolucion'|'saldo_inicial';origen:string;destino:string;cuenta_origen:string|null;cuenta_destino:string|null;valor:number;
  descripcion:string|null;comprobante_path:string|null;anulado:boolean;motivo_anulacion:string|null};
 type Deuda={deudor:string;acreedor:string;saldo:number};
@@ -99,6 +99,7 @@ function Gastos(){
      <div className="min-w-0"><p className="font-black text-sm text-gray-900">{g.clase==='retiro_utilidades'?'💜 ':''}{g.categoria} · {cop(g.valor)} <span className="text-xs font-bold text-gray-400">· {g.sede} · {fecha(g.fecha)}</span></p>
       <p className="text-xs text-gray-500">{g.descripcion}{g.beneficiario?` · ${g.beneficiario}`:''} · {g.medio}{g.cuenta?` · ${g.cuenta}`:''}{g.registrado_por?` · por ${g.registrado_por}`:''}{g.anulado&&g.motivo_anulacion?` · anulado: ${g.motivo_anulacion}`:''}</p></div>
      <div className="flex gap-2"><button type="button" onClick={()=>void verComprobante(g.comprobante_path)} className="px-3 py-1.5 rounded-xl border text-xs font-black text-gray-600">Comprobante</button>
+      {(g.comprobantes_extra||[]).map((c,i)=><button key={c} type="button" onClick={()=>void verComprobante(c)} className="px-3 py-1.5 rounded-xl border text-xs font-black text-gray-600">Comprobante {i+2}</button>)}
       {!g.anulado&&<SiigoGasto gastoId={g.id} beneficiario={g.beneficiario} estado={siigoG[g.id]} onDone={()=>void load()}/>}
       {!g.anulado&&<button type="button" onClick={()=>void anular('gastos_anular',g.id)} className="px-3 py-1.5 rounded-xl border text-xs font-black text-red-600">Anular</button>}</div></div>)}
    </div></>}
@@ -137,7 +138,8 @@ function Modal({titulo,children,onClose}:{titulo:string;children:React.ReactNode
 
 function FormGasto({sedes,cuentas,finanzas,onClose,onDone}:{sedes:Sede[];cuentas:CashAccount[];finanzas:boolean;onClose:()=>void;onDone:()=>void}){
  const [f,setF]=useState({clase:'gasto',sede_id:sedes.length===1&&!finanzas?sedes[0].id:'',categoria:CATEGORIAS[0],fecha:hoyBogota(),valor:'',medio:'Transferencia',cuenta_id:'',beneficiario:'',descripcion:''});
- const [archivo,setArchivo]=useState<File|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ const [archivos,setArchivos]=useState<File[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState('');
+ const archivo=archivos[0]||null;
  // Suppliers registered in the ERP (name and service) to pick from; another name can still be typed.
  const [proveedores,setProveedores]=useState<{nombre:string;tipo_servicio:string|null}[]>([]);
  useEffect(()=>{void supabase.rpc('gastos_proveedores').then(({data})=>setProveedores((data||[]) as {nombre:string;tipo_servicio:string|null}[]));},[]);
@@ -150,8 +152,9 @@ function FormGasto({sedes,cuentas,finanzas,onClose,onDone}:{sedes:Sede[];cuentas
   if(!archivo)return;setBusy(true);setError('');
   try{
    const cuenta=f.medio==='Efectivo'?null:f.cuenta_id||null;
-   const ruta=await subir(archivo,{sede_id:f.sede_id||null,cuenta_id:cuenta,medio:f.medio});
-   const {error:e}=await supabase.rpc('gastos_registrar',{p:{...f,sede_id:f.sede_id||null,cuenta_id:cuenta,valor:Number(f.valor),comprobante_path:ruta}});
+   // Several receipts allowed (owner's order, 10/12/2026): the first is the main one, the rest go in comprobantes_extra.
+   const rutas:string[]=[];for(const x of archivos)rutas.push(await subir(x,{sede_id:f.sede_id||null,cuenta_id:cuenta,medio:f.medio}));
+   const {error:e}=await supabase.rpc('gastos_registrar',{p:{...f,sede_id:f.sede_id||null,cuenta_id:cuenta,valor:Number(f.valor),comprobante_path:rutas[0],comprobantes_extra:rutas.slice(1)}});
    if(e)throw e;setBusy(false);onDone();return true;
   }catch(e){const m=motivo(e,'No se pudo registrar el gasto.');setError(m);setCerrado(/ya está cerrada/i.test(m));}
   setBusy(false);return false;
@@ -181,7 +184,8 @@ function FormGasto({sedes,cuentas,finanzas,onClose,onDone}:{sedes:Sede[];cuentas
    {f.medio!=='Efectivo'&&opciones.length>0&&<label className="text-xs font-bold text-gray-600">¿De qué cuenta salió?<select className={input} value={f.cuenta_id} onChange={e=>setF({...f,cuenta_id:e.target.value})}><option value="">{pideCuenta?'Elige la cuenta':'Sin cuenta'}</option>{opciones.map(o=><option key={o.id} value={o.id}>{accountLabel(o)} ({o.sede||'todas las sedes'})</option>)}</select></label>}
    <label className="text-xs font-bold text-gray-600">A quién se pagó<input className={input} maxLength={120} list="gastos-proveedores" value={f.beneficiario} onChange={e=>setF({...f,beneficiario:e.target.value})} placeholder="Elige un proveedor o escribe el nombre"/><datalist id="gastos-proveedores">{proveedores.map(p=><option key={p.nombre} value={p.nombre}>{p.tipo_servicio||'Proveedor'}</option>)}</datalist></label>
    <label className="text-xs font-bold text-gray-600 sm:col-span-2">Descripción<input className={input} maxLength={500} value={f.descripcion} onChange={e=>setF({...f,descripcion:e.target.value})} placeholder="Ej.: pago honorarios contador noviembre"/></label>
-   <label className="text-xs font-bold text-gray-600 sm:col-span-2">Comprobante (foto o PDF, obligatorio)<input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className="block mt-1 text-sm" onChange={e=>setArchivo(e.target.files?.[0]||null)}/></label>
+   <label className="text-xs font-bold text-gray-600 sm:col-span-2">Comprobantes (foto o PDF, obligatorio; puedes elegir varios, hasta 10)<input type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf" className="block mt-1 text-sm" onChange={e=>{const n=Array.from(e.target.files||[]);setArchivos(p=>[...p,...n].slice(0,10));e.target.value='';}}/>
+    {archivos.length>0&&<span className="block mt-1 font-normal text-gray-500">{archivos.map((x,i)=><span key={i} className="inline-flex items-center gap-1 mr-2">{x.name}<button type="button" onClick={()=>setArchivos(p=>p.filter((_,j)=>j!==i))} className="text-red-600 font-black" aria-label={`Quitar ${x.name}`}>×</button></span>)}</span>}</label>
   </div>
   {sinSede&&<p className="text-amber-700 text-xs font-bold">Un gasto en efectivo sale de la caja menor de una sede: elige la sede.</p>}
   {error&&!cerrado&&<p className="text-red-600 text-sm font-bold">{error}</p>}
