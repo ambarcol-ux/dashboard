@@ -60,7 +60,7 @@ const MANUAL_DATA = [
       { type: 'steps', title: '📝 Revisar el día', items: [
         '**Paso 1 · Elegir la sede:** arriba, en **Sede:**, elige tu sede o **Todas las sedes**. Esto filtra toda la página: cifras, pendientes y contratos.',
         '**Paso 2 · Mirar los pendientes:** revisa la franja **Pendientes importantes · toca para ir al módulo**. Si no hay nada, dice **Todo al día ✅**. Cada mosaico está explicado en «🚨 Alertas del Inicio».',
-        '**Paso 3 · Revisar las cifras:** mira **Vestidos en Evento**, **Pendiente por Recaudar** (toca **Ver detalle en Cuentas por cobrar →**) y **Rendimiento Comercial (Mes Actual)**, con el **Recaudo Real**, lo **Vendido**, la **Meta** y la barra **Progreso de Meta**.',
+        '**Paso 3 · Revisar las cifras:** mira **Vestidos en Evento**, **Pendiente por Recaudar** (saldos de contratos más ventas de vestidos a crédito) (toca **Ver detalle en Cuentas por cobrar →**) y **Rendimiento Comercial (Mes Actual)**, con el **Recaudo Real**, lo **Vendido**, la **Meta** y la barra **Progreso de Meta**.',
         '**Paso 4 · Elegir la pestaña:** en **Gestión de Operaciones** toca **Por Entregar**, **En Evento**, **Logística / Lavandería**, **Historial** o **Anulados**.',
         '**Paso 5 · Filtrar por fecha:** en **Hito Logístico:** elige **Cita de Medidas**, **Prueba Final**, **Fecha de Entrega/Envío** o **Sesión Pre-XV**, y en **Rango de Tiempo:** elige **Hoy**, **Esta Semana**, **Este Mes** o **Personalizado**.',
         '**Paso 6 · Buscar un contrato:** escribe en **Buscar por nombre, cédula o contrato...**.',

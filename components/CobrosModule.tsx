@@ -13,6 +13,9 @@ const COLOR:Record<Plazo,{background:string;color:string}>={vencido:{background:
 
 /** Finanzas › Cuentas por cobrar: contracts of the user's sites with a balance, filterable, with totals and Excel. */
 export default function CobrosModule({userId}:{userId:string}){
+ // Dress sales on credit also owe money (owner's order, 10/12/2026): listed apart, paid with «Abono» in the sale.
+ const [ventas,setVentas]=useState<{id:string;consecutivo:number;fecha:string;total:number;pagado:number|null;cliente_nombre:string|null;sedes:{nombre:string}|null}[]>([]);
+ useEffect(()=>{void supabase.from('ventas_vestidos').select('id,consecutivo,fecha,total,pagado,cliente_nombre,sedes(nombre)').eq('estado','registrada').is('anulada_at',null).then(({data})=>setVentas(((data||[]) as unknown as typeof ventas).filter(v=>Number(v.total)>Number(v.pagado??v.total))));},[]);
  const [rows,setRows]=useState<Cobro[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState('');
  const [sede,setSede]=useState(''),[plazo,setPlazo]=useState<''|'urgentes'|Plazo>('urgentes'),[asesora,setAsesora]=useState(''),[q,setQ]=useState(''),[mios,setMios]=useState(false);
  const fetchRows=()=>supabase.from('contratos').select(COBRO_FIELDS).not('estado','in',`(${COBRO_EXCLUIDOS.join(',')})`).limit(3000);
@@ -59,5 +62,10 @@ export default function CobrosModule({userId}:{userId:string}){
      <td><div className={styles.actions}><Link className={styles.primary} style={{padding:'6px 10px',borderRadius:10,fontSize:12,fontWeight:800}} href={`/dashboard/pago/${c.id}`}>Registrar abono</Link></div></td>
     </tr>;})}</tbody></table></div>:<p className={styles.empty}>No hay contratos con saldo para estos filtros.</p>}
   </section>
+  {(()=>{const vs=ventas.filter(v=>!sede||(v.sedes?.nombre||'Sin sede')===sede);return vs.length>0&&<section className={styles.card}>
+   <p className={styles.help}><b>Ventas de vestidos a crédito</b> · {vs.length} · por cobrar <b>{money(vs.reduce((t,v)=>t+Number(v.total)-Number(v.pagado??v.total),0))}</b></p>
+   <div className={styles.tableScroll}><table className={styles.table}><thead><tr><th>Venta</th><th>Fecha</th><th>Sede</th><th>Total / pagado</th><th>Por cobrar</th><th/></tr></thead>
+    <tbody>{vs.map(v=><tr key={v.id}><td><strong>VTA-{String(v.consecutivo).padStart(6,'0')}</strong><small>{v.cliente_nombre}</small></td><td>{v.fecha}</td><td>{v.sedes?.nombre||'—'}</td><td>{money(Number(v.total))}<small>Pagado {money(Number(v.pagado??0))}</small></td><td><strong>{money(Number(v.total)-Number(v.pagado??v.total))}</strong></td><td><div className={styles.actions}><Link className={styles.primary} style={{padding:'6px 10px',borderRadius:10,fontSize:12,fontWeight:800}} href={`/dashboard/ventas/${v.id}`}>Ver venta / abono</Link></div></td></tr>)}</tbody></table></div>
+  </section>;})()}
  </>;
 }
