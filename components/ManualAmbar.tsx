@@ -86,7 +86,7 @@ export const PROTOCOLOS=[
   {type:'steps',title:'📝 Cómo se hace',items:[
    '**Paso 1 · Abrir los chats:** entra a **WhatsApp 304** al llegar, a mediodía y antes de cerrar.',
    '**Paso 2 · Filtrar:** elige el filtro **Atender persona** de tu sede y atiende esos primero.',
-   '**Paso 3 · Leer antes de escribir:** lee el resumen de la IA y el chat; no vuelvas a preguntar lo que la clienta ya dijo.',
+   '**Paso 3 · Leer antes de escribir:** lee el resumen de la IA y el chat; no vuelvas a preguntar lo que la clienta ya dijo. Si el motivo dice **«Falta información»**, la IA no tenía ese dato: respóndeselo tú (administración lo va cargando en sus conocimientos).',
    '**Paso 4 · Saludar y responder:** salúdala con su nombre y responde **exactamente** lo que preguntó.',
    '**Paso 5 · Precios:** si pide precios, da el rango de su categoría y explica que en la cita se eligen con calma.',
    '**Paso 6 · Invitar a la cita:** «¿Te muestro los horarios para que vengas a medírtelos?».',
