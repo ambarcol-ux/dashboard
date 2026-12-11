@@ -7,7 +7,7 @@ import SupplierShell from '@/components/suppliers/SupplierShell';
 import {supabase} from '@/lib/supabase';
 import styles from '@/app/dashboard/caja/caja.module.css';
 
-type Conv={temperatura?:string|null;temperatura_motivo?:string|null;id:string;telefono:string;canal?:string|null;nombre:string|null;sede_id:string|null;ultimo_mensaje:string|null;ultimo_at:string;ultimo_entrante_at:string|null;no_leidos:number;etiqueta:string|null;ia_resumen:string|null;ia_sugerencia:string|null;ia_at:string|null;ia_error:string|null;ia_atender:boolean;ia_motivo:string|null;ia_pausada:boolean;ia_pausada_at:string|null;anuncio_id:string|null;anuncio_titulo:string|null;plan_ahorro_at?:string|null};
+type Conv={temperatura?:string|null;temperatura_motivo?:string|null;id:string;telefono:string;canal?:string|null;nombre:string|null;sede_id:string|null;ultimo_mensaje:string|null;ultimo_at:string;ultimo_entrante_at:string|null;no_leidos:number;etiqueta:string|null;ia_resumen:string|null;ia_sugerencia:string|null;ia_at:string|null;ia_error:string|null;ia_atender:boolean;ia_motivo:string|null;ia_pausada:boolean;ia_pausada_at:string|null;anuncio_id:string|null;anuncio_titulo:string|null;plan_ahorro_at?:string|null;descartado_at?:string|null;descartado_motivo?:string|null};
 type Msg={id:string;direccion:'entrante'|'saliente';origen:'clienta'|'erp'|'celular'|'ia';texto:string|null;estado:string|null;created_at:string;media_id?:string|null};
 type Ficha={nombre:string|null;citas:{id:string;fecha:string;hora:string;estado:string;modalidad:string;sede:string|null;tipo_vestido:string|null}[];contratos:{id:string;numero_contrato:string;estado:string;fecha_evento:string|null;sede:string|null}[]};
 const WINDOW_MS=24*3600*1000;
@@ -413,7 +413,7 @@ function Inbox(){
  },[q]);
  const todas=useMemo(()=>[...convs,...halladas.filter(h=>!convs.some(c=>c.id===h.id))],[convs,halladas]);
  const sedeName=(id:string|null)=>sedes.find(s=>s.id===id)?.nombre||'Sin sede';
- const lista=useMemo(()=>todas.filter(c=>(filtro==='todas'||(filtro==='sin_leer'&&c.no_leidos>0)||(filtro==='atender'&&c.ia_atender)||(filtro.startsWith('atender:')&&c.ia_atender&&c.sede_id===filtro.slice(8))||(filtro==='sin_sede'&&!c.sede_id)||(filtro==='plan_ahorro'&&!!c.plan_ahorro_at)||c.sede_id===filtro)
+ const lista=useMemo(()=>todas.filter(c=>(filtro==='descartados'?!!c.descartado_at:!c.descartado_at&&(filtro==='todas'||(filtro==='sin_leer'&&c.no_leidos>0)||(filtro==='atender'&&c.ia_atender)||(filtro.startsWith('atender:')&&c.ia_atender&&c.sede_id===filtro.slice(8))||(filtro==='sin_sede'&&!c.sede_id)||(filtro==='plan_ahorro'&&!!c.plan_ahorro_at)||c.sede_id===filtro))
   &&`${c.nombre||''} ${c.telefono}`.toLowerCase().includes(q.trim().toLowerCase())),[todas,filtro,q]);
  const current=todas.find(c=>c.id===sel)||null;
  return <>
@@ -427,7 +427,7 @@ function Inbox(){
      <button className={styles.button} onClick={()=>void load()} aria-label="Actualizar"><RefreshCw size={14}/></button>
     </div>
     <select aria-label="Filtrar chats" value={filtro} onChange={e=>setFiltro(e.target.value)} style={{width:'100%',marginBottom:8}}>
-     <option value="todas">Todos los chats</option><option value="atender">Atender persona</option><option value="sin_leer">Sin leer</option><option value="sin_sede">Sin sede</option><option value="plan_ahorro">Interesadas en Plan Ahorro XV</option>
+     <option value="todas">Todos los chats</option><option value="atender">Atender persona</option><option value="sin_leer">Sin leer</option><option value="sin_sede">Sin sede</option><option value="plan_ahorro">Interesadas en Plan Ahorro XV</option><option value="descartados">Descartados</option>
      {sedes.map(s=><option key={s.id} value={s.id}>{s.nombre}</option>)}
      {sedes.map(s=><option key={`a-${s.id}`} value={`atender:${s.id}`}>Atender persona · {s.nombre}</option>)}
     </select>
@@ -493,6 +493,11 @@ function Chat({conv,auto,sedes,onBack,onChange}:{conv:Conv;auto:boolean;sedes:{i
    <button className={styles.button} onClick={onBack} aria-label="Volver a la lista"><ArrowLeft size={14}/></button>
    <div style={{flex:1,minWidth:160}}><strong>{conv.nombre||tel(conv.telefono)}</strong><br/><small>{social?`Chat de ${tel(conv.telefono)}`:<>{tel(conv.telefono)} · <a href={`https://wa.me/${conv.telefono}`} target="_blank" rel="noreferrer">abrir en WhatsApp</a></>}{conv.anuncio_id&&<><br/>📣 Llegó por anuncio{conv.anuncio_titulo?`: ${conv.anuncio_titulo}`:''}</>}</small></div>
    {auto&&<button className={`${styles.button} ${conv.ia_pausada?'':styles.primary}`} disabled={!!busy} title={conv.ia_pausada?'La IA no contesta sola en este chat':'La IA contesta sola en este chat'} onClick={()=>void run('pausa',{accion:'pausa',pausada:!conv.ia_pausada})}>{conv.ia_pausada?'IA pausada · Reactivar':'IA activa · Pausar'}</button>}
+   {conv.descartado_at
+    ?<button className={styles.button} disabled={!!busy} title={`Descartado: ${conv.descartado_motivo||''}`} onClick={()=>void run('restaurar',{accion:'restaurar'})}>Restaurar chat</button>
+    :<select aria-label="Descartar chat" className={styles.button} value="" disabled={!!busy} onChange={e=>{const m=e.target.value;if(m&&confirm(`¿Descartar este chat (${m})? Sale de la lista, la IA no contesta y no se le envían mensajes automáticos. Si ella vuelve a escribir, el chat regresa solo.`))void run('descartar',{accion:'descartar',motivo:m});}}>
+     <option value="">Descartar chat…</option>{['No le interesa','Número equivocado','No responde','Spam','Otro'].map(m=><option key={m} value={m}>{m}</option>)}
+    </select>}
    <label style={{fontSize:12}}>Sede <select value={conv.sede_id||''} disabled={!!busy} onChange={e=>void run('sede',{accion:'sede',sede_id:e.target.value||null})}><option value="">Sin sede</option>{sedes.map(s=><option key={s.id} value={s.id}>{s.nombre}</option>)}</select></label>
   </div>
   {ficha&&(ficha.citas.length>0||ficha.contratos.length>0)&&<div style={{display:'flex',gap:6,flexWrap:'wrap',fontSize:12}}>

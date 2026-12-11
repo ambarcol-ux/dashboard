@@ -215,6 +215,16 @@ export async function POST(request:Request){
    const url=up?null:await firmada();
    return publicReply(url?{url}:img);
   }
+  // «Descartar chat»: leaves the list, the AI stops and no automatic messages go out; she writes again → it comes back by itself (DB trigger).
+  if(body.accion==='descartar'||body.accion==='restaurar'){
+   const descartar=body.accion==='descartar',motivo=String((body as {motivo?:string}).motivo||'').trim().slice(0,200);
+   if(descartar&&motivo.length<3)return publicReply({error:'Elige el motivo.'},400);
+   const now=new Date().toISOString();
+   const {error}=await db.from('whatsapp_conversaciones').update(descartar
+    ?{descartado_at:now,descartado_por:auth.user.id,descartado_motivo:motivo,ia_pausada:true,ia_pausada_at:now,ia_pausada_por:auth.user.id,ia_atender:false,ia_motivo:null,no_leidos:0}
+    :{descartado_at:null,descartado_por:null,descartado_motivo:null,ia_pausada:false,ia_pausada_at:null,ia_pausada_por:null}).eq('id',conv.id);
+   return error?publicReply({error:'No se pudo cambiar el chat.'},500):publicReply({ok:true});
+  }
   if(body.accion==='leido'){await db.from('whatsapp_conversaciones').update({no_leidos:0}).eq('id',conv.id);return publicReply({ok:true});}
   // «Marcar resuelto»: the adviser already handled what the AI flagged (answered from the phone, called her…); the chat leaves «Atender persona».
   if(body.accion==='resuelto'){await db.from('whatsapp_conversaciones').update({ia_atender:false,ia_motivo:null,no_leidos:0}).eq('id',conv.id);return publicReply({ok:true});}
