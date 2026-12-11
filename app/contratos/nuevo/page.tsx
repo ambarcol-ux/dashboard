@@ -1502,6 +1502,14 @@ export default function NuevoContratoPage() {
     if (!isEditMode && abonoConSoporte > 0 && formData.sede_id) {
       const { data: cerrada } = await supabase.rpc('caja_dia_esta_cerrado', { p_sede: formData.sede_id, p_fecha: null });
       if (cerrada === true) { toast.error('La caja de hoy de esta sede ya está cerrada: pide en Cierres de caja que la reabran para registrar el abono, así el dinero queda en la caja.'); return; }
+      // A cash initial payment takes the contract date: if that day's cash register is closed, it must be reopened first (owner's order, 11/12/2026).
+      const fechaContrato = formData.fecha_elaboracion;
+      const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
+      const limite = new Date(Date.now() - 31 * 864e5).toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
+      if (fechaContrato && fechaContrato < hoy && fechaContrato >= limite && metodosPago.some(m => /efectivo/i.test(m))) {
+        const { data: cerradaContrato } = await supabase.rpc('caja_dia_esta_cerrado', { p_sede: formData.sede_id, p_fecha: fechaContrato });
+        if (cerradaContrato === true) { toast.error(`La caja del ${fechaContrato.split('-').reverse().join('/')} ya está cerrada: pide en Cierres de caja que la reabran para registrar este abono en efectivo en ese día. Luego vuelve a guardar el contrato.`); return; }
+      }
     }
 
     // Final check (owner's order): the advisor reviews a summary and confirms before anything is saved.
