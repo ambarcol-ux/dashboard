@@ -92,7 +92,8 @@ export const PROTOCOLOS=[
    '**Paso 6 · Invitar a la cita:** «¿Te muestro los horarios para que vengas a medírtelos?».',
    '**Paso 7 · Agendar:** agenda dentro del chat con la lista de horarios y pídele su **correo** para enviarle la confirmación.',
    '**Paso 8 · Cerrar el chat:** si lo resolviste por fuera (celular o llamada), toca **✓ Marcar resuelto**.',
-   '**Paso 9 · Descartar:** si no le interesa, el número está equivocado, no responde o es spam, elige **Descartar chat…** con el motivo. Sale de la lista y no recibe mensajes automáticos; queda en el filtro **Descartados** (**Restaurar chat**). Si vuelve a escribir, regresa sola.']},
+   '**Paso 9 · Descartar:** si no le interesa, el número está equivocado, no responde o es spam, elige **Descartar chat…** con el motivo. Sale de la lista y no recibe mensajes automáticos; queda en el filtro **Descartados** (**Restaurar chat**). Si vuelve a escribir, regresa sola.',
+   '**Paso 10 · Aviso a la líder:** si un chat en **Atender persona** lleva más de 30 minutos sin respuesta de una asesora, la líder de la sede recibe un correo con la lista (cada 15 minutos, de 8:00 a. m. a 7:00 p. m.). Responde primero a las que quieren comprar o separar, luego los reclamos, y toca **Marcar resuelto**.']},
   {type:'checklist',title:'✅ Lista de chequeo',items:['Respondí en menos de 15 minutos','Usé su nombre','Respondí lo que preguntó','Ofrecí la cita con horarios','Pedí el correo','Marqué resuelto si lo atendí por fuera']},
   {type:'warning',title:'⚠️ Nunca',content:'**Nunca** dejes un chat «Atender persona» para el día siguiente. **Nunca** prometas un vestido o un descuento sin confirmarlo en el ERP.'}]),
  P('pa-primera-cita','✨ Protocolo 2 · Primera cita','La experiencia en tienda que convierte una visita en contrato.',<Sparkles className="w-5 h-5"/>,'primera_cita',[
