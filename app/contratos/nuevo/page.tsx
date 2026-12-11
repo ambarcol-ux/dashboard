@@ -1690,7 +1690,7 @@ export default function NuevoContratoPage() {
         const metodosString = metodosPago && metodosPago.length > 0 ? metodosPago.join(', ') : 'Múltiple/Otro';
         const dividido = metodosPago.length > 1 && anticipoSoportes.length > 0;
         const { error: pagoError } = dividido ? { error: null } : !anticipoSoportes.length && soporteDespues
-          ? await supabase.rpc('registrar_abono_inicial_sin_soporte', { p_contrato: insertedContract.id, p_valor: abonoInicial, p_medio: metodosString })
+          ? await supabase.rpc('registrar_abono_inicial_sin_soporte', { p_contrato: insertedContract.id, p_valor: abonoInicial, p_medio: metodosString, p_fecha: formData.fecha_elaboracion || null })
           : await supabase.rpc('registrar_pago_con_soporte', {
           p_contrato: insertedContract.id,
           p_valor: abonoInicial,
@@ -1698,6 +1698,7 @@ export default function NuevoContratoPage() {
           p_recibo: '',
           p_observaciones: 'Abono inicial al firmar contrato',
           p_soportes: anticipoSoportes,
+          p_fecha: formData.fecha_elaboracion || null,
         });
         if (dividido) {
           // One payment per method: the cash register and Siigo get each part with its own method. Each payment needs its own copy of the support.
@@ -1715,7 +1716,7 @@ export default function NuevoContratoPage() {
               }
               if (fallo) break;
             }
-            const { error: pe } = await supabase.rpc('registrar_pago_con_soporte', { p_contrato: insertedContract.id, p_valor: valor, p_medio: mp, p_recibo: '', p_observaciones: 'Abono inicial al firmar contrato', p_soportes: soportes });
+            const { error: pe } = await supabase.rpc('registrar_pago_con_soporte', { p_contrato: insertedContract.id, p_valor: valor, p_medio: mp, p_recibo: '', p_observaciones: 'Abono inicial al firmar contrato', p_soportes: soportes, p_fecha: formData.fecha_elaboracion || null });
             if (pe) { fallo = pe.message; break; }
           }
           if (fallo) toast.error(`El contrato se creó, pero el abono no quedó completo: ${fallo} Revisa los abonos del contrato y avisa a administración.`);
