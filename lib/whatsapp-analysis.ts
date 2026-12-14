@@ -56,7 +56,7 @@ export async function weeklyChatAnalysis(db:SupabaseClient,now=Date.now()){
  const {count:ajustes}=await db.from('whatsapp_ia_historial').select('id',{count:'exact',head:true}).gte('created_at',desde.toISOString());
  // Sample: every chat that booked plus those that did not (with at least 2 customer messages first: they show where she was lost).
  const sample=[...rows.filter(r=>r.agendo).slice(0,15),...rows.filter(r=>!r.agendo).sort((a,b)=>Number(a.unSolo)-Number(b.unSolo)).slice(0,25)];
- const chats=sample.map((r,i)=>`### Chat ${i+1} · ${r.agendo?'CITA':'SIN CITA'}${r.c.anuncio_id?' · llegó por anuncio':''}\n`+r.m.slice(-12).map(x=>`${x.direccion==='entrante'?'Clienta':x.origen==='ia'?'IA':'Asesora'}: ${String(x.texto||'').replace(/\s+/g,' ').slice(0,220)}`).join('\n')).join('\n\n');
+ const chats=sample.map((r,i)=>`### Chat ${i+1} · ${r.agendo?'CITA':'SIN CITA'}${r.c.anuncio_id?' · llegó por anuncio':''}\n`+r.m.slice(-12).map(x=>`${x.direccion==='entrante'?'Clienta':x.origen==='ia'?'IA':'Asesora'}: ${String(x.texto||'').replace(/\s+/g,' ').slice(0,220).replace(/[\uD800-\uDBFF]$/,'')}`).join('\n')).join('\n\n');
  let resumen='No hubo chats esta semana.',cambios:IaCambio[]=[];
  if(n&&process.env.ANTHROPIC_API_KEY){
   const client=aiClient('analisis_whatsapp',{timeout:50000,maxRetries:0});

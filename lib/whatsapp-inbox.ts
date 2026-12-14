@@ -83,6 +83,8 @@ export async function storeInboxEvents(db:SupabaseClient,data:Payload,accepted:s
   for(const s of v.statuses||[]){
    if(!s.id||!['sent','delivered','read','failed'].includes(s.status))continue;
    await db.from('whatsapp_mensajes').update({estado:s.status}).eq('wa_id',String(s.id));
+   // Meta blocked an automatic follow-up for the WhatsApp account's payment (131042): it does not count as an attempt nor closes the lead.
+   if(s.status==='failed'&&Number(s.errors?.[0]?.code)===131042)await db.rpc('crm_reactivacion_revertir',{p_wa_id:String(s.id)});
   }
  }
   return {touched:[...touched],ads,acciones,escritos};
