@@ -131,6 +131,22 @@ type PortRow={cuenta:string;moneda:string;campana_id:string;campana:string;campa
 const ESTADO_AD:Record<string,string>={ACTIVE:'Activa',PAUSED:'Pausada',CAMPAIGN_PAUSED:'Campaña pausada',ADSET_PAUSED:'Conjunto pausado',ARCHIVED:'Archivada',DELETED:'Eliminada',WITH_ISSUES:'Con problemas',IN_PROCESS:'En revisión',DISAPPROVED:'Rechazada'};
 const OBJETIVO:Record<string,string>={OUTCOME_ENGAGEMENT:'Interacción',OUTCOME_LEADS:'Clientes potenciales',OUTCOME_TRAFFIC:'Tráfico',OUTCOME_AWARENESS:'Reconocimiento',OUTCOME_SALES:'Ventas',MESSAGES:'Mensajes'};
 /** Anuncios fase 1: the whole Meta portfolio by campaign, with Meta's metrics and the ERP results of each ad. Read only. */
+type SedeChats={sede:string;chats:number;por_anuncio:number;otro_medio:number;citas:number};
+// «Chats por sede»: cuántas clientas escribieron a cada sede en el rango elegido (mismo Desde/Hasta de la efectividad).
+function ChatsPorSede({desde,hasta}:{desde:string;hasta:string}){
+ const [rows,setRows]=useState<SedeChats[]|null>(null),[error,setError]=useState('');
+ useEffect(()=>{let ok=true;const t=setTimeout(()=>{api({accion:'chats_sede',desde,hasta}).then(r=>{if(ok)setRows(((r as {filas:SedeChats[]}).filas||[]).map(f=>({...f,chats:Number(f.chats),por_anuncio:Number(f.por_anuncio),otro_medio:Number(f.otro_medio),citas:Number(f.citas)})));}).catch(e=>{if(ok)setError(e instanceof Error?e.message:'Error');});},0);return()=>{ok=false;clearTimeout(t);};},[desde,hasta]);
+ const t=(rows||[]).reduce((a,r)=>({c:a.c+r.chats,a:a.a+r.por_anuncio,o:a.o+r.otro_medio,ci:a.ci+r.citas}),{c:0,a:0,o:0,ci:0});
+ return <div style={{display:'grid',gap:6}}>
+  <h2>Chats por sede</h2>
+  <p className={styles.help}>Clientas que escribieron por primera vez a cada sede entre las fechas de «Efectividad de los anuncios» (abajo), cuántas llegaron por un anuncio y cuántas agendaron primera cita después de escribir. «Sin sede»: la IA aún no sabe su ciudad.</p>
+  {error&&<p role="alert" className={styles.error}>{error}</p>}
+  {rows&&!rows.length&&<p className={styles.empty}>Nadie escribió en estas fechas.</p>}
+  {rows&&rows.length>0&&<div className={styles.tableScroll}><table className={styles.table}><thead><tr><th>Sede</th><th>Escribieron</th><th>Por anuncio</th><th>Otro medio</th><th>Agendaron cita</th></tr></thead>
+   <tbody>{rows.map(r=><tr key={r.sede}><td><strong>{r.sede}</strong></td><td>{r.chats}</td><td>{r.por_anuncio}</td><td>{r.otro_medio}</td><td>{r.citas} <small>{pct(r.citas,r.chats)}</small></td></tr>)}
+    <tr><td><strong>Total</strong></td><td><strong>{t.c}</strong></td><td><strong>{t.a}</strong></td><td><strong>{t.o}</strong></td><td><strong>{t.ci}</strong> <small>{pct(t.ci,t.c)}</small></td></tr></tbody></table></div>}
+ </div>;
+}
 function Portafolio({desde,hasta}:{desde:string;hasta:string}){
  const [rows,setRows]=useState<PortRow[]|null>(null),[errores,setErrores]=useState<string[]>([]),[busy,setBusy]=useState(false),[abiertas,setAbiertas]=useState<Record<string,boolean>>({});
  const load=useCallback(async()=>{setBusy(true);try{const r=await api({accion:'anuncios_portafolio',desde,hasta}) as {filas:PortRow[];errores:string[]};setRows(r.filas);setErrores(r.errores||[]);}catch(e){setErrores([e instanceof Error?e.message:'Error']);setRows([]);}finally{setBusy(false);}},[desde,hasta]);
@@ -185,6 +201,7 @@ function AdsPanel(){
  return <section className={styles.card} style={{display:'grid',gap:10}}>
   <InformeAnuncios/>
   <Portafolio desde={desde} hasta={hasta}/>
+  <ChatsPorSede desde={desde} hasta={hasta}/>
   <h2>Efectividad de los anuncios</h2>
   <p className={styles.help}>Chats que llegaron por un anuncio de Meta con botón de WhatsApp, y lo que pasó después con esa clienta (por su celular): agendó primera cita (virtual o presencial), asistió y firmó contrato. La sede sale del nombre del anuncio.</p>
   {!token&&<p className={styles.help} style={{color:'#b45309'}}>Falta conectar la lectura de anuncios de Meta (META_ADS_TOKEN): por ahora se ven los ID de los anuncios, sin su nombre ni el gasto.</p>}
