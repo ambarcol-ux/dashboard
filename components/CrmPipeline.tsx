@@ -5,7 +5,8 @@ import {supabase} from '@/lib/supabase';
 
 type Lead={clave:string;etapa:Etapa;nombre:string;telefono:string|null;canal:string;anuncio:boolean;sede_id:string|null;sede:string|null;conv_id:string|null;cita_id:string|null;codigo:string|null;
  origen:string|null;modalidad:string|null;fecha_cita:string|null;hora:string|null;fecha_evento:string|null;tipo_vestido:string|null;asesora:string|null;tipo_seguimiento:string|null;
- seguimiento:{enviadas:number;total:number;ultima:string|null;proxima:string|null}|null;contrato:{numero:string|null;estado:string|null;saldo:number|null}|null;cierre:string|null;dias:number;alerta:string|null;reactivacion:{n:number;at:string}|null};
+ seguimiento:{enviadas:number;total:number;ultima:string|null;proxima:string|null}|null;contrato:{numero:string|null;estado:string|null;saldo:number|null}|null;cierre:string|null;dias:number;alerta:string|null;reactivacion:{n:number;at:string}|null;desde?:string|null;ultimo_mensaje?:string|null};
+const diaBog=(x:string)=>new Date(x).toLocaleDateString('en-CA',{timeZone:'America/Bogota'});
 type Etapa='interesada'|'agendada'|'asistio'|'seguimiento'|'contrato'|'cerrada';
 const ETAPAS:{id:Etapa;titulo:string;color:string;ayuda:string}[]=[
  {id:'interesada',titulo:'Interesada',color:'#0ea5e9',ayuda:'Escribió por WhatsApp, Instagram o Messenger y aún no tiene cita'},
@@ -47,21 +48,26 @@ function detalle(l:Lead){
 /** Ventas y CRM › Pipeline: every customer in her stage. The stage changes by itself with what the ERP records; each card says what to do. */
 export default function CrmPipeline({admin,sedeId}:{admin:boolean;sedeId:string|null}){
  const [leads,setLeads]=useState<Lead[]|null>(null),[error,setError]=useState(''),[sede,setSede]=useState<string>(admin?'':sedeId||''),[sedes,setSedes]=useState<{id:string;nombre:string}[]>([]);
+ const hoy=diaBog(new Date().toISOString());
+ // Periodo: últimos N días (por el último mensaje de la clienta) o un rango Desde/Hasta elegido.
+ const [dias,setDias]=useState<number|'rango'>(45),[rd,setRd]=useState(()=>diaBog(new Date(Date.now()-7*864e5).toISOString())),[rh,setRh]=useState(hoy);
+ const pDias=dias==='rango'?Math.min(180,Math.max(7,Math.ceil((Date.parse(hoy)-Date.parse(rd))/864e5)+1)):dias;
  const [q,setQ]=useState(''),[soloAlertas,setSoloAlertas]=useState(false),[tab,setTab]=useState<Etapa>('interesada'),[act,setAct]=useState('');
  const load=useCallback(async()=>{
-  const {data,error:e}=await supabase.rpc('crm_pipeline',{p_sede:sede||null,p_dias:45});
+  const {data,error:e}=await supabase.rpc('crm_pipeline',{p_sede:sede||null,p_dias:pDias});
   if(e){setError(e.message);return;}
   setError('');setLeads((data||[]) as Lead[]);setAct(new Date().toLocaleTimeString('es-CO',{hour:'numeric',minute:'2-digit'}));
- },[sede]);
+ },[sede,pDias]);
  useEffect(()=>{const t=setTimeout(()=>void load(),0);const i=setInterval(()=>void load(),60000);return()=>{clearTimeout(t);clearInterval(i);};},[load]);
  useEffect(()=>{void supabase.from('sedes').select('id,nombre').eq('activo',true).order('nombre').then(({data})=>setSedes((data||[]) as {id:string;nombre:string}[]));},[]);
- const filtrados=useMemo(()=>(leads||[]).filter(l=>(!soloAlertas||l.alerta)&&(!q||`${l.nombre} ${l.telefono||''} ${l.codigo||''} ${l.tipo_vestido||''}`.toLowerCase().includes(q.toLowerCase()))),[leads,q,soloAlertas]);
+ const base=useMemo(()=>dias!=='rango'?(leads||[]):(leads||[]).filter(l=>{const x=l.ultimo_mensaje||l.desde;if(!x)return false;const d=diaBog(x);return d>=rd&&d<=rh;}),[leads,dias,rd,rh]);
+ const filtrados=useMemo(()=>base.filter(l=>(!soloAlertas||l.alerta)&&(!q||`${l.nombre} ${l.telefono||''} ${l.codigo||''} ${l.tipo_vestido||''}`.toLowerCase().includes(q.toLowerCase()))),[base,q,soloAlertas]);
  // «Needs a person» first, then any other alert, then the longest in the stage.
  const peso=(l:Lead)=>l.alerta==='Pide atención de una persona'?2:l.alerta?1:0;
  const por=(e:Etapa)=>filtrados.filter(l=>l.etapa===e).sort((a,b)=>peso(b)-peso(a)||b.dias-a.dias);
- const pendientes=(e:Etapa)=>(leads||[]).filter(l=>l.etapa===e&&l.alerta).length;
- const total=(e:Etapa)=>(leads||[]).filter(l=>l.etapa===e).length;
- const alertas=(leads||[]).filter(l=>l.alerta).length;
+ const pendientes=(e:Etapa)=>base.filter(l=>l.etapa===e&&l.alerta).length;
+ const total=(e:Etapa)=>base.filter(l=>l.etapa===e).length;
+ const alertas=base.filter(l=>l.alerta).length;
  const tarjeta=(l:Lead)=><article key={l.clave} className="rounded-2xl border border-gray-100 bg-white p-3 shadow-sm text-gray-800 space-y-1">
   <div className="flex justify-between gap-2"><p className="font-black text-gray-900 text-sm leading-tight">{l.nombre}</p><span className="text-[10px] font-bold text-gray-400 whitespace-nowrap">{l.dias===0?'hoy':`${l.dias} d`}</span></div>
   <p className="text-[11px] text-gray-500">{[l.sede,l.tipo_vestido,l.fecha_evento&&`evento ${fecha(l.fecha_evento)}`].filter(Boolean).join(' · ')}</p>
@@ -77,6 +83,8 @@ export default function CrmPipeline({admin,sedeId}:{admin:boolean;sedeId:string|
  return <div className="space-y-4">
   <div className="bg-white p-4 rounded-[1.5rem] border border-gray-100 shadow-sm flex flex-wrap gap-2 items-center">
    {admin&&<select value={sede} onChange={e=>setSede(e.target.value)} className="border border-gray-200 rounded-xl px-3 py-2 text-sm font-bold"><option value="">Todas las sedes</option>{sedes.map(s=><option key={s.id} value={s.id}>{s.nombre}</option>)}</select>}
+   <select value={String(dias)} onChange={e=>setDias(e.target.value==='rango'?'rango':Number(e.target.value))} title="Clientas que escribieron en este periodo" className="border border-gray-200 rounded-xl px-3 py-2 text-sm font-bold">{[7,15,30,45,90].map(n=><option key={n} value={n}>Últimos {n} días</option>)}<option value="rango">Rango de fechas…</option></select>
+   {dias==='rango'&&<><label className="text-xs font-bold text-gray-500">Desde <input type="date" value={rd} min={diaBog(new Date(Date.now()-179*864e5).toISOString())} max={rh} onChange={e=>setRd(e.target.value)} className="border border-gray-200 rounded-xl px-2 py-1 text-sm"/></label><label className="text-xs font-bold text-gray-500">Hasta <input type="date" value={rh} min={rd} max={hoy} onChange={e=>setRh(e.target.value)} className="border border-gray-200 rounded-xl px-2 py-1 text-sm"/></label></>}
    <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Buscar nombre, celular o código" className="border border-gray-200 rounded-xl px-3 py-2 text-sm flex-1 min-w-[12rem]"/>
    <button type="button" onClick={()=>setSoloAlertas(v=>!v)} className={`px-3 py-2 rounded-xl text-xs font-black ${soloAlertas?'bg-red-600 text-white':'bg-red-50 text-red-700'}`}>⚠️ Por hacer · {alertas}</button>
    <button type="button" onClick={()=>void load()} className="px-3 py-2 rounded-xl text-xs font-black border border-gray-200">Actualizar</button>

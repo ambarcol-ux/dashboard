@@ -249,6 +249,7 @@ const MANUAL_DATA = [
       { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **PIPELINE**.' },
       { type: 'steps', title: '📝 Trabajar el pipeline', items: [
         '**Paso 1 · Elegir la sede (administración):** en el selector elige una sede o **Todas las sedes**. Las asesoras ven solo sus sedes.',
+        '**Paso 1b · Elegir el periodo:** en el menú de días elige **Últimos 7, 15, 30, 45 o 90 días**, o **Rango de fechas…** y escribe **Desde** y **Hasta**. Cuenta a las clientas por su último mensaje (o, si no escribió, por la fecha de su etapa). Por defecto: últimos 45 días.',
         '**Paso 2 · Ver lo pendiente:** toca **⚠️ Por hacer · N** para ver solo las tarjetas con algo pendiente. Tócalo otra vez para ver todas.',
         '**Paso 3 · Buscar:** escribe en **Buscar nombre, celular o código**.',
         '**Paso 4 · Elegir la etapa:** en el celular toca la etapa (**Interesada**, **Cita agendada**, **Asistió**, **En seguimiento**, **Contrato** o **Cerrada**); en el computador ves todas las columnas.',
@@ -258,7 +259,7 @@ const MANUAL_DATA = [
         '**Paso 8 · Actualizar:** se actualiza solo cada minuto; toca **Actualizar** si quieres verlo ya.',
         '**Paso 9 · Dudas:** abre **¿Qué significa cada etapa y cada aviso?** para ver la explicación de todo.'
       ] },
-      { type: 'warning', title: '⚠️ ¡Ojo con esto!', content: '**Las tarjetas no se mueven a mano:** cambian solas con los chats, citas, llegadas, resultados, seguimientos y contratos. Se ven los chats de los últimos 45 días. Las interesadas sin cita reciben solas un mensaje de la IA a las 20 horas y, si no responden, dos mensajes automáticos (día 2 y día 7); sin respuesta pasan a **Cerrada**. Primero salen las tarjetas que **Piden atención de una persona**.' },
+      { type: 'warning', title: '⚠️ ¡Ojo con esto!', content: '**Las tarjetas no se mueven a mano:** cambian solas con los chats, citas, llegadas, resultados, seguimientos y contratos. Se ven los chats de los últimos 45 días, o el periodo que elijas en el menú de días. Las interesadas sin cita reciben solas un mensaje de la IA a las 20 horas y, si no responden, dos mensajes automáticos (día 2 y día 7); sin respuesta pasan a **Cerrada**. Primero salen las tarjetas que **Piden atención de una persona**.' },
       { type: 'example', title: '💡 Ejemplo práctico', content: 'Tocas Por hacer y ves a Valentina en Cita agendada con el aviso «Sin confirmar». Tocas Chat, le escribes para confirmar, luego en su Ficha la dejas confirmada y el aviso desaparece.' }
     ]
   },
