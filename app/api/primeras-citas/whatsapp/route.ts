@@ -27,6 +27,8 @@ export async function POST(request:Request){
    const {touched,ads,acciones,escritos}=await storeInboxEvents(db,payload,acceptedPhoneIds);
    if(acciones.length)after(async()=>{const settings=await loadWhatsappSettings(db);if(!settings.token||!settings.phoneNumberId)return;
     await handleCrmButtons(db,settings,acciones.filter(a=>!a.accion.startsWith('ag_')));
+    // «Ver vestidos»: after the catalog link, the AI sends 2–3 dresses with photo and price and offers a time.
+    for(const a of acciones.filter(x=>x.accion==='crm_ver'))await suggestWhatsappReply(db,a.conversacion,{verVestidos:true});
     for(const a of acciones.filter(x=>x.accion.startsWith('ag_'))){try{await manejarAgenda(db,settings,a);}catch(e){console.error('Agenda por WhatsApp:',e);}}});
    if(touched.length||ads.length)after(async()=>{
     // First the ad (its name carries the store, which then assigns the chat if it has none), then the AI suggestion.
