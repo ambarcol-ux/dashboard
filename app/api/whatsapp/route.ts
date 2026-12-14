@@ -54,6 +54,14 @@ export async function POST(request:Request){
     return publicReply({ok:true,despues});
    }catch(e){return publicReply({error:e instanceof Error?e.message:'No se pudo cambiar.'},400);}
   }
+  // «Anuncios» › Chats por sede: clientas que escribieron en el rango, por sede (administración).
+  if(body.accion==='chats_sede'){
+   const desde=String(body.desde||''),hasta=String(body.hasta||'');
+   if(!/^\d{4}-\d{2}-\d{2}$/.test(desde)||!/^\d{4}-\d{2}-\d{2}$/.test(hasta)||desde>hasta)return publicReply({error:'Elige un rango de fechas válido.'},400);
+   const {data,error}=await userDb.rpc('whatsapp_chats_por_sede',{p_desde:desde,p_hasta:hasta});
+   if(error)return publicReply({error:error.message},403);
+   return publicReply({filas:data||[]});
+  }
   if(body.accion==='anuncios'){
    const desde=String(body.desde||''),hasta=String(body.hasta||'');
    if(!/^\d{4}-\d{2}-\d{2}$/.test(desde)||!/^\d{4}-\d{2}-\d{2}$/.test(hasta)||desde>hasta)return publicReply({error:'Elige un rango de fechas válido.'},400);
