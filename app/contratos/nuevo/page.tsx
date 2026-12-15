@@ -2585,8 +2585,9 @@ export default function NuevoContratoPage() {
                 disabled={
                   loading ||
                   subiendoSoporte ||
-                  (!isEditMode && (parseFloat(String(formData.anticipo).replace(/[^0-9.-]+/g, "")) || 0) > 0 && !anticipoSoportes.length) ||
-                  vestidos.some(v => !v.vestido_id || busyVestidoIds.has(v.vestido_id || '')) ||
+                  (!isEditMode && (parseFloat(String(formData.anticipo).replace(/[^0-9.-]+/g, "")) || 0) > 0 && !anticipoSoportes.length && !soporteDespues) ||
+                  // An empty dress slot does not block a service-only contract (e.g. only makeup and hairstyle).
+                  vestidos.some(v => (v.vestido_id || v.referencia.trim()) && (!v.vestido_id || busyVestidoIds.has(v.vestido_id || ''))) ||
                   (crossBranchWarning.active && !adminAuthorizedTransfer && userRole !== 'admin')
                 }
                 className="w-full relative overflow-hidden group rounded-2xl p-4 shadow-xl shadow-rose-200 text-white font-black text-xl transition-all disabled:opacity-50 disabled:grayscale disabled:cursor-not-allowed hover:scale-[1.01]"
