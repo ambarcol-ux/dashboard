@@ -35,7 +35,7 @@ const MANUAL_DATA = [
         '**Paso 4 · Usar:** queda el ícono de **Ámbar** junto a tus apps; ábrelo desde ahí y el ERP se ve a pantalla completa. Es el mismo ERP: se actualiza solo.'
       ] },
       { type: 'steps', title: '📝 Cómo usar este manual', items: [
-        '**Paso 1 · Buscar:** escribe una palabra en **Buscar tema...** (por ejemplo «abono», «traslado» o «caja») y la lista muestra solo los módulos que la mencionan.',
+        '**Paso 1 · Buscar:** escribe una palabra o tu pregunta en **Buscar tema o pregunta...** (por ejemplo «caja», «puedo facturar solo maquillaje y peinado» o «cómo devuelvo un depósito»). No importan tildes ni mayúsculas y encuentra palabras de la misma familia (facturar → factura, facturación). Salen los pasos exactos con las palabras resaltadas, primero los que más se parecen; toca uno y se abre en esa parte.',
         '**Paso 2 · Abrir un módulo:** tócalo en la lista. Cada módulo trae: para qué sirve, cómo llegar, el paso a paso, lo que debes cuidar y un ejemplo.',
         '**Paso 3 · Imprimir:** toca **Imprimir manual completo** para guardarlo en PDF o entregarlo impreso al equipo. Para un solo módulo toca **Imprimir / descargar este módulo**, y para una sola parte (por ejemplo «Anular un abono mal registrado») toca **Imprimir esta parte** encima de ella; en la ventana elige **Guardar como PDF**.'
       ] },
@@ -1528,6 +1528,53 @@ const MANUAL_DATA = [
 // Manual de usuario (how the ERP is used) + Manual Ámbar (how the service is done, Ámbar Exitoso): one module, one search.
 const MANUAL_ALL = [...MANUAL_DATA.map(m => ({ ...m, grupo: 'erp', indicador: null as string | null })), ...PROTOCOLOS] as (typeof MANUAL_DATA[number] & { grupo: string; indicador: string | null })[];
 
+// Search by question or phrase: drops filler words, ignores accents/case, matches word families
+// («facturar» finds «factura», «facturación») and ranks each step by how many key words it holds.
+const sinMarcas = (t: string) => String(t || '').replace(/\*\*/g, '');
+const normalizar = (t: string) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+const RELLENO = new Set('a al algo como con cual cuales cuando de del donde el ella en es esa ese eso esta este esto hay hago hacer la las le lo los me mi mis no o para pero por puede pueden puedo que quiero se si sin solo su sus te tengo tiene un una uno unos y ya yo debo debe necesito hace hacen'.split(' '));
+const FAMILIA: Record<string, string> = { devuel: 'devol', devolv: 'devol', pued: 'pod' };
+const raiz = (w: string) => {
+  let r = w;
+  for (const f of ['aciones', 'acion', 'amiento', 'mente', 'ando', 'iendo', 'ados', 'adas', 'ado', 'ada', 'ido', 'ida', 'ar', 'er', 'ir', 'es', 'os', 'as', 'o', 'a', 'e', 's']) {
+    if (r.length - f.length >= 3 && r.endsWith(f)) { r = r.slice(0, -f.length); break; }
+  }
+  r = r.slice(0, 6);
+  for (const k of Object.keys(FAMILIA)) if (r.startsWith(k)) return FAMILIA[k];
+  return r;
+};
+const raicesConsulta = (q: string) => Array.from(new Set(normalizar(q).split(/[^a-z0-9ñ]+/).filter(w => w.length > 1 && !RELLENO.has(w)).map(raiz)));
+type Pasaje = { modulo: string; moduloTitulo: string; seccion: number; seccionTitulo: string; texto: string; norm: string };
+const PASAJES: Pasaje[] = MANUAL_ALL.flatMap(m => m.sections.flatMap((sec: { title?: string; content?: string; items?: readonly string[] }, i: number) => {
+  const base = { modulo: m.id, moduloTitulo: m.title, seccion: i, seccionTitulo: sinMarcas(sec.title || '') };
+  const textos: string[] = [...(sec.content ? [sec.content] : []), ...((sec.items || []) as string[])];
+  if (!textos.length) textos.push(sec.title || '');
+  return textos.map(t => { const texto = sinMarcas(t); return { ...base, texto, norm: normalizar(`${base.seccionTitulo} · ${texto}`) }; });
+}));
+const empiezaPalabra = (norm: string, r: string) => new RegExp(`(^|[^a-z0-9])${r}`).test(norm);
+function buscarPasajes(q: string) {
+  const rs = raicesConsulta(q);
+  if (!rs.length) return [];
+  const out = PASAJES.map(p => {
+    const hits = rs.filter(r => empiezaPalabra(p.norm, r)).length;
+    const titulo = rs.filter(r => empiezaPalabra(normalizar(p.moduloTitulo), r)).length;
+    return { p, hits, puntos: hits * 10 + titulo * 3 };
+  }).filter(x => x.hits > 0 && x.hits >= Math.min(rs.length, Math.max(1, Math.ceil(rs.length * 0.6))));
+  return out.sort((a, b) => b.puntos - a.puntos).slice(0, 40).map(x => ({ ...x.p, rs }));
+}
+/** Short piece of the step around the first key word, with the key words highlighted. */
+function fragmento(texto: string, rs: string[]) {
+  const n = normalizar(texto);
+  const ini = Math.min(...rs.map(r => { const m = n.match(new RegExp(`(^|[^a-z0-9])${r}`)); return m && m.index !== undefined ? m.index : Infinity; }));
+  const desde = Number.isFinite(ini) ? Math.max(0, ini - 60) : 0;
+  const corte = texto.slice(desde, desde + 200), cn = n.slice(desde, desde + 200);
+  const partes: React.ReactNode[] = []; let i = 0;
+  const re = new RegExp(`(^|[^a-z0-9])((${rs.join('|')})[a-z0-9]*)`, 'g'); let m: RegExpExecArray | null;
+  while ((m = re.exec(cn))) { const a = m.index + m[1].length, b = a + m[2].length; if (a > i) partes.push(corte.slice(i, a)); partes.push(<mark key={a} className="bg-amber-200 text-gray-900 rounded px-0.5">{corte.slice(a, b)}</mark>); i = b; }
+  partes.push(corte.slice(i));
+  return <>{desde > 0 ? '… ' : ''}{partes}{desde + 200 < texto.length ? ' …' : ''}</>;
+}
+
 export default function ManualUsuarioPage() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState(MANUAL_ALL[0].id);
@@ -1540,6 +1587,11 @@ export default function ManualUsuarioPage() {
   const [soloSeccion, setSoloSeccion] = useState<number | null>(null);
   const imprimirSeccion = (i: number) => { setSoloSeccion(i); setTimeout(() => { window.print(); setSoloSeccion(null); }, 80); };
 
+  const resultados = useMemo(() => (search.trim() ? buscarPasajes(search) : []), [search]);
+  const irA = (modulo: string, seccion: number) => {
+    setActiveTab(modulo); setIsSidebarOpen(false);
+    setTimeout(() => document.getElementById(`manual-sec-${seccion}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 120);
+  };
   const filteredData = useMemo(() => {
     if (!search.trim()) return MANUAL_ALL;
     const q = search.toLowerCase();
@@ -1674,7 +1726,7 @@ export default function ManualUsuarioPage() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
             <input 
               type="text" 
-              placeholder="Buscar tema..."
+              placeholder="Buscar tema o pregunta..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               className="w-full pl-9 pr-4 py-2.5 bg-gray-100 border-transparent rounded-xl text-sm outline-none focus:bg-white focus:border-indigo-300 focus:ring-2 focus:ring-indigo-100 transition-all font-medium"
@@ -1686,7 +1738,21 @@ export default function ManualUsuarioPage() {
         </div>
 
         <div className="flex-1 overflow-y-auto p-4 space-y-1">
-          {filteredData.length === 0 ? (
+          {search.trim() ? (
+            resultados.length === 0 ? (
+              <div className="text-center p-6 text-gray-400 text-sm font-medium">No encontré nada con esas palabras 😢 Prueba con otra palabra clave.</div>
+            ) : (
+              <>
+                <p className="px-1 pb-1 text-[11px] font-black uppercase tracking-widest text-gray-400">{resultados.length} resultado{resultados.length === 1 ? '' : 's'}</p>
+                {resultados.map((r, k) => (
+                  <button key={k} type="button" onClick={() => irA(r.modulo, r.seccion)} className="w-full text-left p-3 rounded-xl hover:bg-indigo-50 border border-transparent hover:border-indigo-100">
+                    <p className="text-[11px] font-black text-indigo-600 leading-snug">{r.moduloTitulo} › {r.seccionTitulo}</p>
+                    <p className="text-xs text-gray-700 font-medium leading-snug mt-1">{fragmento(r.texto, r.rs)}</p>
+                  </button>
+                ))}
+              </>
+            )
+          ) : filteredData.length === 0 ? (
             <div className="text-center p-6 text-gray-400 text-sm font-medium">
               No encontré nada con esa palabra 😢
             </div>
@@ -1757,11 +1823,11 @@ export default function ManualUsuarioPage() {
             {activeContent.indicador === 'puntaje' ? <div className="mb-8"><PuntajeAmbar /></div> : activeContent.indicador === 'auditoria' || activeContent.indicador === 'academia' ? null : activeContent.indicador && <IndicadorAmbar clave={activeContent.indicador} />}
             <ManualVideos key={`v-${activeContent.id}`} modulo={activeContent.id} />
             {activeContent.sections.map((sec, i) => sec.type === 'steps' ? (
-              <div key={i}>
+              <div key={i} id={`manual-sec-${i}`} className="scroll-mt-6">
                 <div className="flex justify-end -mb-6 relative z-10"><button type="button" onClick={() => imprimirSeccion(i)} title="Imprimir o descargar solo esta parte" className="flex items-center gap-1 px-2.5 py-1 rounded-lg border border-gray-200 bg-white text-[11px] font-bold text-gray-600 hover:text-indigo-700 hover:border-indigo-300"><Printer className="w-3.5 h-3.5" /> Imprimir esta parte</button></div>
                 {renderSection(sec, i)}
               </div>
-            ) : renderSection(sec, i))}
+            ) : <div key={i} id={`manual-sec-${i}`} className="scroll-mt-6">{renderSection(sec, i)}</div>)}
             {activeContent.indicador === 'auditoria' && <AuditoriaSede />}
             {activeContent.indicador === 'academia' && <AcademiaAvance />}
             {activeContent.grupo === 'ambar' && <EvaluacionAmbar key={activeContent.id} clave={activeContent.id} />}
