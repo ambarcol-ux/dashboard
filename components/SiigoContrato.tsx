@@ -6,6 +6,18 @@ type Doc={id:string;tipo:string;estado:string;numero:string|null;error:string|nu
 type Info={configurada:boolean;activa:boolean;nota_credito:boolean;tipo_factura:string;tipo_venta:string;documentos:Doc[]}|null;
 const TIPO:Record<string,string>={factura:'Factura',recibo_caja:'Recibo de caja',anticipo:'Anticipo (depósito)',devolucion_anticipo:'Devolución de depósito',nota_credito:'Nota crédito',correccion_factura:'Corrección de factura'};
 const cop=(v:unknown)=>`$${Number(v||0).toLocaleString('es-CO')}`;
+type Recibo={numero:string;fecha:string;tipo:string;valor:number;medio:string;factura:string;observaciones:string;contrato:string;cliente:string;documento:string;sede:string};
+/** ERP copy of a Siigo cash receipt, when Siigo does not serve its PDF. */
+async function reciboPdf(r:Recibo){
+ const {jsPDF}=await import('jspdf');const doc=new jsPDF({unit:'pt',format:'letter'});let y=60;
+ const fila=(a:string,b:string)=>{doc.setFont('helvetica','bold');doc.text(a,50,y);doc.setFont('helvetica','normal');doc.text(doc.splitTextToSize(b||'—',330),210,y);y+=22;};
+ doc.setFont('helvetica','bold');doc.setFontSize(18);doc.text(`Recibo de caja ${r.numero}`,50,y);y+=20;
+ doc.setFontSize(10);doc.setFont('helvetica','normal');doc.text(`Ámbar Couture ${r.sede} · copia del ERP con los datos registrados en Siigo`,50,y);y+=34;doc.setFontSize(11);
+ fila('Fecha',r.fecha.split('-').reverse().join('/'));fila('Recibimos de',r.cliente);fila('Documento',r.documento);
+ fila('Concepto',r.tipo==='anticipo'?'Anticipo (depósito en garantía)':`Abono${r.factura?` a la factura ${r.factura}`:''}`);
+ fila('Valor',cop(r.valor));fila('Forma de pago',r.medio);fila('Contrato',r.contrato);fila('Observaciones',r.observaciones);
+ return doc.output('blob');
+}
 
 /** Contract › payment page: its Siigo documents, invoice it (contracts from before the cut-over) and credit notes (administration/accounting). */
 export default function SiigoContrato({contratoId}:{contratoId:string}){
@@ -16,6 +28,16 @@ export default function SiigoContrato({contratoId}:{contratoId:string}){
  if(!info||!info.configurada)return null;
  const factura=info.documentos.find(d=>d.tipo==='factura'&&d.estado!=='anulado');
  const run=async(f:()=>Promise<{error:{message:string}|null}>)=>{setBusy(true);setError('');const {error:e}=await f();setBusy(false);if(e)setError(e.message);else{setForm(false);setNc(null);setCambio(false);await load();}};
+ const verRecibo=async(d:Doc)=>{
+  const w=window.open('','_blank');setBusy(true);setError('');
+  try{const {data:{session}}=await supabase.auth.getSession();
+   const res=await fetch('/api/siigo/recibo',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${session?.access_token||''}`},body:JSON.stringify({contrato_id:contratoId,documento_id:d.id})});
+   const j=await res.json().catch(()=>({})) as {pdf?:string;datos?:Recibo;error?:string};
+   if(!res.ok||!j.datos)throw Error(j.error||'No se pudo abrir el recibo.');
+   const blob=j.pdf?new Blob([Uint8Array.from(atob(j.pdf),c=>c.charCodeAt(0))],{type:'application/pdf'}):await reciboPdf(j.datos);
+   const url=URL.createObjectURL(blob);if(w)w.location.href=url;else window.location.href=url;
+  }catch(e){w?.close();setError((e as Error).message);}finally{setBusy(false);}
+ };
  const input='w-full mt-1 border rounded-lg p-2 text-sm';
  return <div className="mt-4 border border-indigo-100 bg-indigo-50/40 rounded-2xl p-4 space-y-2">
   <div className="flex flex-wrap items-center justify-between gap-2"><p className="text-sm font-black text-indigo-900">Siigo{info.activa?'':' (sede aún sin envío automático)'}</p>
@@ -24,6 +46,7 @@ export default function SiigoContrato({contratoId}:{contratoId:string}){
   {info.documentos.map(d=><div key={d.id} className="text-xs flex flex-wrap gap-2 items-center">
    <span className={`px-2 py-0.5 rounded-full font-black ${d.estado==='enviado'?'bg-emerald-100 text-emerald-700':d.estado==='error'?'bg-rose-100 text-rose-700':d.estado==='anulado'?'bg-gray-100 text-gray-500':'bg-amber-100 text-amber-700'}`}>{d.estado}</span>
    <b>{TIPO[d.tipo]||d.tipo}</b>{d.numero&&<span>{d.numero}</span>}{d.valor&&<span>{cop(d.valor)}</span>}
+   {['recibo_caja','anticipo'].includes(d.tipo)&&d.estado==='enviado'&&/^RC/i.test(d.numero||'')&&<button type="button" disabled={busy} onClick={()=>void verRecibo(d)} className="underline font-bold text-indigo-700">Ver recibo</button>}
    {d.tipo==='factura'&&d.estado!=='anulado'&&<button type="button" onClick={()=>setCambio(v=>!v)} className="underline font-bold text-indigo-700">Cambiar tipo de factura</button>}
    {d.tipo==='factura'&&d.estado==='enviado'&&info.nota_credito&&<button type="button" onClick={()=>setNc(d)} className="underline font-bold text-indigo-700">Nota crédito</button>}
    {d.error&&<span className="w-full text-rose-700">{d.error}</span>}</div>)}
