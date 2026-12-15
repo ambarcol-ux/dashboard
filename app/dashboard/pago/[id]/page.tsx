@@ -503,20 +503,23 @@ export default function RegistrarPagoPage() {
                 ) : (
                   pagos.map((pago) => (
                     <div key={pago.id} className={`p-4 rounded-xl border ${pago.anulado_at ? 'bg-rose-50 border-rose-100 opacity-70' : 'bg-gray-50 border-gray-100'}`}>
+                      {/* Actions on their own row so they never cover the amount or the date. */}
                       {pago.anulado_at ? <p className="text-[11px] font-black text-rose-600 mb-1">ANULADO · {pago.motivo_anulacion}</p> : (
-                        <button type="button" className="float-right text-[11px] font-bold text-rose-600 underline" onClick={async () => {
+                      <div className="flex flex-wrap justify-end gap-3 mb-1">
+                      {fechaSedes.includes(String(contrato?.sede_id || '')) && (
+                        <button type="button" className="text-[11px] font-bold text-indigo-600 underline" onClick={() => setCambioFecha({ id: pago.id, fecha: String(pago.fecha_pago || '').slice(0, 10), motivo: '' })}>Cambiar fecha</button>
+                      )}
+                        <button type="button" className="text-[11px] font-bold text-rose-600 underline" onClick={async () => {
                           const motivo = window.prompt('Motivo de la anulación (mínimo 10 caracteres):');
                           if (!motivo) return;
                           const { data: res, error } = await supabase.rpc('anular_pago_contrato', { p_pago: pago.id, p_motivo: motivo });
                           // Only administración or contabilidad annul: anyone else sends a request that they approve.
                           if (error) toast.error(error.message); else if ((res as { solicitud?: boolean; mensaje?: string } | null)?.solicitud) toast.success((res as { mensaje?: string }).mensaje || 'Solicitud enviada a administración.'); else { toast.success('Pago anulado. El saldo se recalculó.'); fetchData(); }
                         }}>Anular</button>
-                      )}
-                      {!pago.anulado_at && fechaSedes.includes(String(contrato?.sede_id || '')) && (
-                        <button type="button" className="float-right mr-3 text-[11px] font-bold text-indigo-600 underline" onClick={() => setCambioFecha({ id: pago.id, fecha: String(pago.fecha_pago || '').slice(0, 10), motivo: '' })}>Cambiar fecha</button>
+                      </div>
                       )}
                       {cambioFecha && cambioFecha.id === pago.id && (
-                        <div className="clear-both mb-2 p-3 rounded-lg bg-white border border-indigo-200 space-y-2">
+                        <div className="mb-2 p-3 rounded-lg bg-white border border-indigo-200 space-y-2">
                           <p className="text-xs font-bold text-gray-700">¿Qué día entró realmente la plata?</p>
                           <input type="date" max={hoyBogota} value={cambioFecha.fecha} onChange={e => { const v = e.target.value; setCambioFecha(c => c && { ...c, fecha: v }); }} className="w-full px-3 py-2 border rounded-lg text-sm" />
                           <input type="text" placeholder="Motivo (ej.: la transferencia entró ayer)" value={cambioFecha.motivo} onChange={e => { const v = e.target.value; setCambioFecha(c => c && { ...c, motivo: v }); }} className="w-full px-3 py-2 border rounded-lg text-sm" />
@@ -524,10 +527,10 @@ export default function RegistrarPagoPage() {
                             <button type="button" onClick={() => setCambioFecha(null)} className="px-3 py-1.5 rounded-lg border text-xs font-bold">Cancelar</button></div>
                         </div>
                       )}
-                      <div className="flex justify-between items-start mb-2">
+                      <div className="flex flex-wrap justify-between items-start gap-2 mb-2">
                         <span className="font-bold text-emerald-600">{formatCurrency(Number(pago.valor_pagado))}</span>
-                        <span className="text-xs font-semibold text-gray-500 bg-white px-2 py-0.5 rounded border border-gray-200">
-                          {pago.fecha_pago}
+                        <span className="text-xs font-semibold text-gray-500 bg-white px-2 py-0.5 rounded border border-gray-200 whitespace-nowrap">
+                          {String(pago.fecha_pago || '').slice(0, 10).split('-').reverse().join('/')}
                         </span>
                       </div>
                       <div className="flex items-center justify-between gap-1.5 text-xs text-gray-600 font-medium mb-1">
