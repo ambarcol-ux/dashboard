@@ -58,7 +58,7 @@ export async function storeInboxEvents(db:SupabaseClient,data:Payload,accepted:s
    }
    // Buttons of the automatic first-visit messages (Asistí, Sí alquilé, Confirmo, motives…) are handled by the ERP: the AI does not answer them.
    const accion=String(m.button?.payload||m.interactive?.button_reply?.id||m.interactive?.list_reply?.id||'');
-   const flowReply=/^(pc|rc|mot|cc|sat|fa|rs|rg|cf|r2|crm|pr|evs|evf|ag)_/.test(accion);
+   const flowReply=/^(pc|rc|rp|mot|cc|sat|fa|rs|rg|cf|r2|crm|pr|evs|evf|ag)_/.test(accion);
    // CRM and promotion buttons (Agendar cita, Ver vestidos, No me interesa, Quiero mi cita, No recibir más): the ERP answers them.
    // ag_…: booking the first visit inside the chat (lib/whatsapp-booking.ts).
    if(/^(crm|pr|evs|evf|ag)_/.test(accion))acciones.push({conversacion:conv.id,telefono:phone,sede_id:conv.sede_id||null,accion});

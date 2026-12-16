@@ -1,6 +1,6 @@
 import {createClient} from '@supabase/supabase-js';
 import {visitManagementLink} from '@/lib/first-visit-links';
-import {confirmationPayload,isTemplateError,whatsappPayload,reminderConfirmPayload,postVisitPayload,reviewPayload,rescheduleChoices,todayReminderPayload,TODAY_REMINDER_TEMPLATE,REVIEW_TEMPLATE,VISIT_SURVEY_TEMPLATE,POST_VISIT_V2_TEMPLATE,openWindowPayload,inboxCopy,REMINDER_CONFIRM_TEMPLATE,REMINDER_CONFIRM_V2_TEMPLATE,RECOVERY_TEMPLATE} from '@/lib/first-visit-messaging';
+import {confirmationPayload,isTemplateError,whatsappPayload,reminderConfirmPayload,postVisitPayload,reviewPayload,rescheduleChoices,todayReminderPayload,TODAY_REMINDER_TEMPLATE,REVIEW_TEMPLATE,VISIT_SURVEY_TEMPLATE,POST_VISIT_V2_TEMPLATE,openWindowPayload,inboxCopy,REMINDER_CONFIRM_TEMPLATE,REMINDER_CONFIRM_V2_TEMPLATE,RECOVERY_TEMPLATE,recoveryV2Payload} from '@/lib/first-visit-messaging';
 import {whatsappPhone} from '@/lib/first-visit-links';
 import {claimVisitEmails,deliverVisitEmails} from '@/lib/first-visit-email';
 import {Resend} from 'resend';
@@ -73,7 +73,7 @@ export async function POST(request:Request){
      :m.tipo==='reagendar'?rescheduleChoices(c,await nearestSlots(db,c),link)
      :open?openWindowPayload(m.tipo,c,sede,link,sites):null;
     // Confirmations use the detailed per-store template; the 24-hour reminder asks to confirm. While Meta has not approved a template, the next one goes out.
-    const payloads=m.tipo==='resena'?(direct?.payload?[direct.payload]:[]):[direct?.payload??null,m.tipo==='confirmacion'?confirmationPayload(c,sede,wa.confirmationLang,sites,true):null,m.tipo==='confirmacion'?confirmationPayload(c,sede,wa.confirmationLang,sites):null,m.tipo==='recordatorio2'?todayReminderPayload(c,sede,wa.templateLang,sites):null,m.tipo==='recordatorio2'?todayReminderPayload(c,sede,wa.templateLang):null,m.tipo==='recordatorio24'?reminderConfirmPayload(c,sede,wa.templateLang,true,sites):null,m.tipo==='recordatorio24'?reminderConfirmPayload(c,sede,wa.templateLang,true):null,m.tipo==='recordatorio24'?reminderConfirmPayload(c,sede,wa.templateLang):null,m.tipo==='post_cita'?postVisitPayload(c,sede,wa.templateLang):null,
+    const payloads=m.tipo==='resena'?(direct?.payload?[direct.payload]:[]):[direct?.payload??null,m.tipo==='confirmacion'?confirmationPayload(c,sede,wa.confirmationLang,sites,true):null,m.tipo==='confirmacion'?confirmationPayload(c,sede,wa.confirmationLang,sites):null,m.tipo==='recordatorio2'?todayReminderPayload(c,sede,wa.templateLang,sites):null,m.tipo==='recordatorio2'?todayReminderPayload(c,sede,wa.templateLang):null,m.tipo==='recordatorio24'?reminderConfirmPayload(c,sede,wa.templateLang,true,sites):null,m.tipo==='recordatorio24'?reminderConfirmPayload(c,sede,wa.templateLang,true):null,m.tipo==='recordatorio24'?reminderConfirmPayload(c,sede,wa.templateLang):null,m.tipo==='post_cita'?postVisitPayload(c,sede,wa.templateLang):null,m.tipo==='recuperar'?recoveryV2Payload(c,wa.templateLang):null,
      // The 24-hour reminder always goes with buttons: no plain template as last option.
      m.tipo==='recordatorio24'||RESPUESTA?null:whatsappPayload(m.tipo,c,sede,link,wa.templateLang)].filter(p=>p!==null);
     if(!payloads.length){state='omitido';issue='Sin las 24 horas abiertas o sin enlace de reseña de la sede';}

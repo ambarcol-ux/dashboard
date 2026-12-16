@@ -27,6 +27,13 @@ export function whatsappPayload(type:string,c:NotificationVisit,site:string,link
 }
 /** Templates created in WhatsApp Manager for attendance (see docs/plantillas-whatsapp.md). */
 export const REMINDER_CONFIRM_TEMPLATE='ambar_recordatorio_confirmar',RECOVERY_TEMPLATE='ambar_cita_reprogramar';
+/** Missed visit with the real date and two buttons (see docs/plantillas-whatsapp.md); used first, ambar_cita_reprogramar is the fallback. */
+export const RECOVERY_V2_TEMPLATE='ambar_cita_reprogramar_v2',RECOVERY_ACTIONS=['rp_reagendar','rp_asesora'] as const;
+export function recoveryV2Payload(c:NotificationVisit,lang='es_CO'){
+ return {messaging_product:'whatsapp',to:whatsappPhone(c.telefono),type:'template',template:{name:RECOVERY_V2_TEMPLATE,language:{code:lang},components:[
+  {type:'body',parameters:[c.cliente_nombre.split(' ')[0],visitDate(c.fecha)].map(text=>({type:'text',text}))},
+  ...RECOVERY_ACTIONS.map((payload,i)=>({type:'button',sub_type:'quick_reply',index:String(i),parameters:[{type:'payload',payload}]}))]}};
+}
 /** Same reminder with a third button «No puedo» (see docs/plantillas-whatsapp.md); used first, the two-button one is the fallback. */
 export const REMINDER_CONFIRM_V2_TEMPLATE='ambar_recordatorio_confirmar_v2';
 /** Reminders with the store's phone (see docs/plantillas-whatsapp.md); while Meta has not approved them, the previous ones go out. */
@@ -119,8 +126,8 @@ export function openWindowPayload(type:string,c:NotificationVisit,siteName:strin
   return {texto,payload:{messaging_product:'whatsapp',to,type:'text',text:{preview_url:false,body:texto}}};}
  if(type==='reagendar_ocupado'){const texto=`Ese horario se acaba de ocupar 😕 Elige otro aquí o escríbeme qué día te queda bien:`;
   return {texto,payload:{messaging_product:'whatsapp',to,type:'interactive',interactive:{type:'cta_url',body:{text:texto},action:{name:'cta_url',parameters:{display_text:'📅 Ver horarios',url:link}}}}};}
- if(type==='recuperar'){const texto=`Hola ${name} 💛 Hoy te esperábamos en tu cita y nos quedamos con ganas de verte. Si quieres, elige una nueva fecha aquí y te tenemos los vestidos listos: ${link}`;
-  return {texto,payload:{messaging_product:'whatsapp',to,type:'text',text:{preview_url:false,body:texto}}};}
+ if(type==='recuperar'){const texto=`Hola ${name}, no pudimos verte en tu cita del ${visitDate(c.fecha)} en Ámbar Couture. ¿Quieres reprogramarla?`;
+  return {texto,payload:{messaging_product:'whatsapp',to,type:'interactive',interactive:{type:'button',body:{text:texto},action:{buttons:[{type:'reply',reply:{id:'rp_reagendar',title:'📅 Elegir nueva fecha'}},{type:'reply',reply:{id:'rp_asesora',title:'💬 Hablar con asesora'}}]}}}};}
  return null;
 }
 /** Readable copy of an automatic message for the 304 chat in the ERP (templates are shown by what they say, not their full text). */
@@ -130,7 +137,7 @@ export function inboxCopy(type:string,c:NotificationVisit,site:string,payload:Re
   return `${String(i.body?.text||'')}${opts.length?`\n[${opts.join(' · ')}]`:''}`;}
  const when=`${visitDate(c.fecha)} a las ${visitTime(c.hora)}`,name=String(payload.template?.name||'');
  const label:Record<string,string>={confirmacion:`✅ Confirmación de su primera cita: ${when} · ${c.modalidad==='virtual'?'virtual':site}`,recordatorio24:`⏰ Recordatorio: su cita es mañana, ${when} · ${site}`,recordatorio2:`⏰ Recordatorio: su cita es hoy, ${when} · ${site}`,
-  post_cita:'¿Asististe a tu cita?\n[Asistí · No asistí]',encuesta_visita:`¿Cómo te sentiste con la atención en Ámbar ${site}?\n[Excelente · Bien · Puede mejorar]`,recuperar:'💛 Te esperábamos en tu cita: elige una nueva fecha (enlace para reprogramar).'};
+  post_cita:'¿Asististe a tu cita?\n[Asistí · No asistí]',encuesta_visita:`¿Cómo te sentiste con la atención en Ámbar ${site}?\n[Excelente · Bien · Puede mejorar]`,recuperar:name===RECOVERY_V2_TEMPLATE?`No pudimos verte en tu cita del ${visitDate(c.fecha)}. ¿Quieres reprogramarla?\n[Elegir nueva fecha · Hablar con una asesora]`:'💛 Te esperábamos en tu cita: elige una nueva fecha (enlace para reprogramar).'};
  return `${name===POST_VISIT_V2_TEMPLATE?'¿Cómo te fue en tu cita en Ámbar?\n[Fui y alquilé · Aún no decido · No pude ir]':label[type]||'Mensaje automático'}${name===REMINDER_CONFIRM_V2_TEMPLATE||name===REMINDER_CONFIRM_V3_TEMPLATE?'\n[✅ Ahí estaré · 🔄 Cambiar hora · ❌ No puedo]':name===REMINDER_CONFIRM_TEMPLATE?'\n[Confirmo · Reagendar]':''}\n(plantilla ${name})`;
 }
 /** Meta's delivery error codes, in words the team can act on. */
