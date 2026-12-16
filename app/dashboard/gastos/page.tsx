@@ -6,6 +6,7 @@ import {Receipt} from 'lucide-react';
 import SupplierShell from '@/components/suppliers/SupplierShell';
 import SiigoGasto from '@/components/SiigoGasto';
 import EstadoResultados from '@/components/EstadoResultados';
+import {ofrecerPagoFijo} from '@/lib/pagos-fijos-vincular';
 import {supabase} from '@/lib/supabase';
 import {CASH_METHODS,accountLabel,needsAccount,type CashAccount} from '@/lib/cash';
 
@@ -164,8 +165,8 @@ function FormGasto({sedes,cuentas,finanzas,onClose,onDone}:{sedes:Sede[];cuentas
    const cuenta=f.medio==='Efectivo'?null:f.cuenta_id||null;
    // Several receipts allowed (owner's order, 10/12/2026): the first is the main one, the rest go in comprobantes_extra.
    const rutas:string[]=[];for(const x of archivos)rutas.push(await subir(x,{sede_id:f.sede_id||null,cuenta_id:cuenta,medio:f.medio}));
-   const {error:e}=await supabase.rpc('gastos_registrar',{p:{...f,sede_id:f.sede_id||null,cuenta_id:cuenta,valor:Number(f.valor),comprobante_path:rutas[0],comprobantes_extra:rutas.slice(1)}});
-   if(e)throw e;setBusy(false);onDone();return true;
+   const {data:gid,error:e}=await supabase.rpc('gastos_registrar',{p:{...f,sede_id:f.sede_id||null,cuenta_id:cuenta,valor:Number(f.valor),comprobante_path:rutas[0],comprobantes_extra:rutas.slice(1)}});
+   if(e)throw e;const pf=await ofrecerPagoFijo({gasto:gid as string});if(pf)window.alert(pf);setBusy(false);onDone();return true;
   }catch(e){const m=motivo(e,'No se pudo registrar el gasto.');setError(m);setCerrado(/ya está cerrada/i.test(m));}
   setBusy(false);return false;
  };

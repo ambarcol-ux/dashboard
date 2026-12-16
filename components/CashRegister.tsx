@@ -4,6 +4,7 @@ import ConfigSelect from '@/components/ConfigSelect';
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {RefreshCw,Lock,Unlock,Paperclip} from 'lucide-react';
 import {supabase} from '@/lib/supabase';
+import {ofrecerPagoFijo} from '@/lib/pagos-fijos-vincular';
 import SiigoCompra from '@/components/SiigoCompra';
 import {can,usePermissions} from '@/lib/use-permissions';
 import {bogotaDay} from '@/lib/contract-calendar';
@@ -329,10 +330,11 @@ function NewMovement({day,onDone}:{day:CashDay;onDone:(m:string)=>void}){
     const {error:ue}=await supabase.storage.from('comprobantes_caja').upload(path,file,{upsert:false});
     if(ue&&!/exists|duplicate/i.test(ue.message))throw Error('No se pudo subir el comprobante.');
    }
-   const {error:re}=await supabase.rpc('registrar_movimiento_caja',{p_datos:{sede_id:day.sede_id,fecha:day.fecha,tipo,categoria,medio,valor:amount,descripcion:descripcion.trim(),comprobante_path:path,cuenta_id:medio==='Efectivo'?null:(cuenta||null),cuenta_destino_id:categoria==='Consignación a banco'?destino:null}});
+   const {data:movId,error:re}=await supabase.rpc('registrar_movimiento_caja',{p_datos:{sede_id:day.sede_id,fecha:day.fecha,tipo,categoria,medio,valor:amount,descripcion:descripcion.trim(),comprobante_path:path,cuenta_id:medio==='Efectivo'?null:(cuenta||null),cuenta_destino_id:categoria==='Consignación a banco'?destino:null}});
    if(re)throw Error(re.message);
    operation.current=crypto.randomUUID();setValor('');setDescripcion('');setFile(null);if(fileInput.current)fileInput.current.value='';
-   onDone(`${tipo==='ingreso'?'Ingreso':'Egreso'} registrado.`);
+   const pf=tipo==='egreso'?await ofrecerPagoFijo({mov:movId as string}):'';
+   onDone(`${tipo==='ingreso'?'Ingreso':'Egreso'} registrado.${pf?' '+pf:''}`);
   }catch(err){setError(errorText(err,'No se pudo registrar.'));}finally{setSaving(false);}
  };
  return <section className={styles.card}><h2>Nuevo movimiento</h2><p>Ingresos y egresos de la sede. Los egresos requieren comprobante.</p>
