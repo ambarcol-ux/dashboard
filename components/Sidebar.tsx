@@ -8,17 +8,18 @@ import PersonAttentionAlert from '@/components/PersonAttentionAlert';
 import AnnouncementsAlert from '@/components/AnnouncementsAlert';
 import AiCreditAlert from '@/components/AiCreditAlert';
 import FixedPaymentsAlert from '@/components/FixedPaymentsAlert';
+import ContractsAlert from '@/components/rrhh/ContractsAlert';
 import SatisfactionAlert from '@/components/SatisfactionAlert';
 import { panelAccess, isAccountingProfile, isAdminProfile } from '@/lib/panel-access';
 import {
-  Landmark, FileText, Package, Settings, User, LogOut, ShieldCheck, TrendingUp, Menu, X, Receipt, Handshake, Banknote, Calendar, Clock, CalendarDays, BookOpen, ShoppingBag, Frame, Ruler, HandCoins, KeyRound, CalendarCheck, Wallet, Truck, ChevronDown, Mail, Plug, ArrowLeftRight, MessageCircle, FolderOpen, KanbanSquare, Megaphone, Tag, BarChart3, Clapperboard, History, CalendarClock, PiggyBank, Scissors
+  Landmark, FileText, Package, Settings, User, LogOut, ShieldCheck, TrendingUp, Menu, X, Receipt, Handshake, Banknote, Calendar, Clock, CalendarDays, BookOpen, ShoppingBag, Frame, Ruler, HandCoins, KeyRound, CalendarCheck, Wallet, Truck, ChevronDown, Mail, Plug, ArrowLeftRight, MessageCircle, FolderOpen, KanbanSquare, Megaphone, Tag, BarChart3, Clapperboard, History, CalendarClock, PiggyBank, Scissors, FileSignature, CalendarHeart
 } from 'lucide-react';
 
 interface SidebarProps {
   user: any;
   pendingDeposits?: number | null;
   handleLogout: () => void;
-  activePage?: 'arreglos' | 'gastos' | 'plan_ahorro' | 'dashboard' | 'reports' | 'users' | 'inventory' | 'config' | 'profile' | 'metas' | 'calendario' | 'primeras-citas' | 'retablos' | 'retablos-tipos' | 'depositos' | 'caja' | 'proveedores' | 'proveedores-pagos' | 'proveedores-catalogo' | 'accesos' | 'aliados_directos' | 'catalogo' | 'correo' | 'integraciones' | 'traslados' | 'cobros' | 'whatsapp' | 'documentos' | 'pipeline' | 'aliados_publicaciones' | 'estudio_contenido' | 'historial' | 'pagos_fijos' | 'bancos' | 'compras-vestidos' | 'nomina';
+  activePage?: 'arreglos' | 'gastos' | 'plan_ahorro' | 'dashboard' | 'reports' | 'users' | 'inventory' | 'config' | 'profile' | 'metas' | 'calendario' | 'primeras-citas' | 'retablos' | 'retablos-tipos' | 'depositos' | 'caja' | 'proveedores' | 'proveedores-pagos' | 'proveedores-catalogo' | 'accesos' | 'aliados_directos' | 'catalogo' | 'correo' | 'integraciones' | 'traslados' | 'cobros' | 'whatsapp' | 'documentos' | 'pipeline' | 'aliados_publicaciones' | 'estudio_contenido' | 'historial' | 'pagos_fijos' | 'bancos' | 'compras-vestidos' | 'nomina' | 'contratos_laborales' | 'ausencias';
 }
 
 // Deposit and balance reminders live in the Inicio alert strip (DashboardAlerts), not in the menu.
@@ -131,6 +132,8 @@ export default function Sidebar({ user, handleLogout, activePage }: SidebarProps
       items: [
         { id: 'horarios', label: 'CONTROL DE ASISTENCIA', icon: Clock, href: '/dashboard/horarios', color: 'rose' },
         { id: 'nomina', label: 'NÓMINA', icon: HandCoins, href: '/dashboard/nomina', color: 'emerald' },
+        { id: 'contratos_laborales', label: 'CONTRATOS LABORALES', icon: FileSignature, href: '/dashboard/contratos-laborales', color: 'indigo' },
+        { id: 'ausencias', label: 'VACACIONES E INCAPACIDADES', icon: CalendarHeart, href: '/dashboard/vacaciones-incapacidades', color: 'rose' },
         { id: 'accesos', label: 'EQUIPO Y ACCESOS', icon: ShieldCheck, href: '/admin/accesos', color: 'indigo' },
       ]
     },
@@ -159,7 +162,6 @@ export default function Sidebar({ user, handleLogout, activePage }: SidebarProps
     'INVENTARIO': ['MANTENIMIENTO Y ARREGLOS', 'TOMA FÍSICA'],
     'OPERACIONES Y LOGÍSTICA': ['ENTREGAS Y DEVOLUCIONES'],
     'FINANZAS Y CONTABILIDAD': ['ÓRDENES DE COMPRA', 'PRESUPUESTO', 'CONCILIACIÓN CON SIIGO'],
-    'RECURSOS HUMANOS': ['CONTRATOS LABORALES', 'VACACIONES E INCAPACIDADES'],
     'REPORTES E INDICADORES': ['RENTABILIDAD POR VESTIDO', 'TABLEROS POR MÓDULO'],
   };
   const showComingSoon = isAdminProfile(user);
@@ -340,6 +342,7 @@ export default function Sidebar({ user, handleLogout, activePage }: SidebarProps
       <div className="fixed bottom-4 left-4 lg:left-[17rem] z-[90] w-[min(22rem,calc(100vw-2rem))] flex flex-col-reverse gap-2">
         {canSee('whatsapp') && <PersonAttentionAlert />}
         {canSee('pagos_fijos') && <FixedPaymentsAlert />}
+        {canSee('contratos_laborales') && <ContractsAlert />}
         {isAdminProfile(user) && <SatisfactionAlert />}
         {user && <AnnouncementsAlert />}
       </div>
