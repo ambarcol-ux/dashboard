@@ -24,7 +24,7 @@ const MANUAL_DATA = [
         '**Paso 4 · Marketing:** **ESTUDIO DE CONTENIDO**, **REDES SOCIALES**, **CORREO**, **PROMOCIONES** y **ANUNCIOS**.',
         '**Paso 5 · Inventario y operaciones:** **GESTIÓN DE INVENTARIO**, **AGENDA DE VESTIDOS** y **TRASLADOS**; luego **PANEL GENERAL** y **TIPOS DE RETABLO** (retablos) y **ADAPTACIONES Y CONFECCIÓN**.',
         '**Paso 6 · Finanzas:** **CUENTAS POR COBRAR**, **CIERRES DE CAJA**, **BANCOS Y CONCILIACIÓN**, **PAGOS FIJOS DE SEDE**, **GASTOS, SEDES Y SOCIOS**, **DEPÓSITOS Y DEVOLUCIONES**, **FACTURACIÓN POR SEDE** y los tres de proveedores (**CATÁLOGO DE PROVEEDORES**, **GESTIÓN DE PROVEEDORES**, **PAGOS A PROVEEDORES**).',
-        '**Paso 7 · Equipo, reportes y configuración:** **DOCUMENTOS DE LA MARCA**; **CONTROL DE ASISTENCIA** y **EQUIPO Y ACCESOS**; **TABLERO CEO Y REPORTES**; **CONFIGURACIÓN BASE**, **CLÁUSULAS DEL CONTRATO**, **INTEGRACIONES** e **HISTORIAL Y AUDITORÍA**.',
+        '**Paso 7 · Equipo, reportes y configuración:** **DOCUMENTOS DE LA MARCA**; **CONTROL DE ASISTENCIA**, **NÓMINA** y **EQUIPO Y ACCESOS**; **TABLERO CEO Y REPORTES**; **CONFIGURACIÓN BASE**, **CLÁUSULAS DEL CONTRATO**, **INTEGRACIONES** e **HISTORIAL Y AUDITORÍA**.',
         '**Paso 8 · Abajo del menú:** **MANUAL DE USUARIO**, **MI PERFIL** y **CERRAR SESIÓN**.',
         '**Paso 9 · Lo que ves depende de tu rol:** cada persona ve solo los módulos de su rol y su sede. Si te falta uno que necesitas, pídelo a administración (se da en **EQUIPO Y ACCESOS**).'
       ] },
@@ -1398,6 +1398,34 @@ const MANUAL_DATA = [
       ] },
       { type: 'warning', title: '⚠️ ¡Ojo con esto!', content: 'Bancos y ganancia son **aproximados** mientras todas las sedes registren cada movimiento en **Cierres de caja**. El valor del inventario suma solo los vestidos con costo registrado. **Siigo confirma lo contable.** Si en el embudo salen citas «sin origen», regístralo en Primeras visitas › Origen de la cita.' },
       { type: 'example', title: '💡 Ejemplo práctico', content: 'El día 15 Pereira sale en 🟡: la proyección va por debajo del mes pasado. En el embudo ves muchas citas pero pocas que contrataron: se refuerza el protocolo de primera cita esa semana.' }
+    ]
+  },
+  {
+    id: 'nomina',
+    title: '💵 Nómina',
+    description: 'Empleadas, liquidación mensual o quincenal y pago de la nómina, con el mismo formato de la planilla.',
+    icon: <HandCoins className="w-5 h-5" />,
+    sections: [
+      { type: 'intro', title: '🎯 ¿Para qué sirve?', content: 'Liquidar la nómina en el ERP con las columnas de la planilla: sueldo básico, días trabajados, auxilio de transporte, devengado, cesantías, intereses de cesantías, prima, vacaciones, salud, pensión y neto a pagar. Al pagarla, queda un egreso por sede en **Cierres de caja** (categoría «Nómina / anticipos») con su comprobante. Solo la ven **administración** y **contabilidad**.' },
+      { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **RECURSOS HUMANOS › NÓMINA**. Pestañas **Liquidación** y **Empleadas**.' },
+      { type: 'steps', title: '📝 Agregar una empleada', items: [
+        '**Paso 1 · Abrir:** pestaña **Empleadas** 👉 **+ Nueva empleada**.',
+        '**Paso 2 · Datos:** escribe **Nombre**, **N.º de documento**, **Cargo**, **Sede** y **Sueldo básico mensual**.',
+        '**Paso 3 · Auxilio de transporte:** deja **Automático** (lo recibe quien gana hasta 2 salarios mínimos) o elige **Sí, siempre** / **No**.',
+        '**Paso 4 · Usuario del ERP (opcional):** elígelo para que los días trabajados salgan solos de **Control de asistencia**.',
+        '**Paso 5 · Guardar:** toca **Guardar**. Cuando se retire, edítala y desmarca **Activa**; su historial se conserva.'
+      ] },
+      { type: 'steps', title: '📝 Liquidar y pagar la nómina', items: [
+        '**Paso 1 · Periodo:** pestaña **Liquidación**, elige el **Mes** y el **Periodo** (**Mensual**, **1.ª quincena** o **2.ª quincena**) y toca **Abrir nómina**.',
+        '**Paso 2 · Revisar días:** los **Días** salen de Control de asistencia (o el periodo completo si la empleada no tiene usuario). Corrígelos si hace falta.',
+        '**Paso 3 · Bonos y descuentos:** escribe bonos o comisiones en **Otros devengos** y anticipos o préstamos en **Otras deducciones**, con su **Nota**. El recuadro amarillo muestra los bonos y anticipos que se sacaron de la caja en el periodo.',
+        '**Paso 4 · Guardar:** toca **Guardar**.',
+        '**Paso 5 · Aprobar:** toca **Aprobar nómina**. Si hay que cambiar algo, toca **Volver a borrador**.',
+        '**Paso 6 · Pagar:** toca **Registrar pago**, elige **Fecha**, **Medio**, la cuenta de cada sede y sube el **Comprobante**. Toca **Registrar pago**: queda un egreso por sede en Cierres de caja y la nómina pasa a **Pagada**.',
+        '**Paso 7 · Descargar:** toca **Descargar Excel (CSV)** para tener la planilla con las mismas columnas.'
+      ] },
+      { type: 'warning', title: '⚠️ ¡Ojo con esto!', content: 'Cesantías, intereses, prima y vacaciones son **provisiones**: se muestran pero no se restan del neto. Salud y pensión son 4 % cada una sobre el básico más otros devengos (el auxilio de transporte no cuenta). El **salario mínimo** y el **auxilio de transporte** se actualizan cada enero en **Configuración base › Parámetros**. Una nómina pagada ya no se puede cambiar. El día de caja de cada sede debe estar abierto para registrar el pago.' },
+      { type: 'example', title: '💡 Ejemplo práctico', content: 'Diciembre, mensual: una asesora con sueldo de $1.750.905 y 30 días recibe $249.095 de auxilio; devengado $2.000.000; salud y pensión $70.036 cada una; neto $1.859.928. Si tuvo un anticipo de $100.000 en la caja, escríbelo en Otras deducciones y el neto queda en $1.759.928.' }
     ]
   },
   {
