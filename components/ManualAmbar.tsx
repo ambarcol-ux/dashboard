@@ -111,7 +111,8 @@ export const PROTOCOLOS=[
    '**Paso 9 · Registrar el resultado (el mismo día):** en **Primeras visitas** marca si vino y si alquiló (**contrató, en seguimiento o no cerró y por qué**). Así quedas como la asesora de esa visita.',
    '**Paso 9b · Ciudad:** en **Gestionar › Origen de la cita** confirma o escribe la **ciudad o municipio** donde vive la clienta (la IA la llena si la dijo en el chat). Con eso sabemos a qué municipios apuntar la pauta.',
    '**Paso 10 · Origen:** si la ficha no tiene el **origen de la cita**, regístralo.',
-   '**Ojo:** si no registras el resultado, a las 48 horas queda como «no asistió» y sale en **Pendientes de la sede**.']},
+   '**Ojo:** si no registras el resultado, a las 48 horas queda como «no asistió» y sale en **Pendientes de la sede**.',
+   '**Si no vino, márcala «No asistió» ese mismo día:** así le sale a tiempo el mensaje para reprogramar, con los botones **Elegir nueva fecha** y **Hablar con una asesora**. Si elige hablar con una asesora, el chat aparece en **Atender persona**: respóndele ese día.']},
   {type:'checklist',title:'✅ Lista de chequeo',items:['Leí la ficha y el chat antes','Tenía 3–5 vestidos separados','Pregunté fecha, presupuesto y quién decide','Pidió máximo 5 vestidos','Pregunté «¿lo separamos hoy?»','Ofrecí Plan Ahorro si el evento es en 6+ meses','Registré el resultado y el origen']},
   {type:'example',title:'💡 Frase de cierre',content:'«Este vestido es tuyo, te ves divina. Para que nadie más lo aparte para tu fecha, lo dejamos separado hoy con el 50 % y el resto lo vas abonando. ¿Te parece?»'}]),
  P('pa-contrato','✍️ Protocolo 3 · Contrato, firma y factura','Datos completos, firma el mismo día y todo en el ERP.',<FileSignature className="w-5 h-5"/>,'contrato',[

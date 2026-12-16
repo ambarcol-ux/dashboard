@@ -199,6 +199,21 @@ Hola {{1}} 💛 Hoy te esperábamos en tu cita en Ámbar Couture. Si quieres, el
 
 Se envía cuando la cita queda en «No asistió». Si la clienta escribió al 304 en las últimas 24 horas, ambos mensajes salen como mensaje normal sin plantilla.
 
+### Versión 2 — `ambar_cita_reprogramar_v2` (se usa primero)
+
+Categoría **Utilidad** · Idioma **Español (COL)** · Botones de respuesta rápida: **Elegir nueva fecha** · **Hablar con una asesora**.
+
+```
+Hola {{1}}, no pudimos verte en tu cita del {{2}} en Ámbar Couture. ¿Quieres reprogramarla?
+```
+
+| Variable | Ejemplo |
+|---|---|
+| {{1}} | Ana |
+| {{2}} | 15 de diciembre de 2026 |
+
+Se crea con «Crear plantillas en Meta» (Integraciones › WhatsApp). «Elegir nueva fecha» le envía los horarios para reagendar; «Hablar con una asesora» pasa el chat a «Atender persona». Mientras Meta no la apruebe, sale la versión 1.
+
 ## Saludo para iniciar o retomar el chat — `ambar_seguimiento`
 
 Categoría **Marketing** (Meta clasifica así los seguimientos) · Idioma **Español (COL)** · Sin botones.
