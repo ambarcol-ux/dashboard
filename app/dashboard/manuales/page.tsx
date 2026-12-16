@@ -947,6 +947,7 @@ const MANUAL_DATA = [
     sections: [
       { type: 'intro', title: '🎯 ¿Para qué sirve?', content: 'Guardas una vez los pagos fijos de cada sede (arriendo, energía, agua, internet…). El ERP crea cada cuota, avisa antes del vencimiento y, al pagarla, registra el egreso en Cierres de caja con su comprobante.' },
       { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **FINANZAS Y CONTABILIDAD › PAGOS FIJOS DE SEDE**. Pestañas **Calendario de pagos** y **Conceptos**.' },
+      { type: 'warning', title: '🔗 Si lo pagaste desde Gastos o la caja', content: 'Si registras el pago en **Gastos, sedes y socios** o como egreso en **Cierres de caja**, el ERP pregunta **«¿Este es el pago de … que vence el …?»**. Toca **Aceptar** y ese pago fijo queda pagado con ese gasto y se apaga su alerta: **no lo registres otra vez** en Pagos fijos, o quedaría el gasto doble.' },
       { type: 'steps', title: '📝 Crear un pago fijo (concepto)', items: [
         '**Paso 1 · Abrir:** toca la pestaña **Conceptos** y luego **Nuevo concepto**.',
         '**Paso 2 · Sede y categoría:** elige la **Sede** y la **Categoría** (Arriendo, Servicios públicos, Internet y telefonía…).',
