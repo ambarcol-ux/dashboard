@@ -50,6 +50,7 @@ export const PANELS:Panel[]=[
  {id:'aliados_publicaciones',label:'Redes sociales (publicaciones de aliados)',href:'/dashboard/aliados-publicaciones',block:'MARKETING',paths:['/dashboard/aliados-publicaciones'],staff:true,grantable:true},
  {id:'users',label:'Gestión de equipo',href:'/admin/users',block:'ADMINISTRACIÓN',paths:['/admin/users'],grantable:false},
  {id:'horarios',label:'Control de asistencia',href:'/dashboard/horarios',block:'ADMINISTRACIÓN',paths:['/dashboard/horarios'],grantable:true},
+ {id:'nomina',label:'Nómina',href:'/dashboard/nomina',block:'ADMINISTRACIÓN',paths:['/dashboard/nomina'],grantable:true},
  {id:'config',label:'Configuración base',href:'/admin/config',block:'ADMINISTRACIÓN',paths:['/admin/config'],grantable:false},
  {id:'clausulas',label:'Cláusulas del contrato',href:'/dashboard/admin/contratos',block:'ADMINISTRACIÓN',paths:['/dashboard/admin/contratos'],grantable:false},
  {id:'siigo',label:'Facturación por sede',href:'/admin/config/siigo',block:'ADMINISTRACIÓN',paths:['/admin/config/siigo'],grantable:false},
