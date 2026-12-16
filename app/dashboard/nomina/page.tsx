@@ -5,6 +5,7 @@ import {HandCoins} from 'lucide-react';
 import SupplierShell from '@/components/suppliers/SupplierShell';
 import {supabase} from '@/lib/supabase';
 import {CASH_METHODS,accountsFor,accountLabel,needsAccount,type CashAccount} from '@/lib/cash';
+import {TIPOS_AUSENCIA,diasCruce,diasNoRemunerados,type Ausencia} from '@/lib/rrhh';
 import {NOMINA_TIPOS,calcularLinea,diasPeriodo,nominaCsv,totalesNomina,type NominaEmpleado,type NominaLinea,type NominaTipo} from '@/lib/nomina';
 
 type Sede={id:string;nombre:string};
@@ -98,7 +99,7 @@ function FormEmpleada({f0,sedes,perfiles,onClose,onDone}:{f0:typeof NUEVA;sedes:
 
 function Liquidacion({empleados,sedes,cuentas}:{empleados:Empleado[];sedes:Sede[];cuentas:CashAccount[]}){
  const [mes,setMes]=useState(()=>hoyBogota().slice(0,7)),[tipo,setTipo]=useState<NominaTipo>('mensual'),[periodo,setPeriodo]=useState<Periodo|null>(null);
- const [entradas,setEntradas]=useState<Record<string,Entrada>>({}),[guardadas,setGuardadas]=useState<Fila[]>([]),[anticipos,setAnticipos]=useState<Anticipo[]>([]);
+ const [entradas,setEntradas]=useState<Record<string,Entrada>>({}),[guardadas,setGuardadas]=useState<Fila[]>([]),[anticipos,setAnticipos]=useState<Anticipo[]>([]),[ausencias,setAusencias]=useState<Ausencia[]>([]);
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[aviso,setAviso]=useState(''),[pagar,setPagar]=useState(false);
  const sede=(id:string)=>sedes.find(s=>s.id===id)?.nombre||'—';
  const abrir=useCallback(async()=>{
@@ -112,13 +113,16 @@ function Liquidacion({empleados,sedes,cuentas}:{empleados:Empleado[];sedes:Sede[
   const per={...(p as Periodo),smmlv:Number(p?.smmlv),auxilio_transporte:Number(p?.auxilio_transporte)};setPeriodo(per);
   const filas=((l||[]) as Record<string,unknown>[]).map(r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[k,typeof v==='string'&&/^-?\d+(\.\d+)?$/.test(v)&&!['documento'].includes(k)?Number(v):v]))) as unknown as Fila[];
   setGuardadas(filas);
+  const {data:au}=await supabase.from('rrhh_ausencias').select('id,empleado_id,tipo,desde,hasta,dias_habiles,remunerada').is('anulado_at',null).lte('desde',per.hasta).gte('hasta',per.desde);
+  const aus=(au||[]) as Ausencia[];setAusencias(aus);
   const ent:Record<string,Entrada>={};
   if(filas.length)for(const f of filas)ent[f.empleado_id]={dias:String(f.dias),otros:String(Math.round(f.otros_devengos)),otras:String(Math.round(f.otras_deducciones)),nota:f.nota||''};
   else{
    const {data:a}=await supabase.rpc('nomina_dias_asistencia',{p_desde:per.desde,p_hasta:per.hasta});
    const dias=new Map(((a||[]) as {usuario_id:string;dias:number}[]).map(x=>[x.usuario_id,x.dias]));
-   for(const e of empleados.filter(x=>x.activo))ent[e.id]={dias:String(Math.min(diasPeriodo(per.tipo),e.usuario_id&&dias.has(e.usuario_id)?Number(dias.get(e.usuario_id)):diasPeriodo(per.tipo))),otros:'0',otras:'0',nota:''};
-   if(Object.keys(ent).length)setAviso('Días tomados de Control de asistencia (o el periodo completo si la empleada no tiene usuario del ERP). Revísalos y toca Guardar.');
+   for(const e of empleados.filter(x=>x.activo)){const tope=diasPeriodo(per.tipo),base=Math.min(tope,e.usuario_id&&dias.has(e.usuario_id)?Number(dias.get(e.usuario_id)):tope),nr=diasNoRemunerados(aus,e.id,per.desde,per.hasta,tope);
+    ent[e.id]={dias:String(Math.max(0,base-nr)),otros:'0',otras:'0',nota:nr?`${nr} día(s) de licencia no remunerada`:''};}
+   if(Object.keys(ent).length)setAviso('Días tomados de Control de asistencia (o el periodo completo si la empleada no tiene usuario del ERP), menos las licencias no remuneradas de Vacaciones e incapacidades. Revísalos y toca Guardar.');
   }
   setEntradas(ent);
   const {data:m}=await supabase.from('caja_movimientos').select('id,sede_id,fecha,valor,descripcion').eq('categoria','Nómina / anticipos').eq('tipo','egreso').is('anulado_at',null).is('origen',null).gte('fecha',per.desde).lte('fecha',per.hasta).order('fecha');
@@ -173,7 +177,7 @@ function Liquidacion({empleados,sedes,cuentas}:{empleados:Empleado[];sedes:Sede[
      <th className="p-2">Otros devengos</th><th className="text-right p-2">Devengado</th><th className="text-right p-2">Cesantías</th><th className="text-right p-2">Int. ces.</th><th className="text-right p-2">Prima</th><th className="text-right p-2">Vacaciones</th>
      <th className="text-right p-2">Salud</th><th className="text-right p-2">Pensión</th><th className="p-2">Otras deducciones</th><th className="text-right p-2">Total deduc.</th><th className="text-right p-2">Neto a pagar</th><th className="p-2">Nota</th>{editable&&<th/>}</tr></thead>
      <tbody>{filas.map(f=><tr key={f.empleado_id} className="border-t">
-      <td className="p-2 font-bold">{f.nombre}</td><td>{f.documento}</td><td>{f.cargo}</td><td>{sede(f.sede_id)}</td><td className="text-right p-2">{cop(f.sueldo_basico)}</td>
+      <td className="p-2 font-bold">{f.nombre}{ausencias.filter(a=>a.empleado_id===f.empleado_id).map(a=><span key={a.id} title={`${a.desde.split('-').reverse().join('/')} al ${a.hasta.split('-').reverse().join('/')}`} className={`ml-1 px-1.5 py-0.5 rounded-full text-[10px] font-black ${TIPOS_AUSENCIA[a.tipo].color}`}>{TIPOS_AUSENCIA[a.tipo].label} · {diasCruce(a.desde,a.hasta,periodo.desde,periodo.hasta)} d</span>)}</td><td>{f.documento}</td><td>{f.cargo}</td><td>{sede(f.sede_id)}</td><td className="text-right p-2">{cop(f.sueldo_basico)}</td>
       <td className="p-2">{editable?<input type="number" min={0} max={diasPeriodo(periodo.tipo)} className={`${celda} w-14`} value={entradas[f.empleado_id]?.dias} onChange={e=>set(f.empleado_id,'dias',e.target.value)}/>:f.dias}</td>
       <td className="text-right p-2">{cop(f.basico)}</td><td className="text-right p-2">{cop(f.aux_transporte)}</td>
       <td className="p-2">{editable?<MoneyInput className={celda} value={entradas[f.empleado_id]?.otros} onChange={e=>set(f.empleado_id,'otros',e.target.value)}/>:cop(f.otros_devengos)}</td>

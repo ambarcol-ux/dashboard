@@ -24,7 +24,7 @@ const MANUAL_DATA = [
         '**Paso 4 · Marketing:** **ESTUDIO DE CONTENIDO**, **REDES SOCIALES**, **CORREO**, **PROMOCIONES** y **ANUNCIOS**.',
         '**Paso 5 · Inventario y operaciones:** **GESTIÓN DE INVENTARIO**, **AGENDA DE VESTIDOS** y **TRASLADOS**; luego **PANEL GENERAL** y **TIPOS DE RETABLO** (retablos) y **ADAPTACIONES Y CONFECCIÓN**.',
         '**Paso 6 · Finanzas:** **CUENTAS POR COBRAR**, **CIERRES DE CAJA**, **BANCOS Y CONCILIACIÓN**, **PAGOS FIJOS DE SEDE**, **GASTOS, SEDES Y SOCIOS**, **DEPÓSITOS Y DEVOLUCIONES**, **FACTURACIÓN POR SEDE** y los tres de proveedores (**CATÁLOGO DE PROVEEDORES**, **GESTIÓN DE PROVEEDORES**, **PAGOS A PROVEEDORES**).',
-        '**Paso 7 · Equipo, reportes y configuración:** **DOCUMENTOS DE LA MARCA**; **CONTROL DE ASISTENCIA**, **NÓMINA** y **EQUIPO Y ACCESOS**; **TABLERO CEO Y REPORTES**; **CONFIGURACIÓN BASE**, **CLÁUSULAS DEL CONTRATO**, **INTEGRACIONES** e **HISTORIAL Y AUDITORÍA**.',
+        '**Paso 7 · Equipo, reportes y configuración:** **DOCUMENTOS DE LA MARCA**; **CONTROL DE ASISTENCIA**, **NÓMINA**, **CONTRATOS LABORALES**, **VACACIONES E INCAPACIDADES** y **EQUIPO Y ACCESOS**; **TABLERO CEO Y REPORTES**; **CONFIGURACIÓN BASE**, **CLÁUSULAS DEL CONTRATO**, **INTEGRACIONES** e **HISTORIAL Y AUDITORÍA**.',
         '**Paso 8 · Abajo del menú:** **MANUAL DE USUARIO**, **MI PERFIL** y **CERRAR SESIÓN**.',
         '**Paso 9 · Lo que ves depende de tu rol:** cada persona ve solo los módulos de su rol y su sede. Si te falta uno que necesitas, pídelo a administración (se da en **EQUIPO Y ACCESOS**).'
       ] },
@@ -1417,7 +1417,7 @@ const MANUAL_DATA = [
       ] },
       { type: 'steps', title: '📝 Liquidar y pagar la nómina', items: [
         '**Paso 1 · Periodo:** pestaña **Liquidación**, elige el **Mes** y el **Periodo** (**Mensual**, **1.ª quincena** o **2.ª quincena**) y toca **Abrir nómina**.',
-        '**Paso 2 · Revisar días:** los **Días** salen de Control de asistencia (o el periodo completo si la empleada no tiene usuario). Corrígelos si hace falta.',
+        '**Paso 2 · Revisar días:** los **Días** salen de Control de asistencia (o el periodo completo si la empleada no tiene usuario), menos las **licencias no remuneradas** registradas en Vacaciones e incapacidades. Junto al nombre aparecen las vacaciones, incapacidades y licencias del periodo. Corrígelos si hace falta.',
         '**Paso 3 · Bonos y descuentos:** escribe bonos o comisiones en **Otros devengos** y anticipos o préstamos en **Otras deducciones**, con su **Nota**. El recuadro amarillo muestra los bonos y anticipos que se sacaron de la caja en el periodo.',
         '**Paso 4 · Guardar:** toca **Guardar**.',
         '**Paso 5 · Aprobar:** toca **Aprobar nómina**. Si hay que cambiar algo, toca **Volver a borrador**.',
@@ -1426,6 +1426,51 @@ const MANUAL_DATA = [
       ] },
       { type: 'warning', title: '⚠️ ¡Ojo con esto!', content: 'Cesantías, intereses, prima y vacaciones son **provisiones**: se muestran pero no se restan del neto. Salud y pensión son 4 % cada una sobre el básico más otros devengos (el auxilio de transporte no cuenta). El **salario mínimo** y el **auxilio de transporte** se actualizan cada enero en **Configuración base › Parámetros**. Una nómina pagada ya no se puede cambiar. El día de caja de cada sede debe estar abierto para registrar el pago.' },
       { type: 'example', title: '💡 Ejemplo práctico', content: 'Diciembre, mensual: una asesora con sueldo de $1.750.905 y 30 días recibe $249.095 de auxilio; devengado $2.000.000; salud y pensión $70.036 cada una; neto $1.859.928. Si tuvo un anticipo de $100.000 en la caja, escríbelo en Otras deducciones y el neto queda en $1.759.928.' }
+    ]
+  },
+  {
+    id: 'contratos_laborales',
+    title: '📄 Contratos laborales',
+    description: 'Tipo de contrato, fechas, periodo de prueba, contrato firmado, prórrogas, otrosíes y terminación de cada empleada.',
+    icon: <ShieldCheck className="w-5 h-5" />,
+    sections: [
+      { type: 'intro', title: '🎯 ¿Para qué sirve?', content: 'Tener el contrato de cada empleada al día y que ningún contrato a término fijo se renueve solo por olvido. El ERP avisa **45 días antes** de que venza un contrato y **15 días antes** de que termine el periodo de prueba. Solo lo ven **administración** y **contabilidad**.' },
+      { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **RECURSOS HUMANOS › CONTRATOS LABORALES**. Las empleadas se crean antes en **NÓMINA › Empleadas**.' },
+      { type: 'steps', title: '📝 Registrar el contrato', items: [
+        '**Paso 1 · Abrir:** en la tarjeta de la empleada toca **Registrar contrato**.',
+        '**Paso 2 · Tipo:** elige **Término fijo**, **Término indefinido**, **Obra o labor**, **Aprendizaje (SENA)** o **Prestación de servicios**.',
+        '**Paso 3 · Fechas:** escribe la **Fecha de inicio**, la **Fecha de fin** (si aplica) y el **Fin del periodo de prueba** (máximo 2 meses).',
+        '**Paso 4 · Archivo:** sube el **Contrato firmado** en PDF o foto.',
+        '**Paso 5 · Guardar:** toca **Guardar**. La tarjeta muestra si está **Vigente**, **por vencer** o **vencido**.'
+      ] },
+      { type: 'steps', title: '📝 Prórroga, otrosí y terminación', items: [
+        '**Prórroga:** toca **Prórroga**, escribe la **Nueva fecha de fin** y sube el documento firmado.',
+        '**Otrosí:** toca **Otrosí** y escribe qué cambia (sueldo, cargo, horario). Si cambia el sueldo o el cargo, actualízalo también en **Nómina › Empleadas**.',
+        '**Terminar:** toca **Terminar contrato**, escribe el **Último día de trabajo** y el **Motivo**. La empleada queda inactiva en Nómina; liquida su último periodo y sus prestaciones.',
+        '**Historial:** toca **Historial** para ver todos los documentos del contrato.'
+      ] },
+      { type: 'warning', title: '⚠️ ¡Ojo con esto!', content: 'Un contrato a **término fijo** se prorroga solo por el mismo tiempo si no se avisa por escrito con **30 días** de anticipación que no se renueva. Cuando el aviso diga «ya pasó el plazo de preaviso», revisa con contabilidad antes de terminarlo. Los archivos solo los abren administración y contabilidad.' },
+      { type: 'example', title: '💡 Ejemplo práctico', content: 'El contrato de una asesora vence el 31/12. Desde el 17/11 aparece el aviso «1 contrato por revisar». Si sigue, registras la **Prórroga** hasta el 30/06 con el documento firmado; si no, le entregas el preaviso antes del 01/12 y el 31/12 registras **Terminar contrato**.' }
+    ]
+  },
+  {
+    id: 'ausencias',
+    title: '🏖️ Vacaciones e incapacidades',
+    description: 'Vacaciones, incapacidades y licencias con su soporte, saldo de vacaciones y calendario de ausencias por sede.',
+    icon: <CalendarDays className="w-5 h-5" />,
+    sections: [
+      { type: 'intro', title: '🎯 ¿Para qué sirve?', content: 'Registrar cada ausencia de las empleadas con su soporte, saber cuántos días de vacaciones tiene cada una y ver en un calendario quién falta en cada sede para planear los turnos. Las **licencias no remuneradas** se descuentan solas en **Nómina**. Solo lo ven **administración** y **contabilidad**.' },
+      { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **RECURSOS HUMANOS › VACACIONES E INCAPACIDADES**. Pestañas **Registro**, **Saldo de vacaciones** y **Calendario del mes**.' },
+      { type: 'steps', title: '📝 Registrar una ausencia', items: [
+        '**Paso 1 · Abrir:** pestaña **Registro** 👉 **+ Registrar ausencia**.',
+        '**Paso 2 · Datos:** elige la **Empleada** y el **Tipo**: vacaciones, incapacidad EPS o ARL, licencia de maternidad o paternidad, luto, calamidad doméstica, permiso remunerado o licencia no remunerada.',
+        '**Paso 3 · Fechas:** escribe **Desde** y **Hasta (incluido)**. En vacaciones el ERP sugiere los **días hábiles** (lunes a sábado sin festivos) y muestra el saldo.',
+        '**Paso 4 · Soporte:** en incapacidades escribe la **EPS** o **ARL** y sube la incapacidad. En vacaciones, la solicitud firmada.',
+        '**Paso 5 · Guardar:** toca **Guardar**. Si las fechas se cruzan con otra ausencia de la misma empleada, el ERP no deja guardar.',
+        '**Corregir:** toca **Editar**, o **Anular** con el motivo si se registró por error.'
+      ] },
+      { type: 'warning', title: '⚠️ ¡Ojo con esto!', content: 'Vacaciones: **15 días hábiles por año** trabajado, contados desde la fecha de ingreso; un saldo en ámbar es un año o más pendiente y conviene programarlas. Incapacidad por enfermedad general: los **2 primeros días** los paga la empresa y desde el **3.º** la EPS; contabilidad hace el cobro con el soporte. Accidente laboral: la ARL paga desde el día siguiente.' },
+      { type: 'example', title: '💡 Ejemplo práctico', content: 'Una asesora de Bogotá toma vacaciones del 07/12 al 13/12: el ERP cuenta 5 días hábiles (el 08/12 es festivo y el domingo no cuenta) y le quedan 10. En el calendario de diciembre de Bogotá aparece en azul esa semana, y en Nómina sale junto a su nombre «Vacaciones · 7 d» sin descontarle días.' }
     ]
   },
   {
