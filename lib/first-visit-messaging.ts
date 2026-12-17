@@ -36,13 +36,13 @@ export function recoveryV2Payload(c:NotificationVisit,lang='es_CO'){
 }
 /** Same reminder with a third button «No puedo» (see docs/plantillas-whatsapp.md); used first, the two-button one is the fallback. */
 /** Promotion campaign to past first visits that did not rent (rows «promo_campana»): the approved promo template with
- *  «Quiero mi cita · No recibir más» (pr_cita / pr_baja, answered by handleCrmButtons). «promo» is the benefit sentence. */
+ *  «Quiero mi cita · No recibir más» (pr_vcita / pr_vbaja, answered by handleCrmButtons: the first one also sends the campaign image). «promo» is the benefit sentence. */
 export const PROMO_CAMPAIGN_TYPE='promo_campana',PROMO_CAMPAIGN_TEMPLATE='ambar_seguimiento_promo_botones';
 export const promoCampaignText=(c:NotificationVisit,site:string,promo:string)=>`Hola ${c.cliente_nombre.split(' ')[0]} 💛 Soy de Ámbar Couture ${site}. ¿Ya encontraste tu vestido? Tenemos ${promo}. Toca un botón y te ayudamos.\n[Quiero mi cita · No recibir más]`;
 export function promoCampaignPayload(c:NotificationVisit,site:string,promo:string,lang='es_CO'){
  return {messaging_product:'whatsapp',to:whatsappPhone(c.telefono),type:'template',template:{name:PROMO_CAMPAIGN_TEMPLATE,language:{code:lang},components:[
   {type:'body',parameters:[c.cliente_nombre.split(' ')[0]||'hola',site,promo].map(text=>({type:'text',text}))},
-  ...['pr_cita','pr_baja'].map((payload,i)=>({type:'button',sub_type:'quick_reply',index:String(i),parameters:[{type:'payload',payload}]}))]}};
+  ...['pr_vcita','pr_vbaja'].map((payload,i)=>({type:'button',sub_type:'quick_reply',index:String(i),parameters:[{type:'payload',payload}]}))]}};
 }
 export const REMINDER_CONFIRM_V2_TEMPLATE='ambar_recordatorio_confirmar_v2';
 /** Reminders with the store's phone (see docs/plantillas-whatsapp.md); while Meta has not approved them, the previous ones go out. */

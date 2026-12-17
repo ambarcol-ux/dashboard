@@ -257,9 +257,15 @@ export async function handleCrmButtons(db:SupabaseClient,settings:{token:string;
  for(const a of acciones){
   try{
    let texto='',waId='';
-   if(a.accion==='crm_agendar'||a.accion==='pr_cita'){
+   if(a.accion==='crm_agendar'||a.accion==='pr_cita'||a.accion==='pr_vcita'){
+    // Campaign «¿Y si todavía puede ser tuyo?» (pr_vcita): first its image with the 30% promotion, then the booking link.
+    if(a.accion==='pr_vcita'){
+     const caption='Tu 30% de descuento en tu nueva factura de alquiler de vestidos de gala y XV, hasta el 31 de diciembre 💛';
+     const imgId=await sendWhatsappImage(settings,a.telefono,`${origin}/campanas/vuelve30.jpg`,caption).catch(()=>null);
+     if(imgId)await db.from('whatsapp_mensajes').insert({conversacion_id:a.conversacion,wa_id:imgId,direccion:'saliente',origen:'erp',tipo:'automatico',texto:`📷 ${caption}`,estado:'sent',created_at:new Date().toISOString()});
+    }
     texto='¡Con gusto! 💛 Elige el día y la hora de tu cita aquí:';
-    waId=await sendWhatsappButtons(settings,a.telefono,texto,{titulo:'📅 Agendar mi cita',url:`${origin}/agendar-primera-cita?o=${a.accion==='pr_cita'?'wa_promo':'wa_crm'}`});
+    waId=await sendWhatsappButtons(settings,a.telefono,texto,{titulo:'📅 Agendar mi cita',url:`${origin}/agendar-primera-cita?o=${a.accion==='crm_agendar'?'wa_crm':'wa_promo'}`});
    }else if(a.accion==='crm_ver'){
     const {data:cat}=await db.from('catalogos_publicos').select('token,titulo').eq('activo',true).match(a.sede_id?{sede_id:a.sede_id}:{}).limit(1).maybeSingle();
     texto='Aquí tienes nuestros vestidos 👗 Si alguno te gusta, cuéntame y te agendamos para que te lo pruebes.';
@@ -284,7 +290,8 @@ export async function handleCrmButtons(db:SupabaseClient,settings:{token:string;
     }else if(res.siguiente===undefined&&r&&/^evs_(exc|bien)/.test(a.accion)){
      texto=`¡Gracias, ${nombre}! 💛 Nos alegra mucho haberte acompañado.`;waId=await sendWhatsappText(settings,a.telefono,texto);
     }else continue;
-   }else if(a.accion==='crm_no'||a.accion==='pr_baja'){
+   }else if(a.accion==='crm_no'||a.accion==='pr_baja'||a.accion==='pr_vbaja'){
+    if(a.accion==='pr_vbaja')a.accion='pr_baja';
     await db.rpc('crm_cerrar_por_clienta',{p_conv:a.conversacion});
     if(a.accion==='pr_baja')await db.rpc('revocar_comercial_por_telefono',{p_telefono:a.telefono,p_origen:'boton'});
     texto=a.accion==='pr_baja'?'Listo, no te enviaremos más promociones. Si algún día necesitas un vestido, aquí estaremos 💛':'Entendido, no te escribiremos más por ahora. Si algún día necesitas un vestido, aquí estaremos 💛';
