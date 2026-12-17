@@ -73,6 +73,8 @@ import Link from 'next/link';
 import ContractTemplate, { ContractData } from '@/components/ContractTemplate';
 import { CONTRACT_EXTRAS_SELECT, contractExtras } from '@/lib/contract-extras';
 import Sidebar from '@/components/Sidebar';
+import RecepcionFotos from '@/components/arreglos/RecepcionFotos';
+import { subirMediaRecepcion } from '@/components/arreglos/ArregloFotos';
 import ContractSuppliers from '@/components/suppliers/ContractSuppliers';
 import { panelAccess } from '@/lib/panel-access';
 
@@ -193,6 +195,8 @@ export default function DashboardPage() {
     detalles_danos: '',
     dias_estimados: 2
   });
+  const [triageFotos, setTriageFotos] = useState<File[]>([]);
+  const [triageVideo, setTriageVideo] = useState<File | null>(null);
 
   const [modalLoading, setModalLoading] = useState(false);
   const [showRemoveModal, setShowRemoveModal] = useState(false);
@@ -1063,6 +1067,8 @@ export default function DashboardPage() {
     }
 
     setTriageContract(contrato);
+    setTriageFotos([]);
+    setTriageVideo(null);
     setTriageForm({
       tipo: 'Lavandería',
       detalles_danos: '',
@@ -1086,6 +1092,10 @@ export default function DashboardPage() {
 
     if (triageForm.tipo === 'Sastrería' && !triageForm.detalles_danos) {
       toast.error('Por favor detalla los daños para sastrería');
+      return;
+    }
+    if (triageForm.tipo === 'Sastrería' && triageFotos.length === 0) {
+      toast.error('Con daños, sube al menos una foto del vestido como llegó.');
       return;
     }
     
@@ -1121,6 +1131,10 @@ export default function DashboardPage() {
         .eq('id', triageContract.id);
       if (contractError) throw contractError;
 
+      // Photos and video of how the dress came back (private bucket of repairs), saved on each maintenance row.
+      const primerVestido = dresses.map((d: any) => d.vestido_id).find(Boolean);
+      const mediaRecepcion = primerVestido && (triageFotos.length || triageVideo) ? await subirMediaRecepcion(primerVestido, triageFotos, triageVideo) : [];
+
       // 2. Process EACH dress in the contract
       for (const item of dresses) {
         // vId must be the clean identifier (BIGINT ID or UUID string)
@@ -1137,7 +1151,8 @@ export default function DashboardPage() {
           tipo: triageForm.tipo.toUpperCase(),
           dias_estimados: Number(triageForm.dias_estimados),
           estado: 'en proceso',
-          descripcion_danos: triageForm.detalles_danos || null
+          descripcion_danos: triageForm.detalles_danos || null,
+          ...(mediaRecepcion.length ? { fotos_antes: mediaRecepcion } : {})
         };
 
         console.log('Payload a enviar (mantenimiento_bitacora):', payload);
@@ -3946,6 +3961,8 @@ export default function DashboardPage() {
                           </div>
                         )}
 
+                        <RecepcionFotos contratoId={selectedContract.id} />
+
                         {/* Timeline: BITACORA AUTOMÁTICA */}
                         {drawerHistory.map((h, i) => {
                           const isPayment = h.accion === 'Abono Registrado';
@@ -4515,6 +4532,18 @@ export default function DashboardPage() {
                           </div>
                        </div>
                     )}
+
+                    <div className="space-y-2">
+                       <label className="block text-sm font-black text-gray-700 uppercase tracking-wider ml-1">Fotos de cómo llegó{triageForm.tipo === 'Sastrería' ? ' *' : ' (recomendado)'} · {triageFotos.length}/5</label>
+                       <input type="file" accept="image/*" capture="environment" multiple disabled={triageFotos.length >= 5}
+                         onChange={(e) => { const arr = Array.from(e.target.files || []); if (arr.length + triageFotos.length > 5) toast.error('Máximo 5 fotos.'); setTriageFotos(prev => [...prev, ...arr].slice(0, 5)); e.target.value = ''; }}
+                         className="block w-full text-sm" />
+                       {triageFotos.length > 0 && <div className="flex flex-wrap gap-2">{triageFotos.map((f, i) => <span key={i} className="px-2 py-1 bg-rose-50 border border-rose-200 rounded-lg text-xs font-semibold text-rose-700 flex items-center gap-1">{f.name.substring(0, 12)}… <button type="button" onClick={() => setTriageFotos(triageFotos.filter((_, ix) => ix !== i))} aria-label="Quitar foto"><X className="w-3 h-3" /></button></span>)}</div>}
+                       <label className="block text-sm font-black text-gray-700 uppercase tracking-wider ml-1 mt-2">Video corto (opcional, hasta 50 MB)</label>
+                       <input type="file" accept="video/*" capture="environment" onChange={(e) => setTriageVideo(e.target.files?.[0] || null)} className="block w-full text-sm" />
+                       {triageVideo && <span className="inline-flex px-2 py-1 bg-rose-50 border border-rose-200 rounded-lg text-xs font-semibold text-rose-700 items-center gap-1">🎬 {triageVideo.name.substring(0, 16)}… <button type="button" onClick={() => setTriageVideo(null)} aria-label="Quitar video"><X className="w-3 h-3" /></button></span>}
+                       <p className="text-xs text-gray-500 ml-1">Toma las fotos con buena luz: frente, espalda y de cerca cualquier mancha o roto. Se comparan con las fotos de la entrega.</p>
+                    </div>
 
                     <div>
                        <label className="block text-sm font-black text-gray-700 uppercase tracking-wider mb-2 ml-1">Días Estimados fuera de Inventario</label>
