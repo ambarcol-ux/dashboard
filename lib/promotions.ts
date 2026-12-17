@@ -20,7 +20,8 @@ const TIPO_ID:[RegExp,number][]=[[/xv|quince/i,2],[/novia/i,1],[/gala|grado/i,3]
 export function promoForGreeting(promos:Promotion[]|null,sedeId:string|null,tipoVestido:string|null){
  const tipo=TIPO_ID.find(([re])=>re.test(String(tipoVestido||'')))?.[1];
  if(!promos||!tipo)return null;
- const p=promos.filter(x=>promoApplies(x,{sede:sedeId,tipos:[tipo]})).sort((a,b)=>a.hasta.localeCompare(b.hasta))[0];
+ // Promotions with a code belong to a campaign: they are not offered in the general follow-ups.
+ const p=promos.filter(x=>!x.codigo&&promoApplies(x,{sede:sedeId,tipos:[tipo]})).sort((a,b)=>a.hasta.localeCompare(b.hasta))[0];
  if(!p)return null;
  const fin=Date.parse(p.hasta+'T12:00:00Z')-Date.now()<90*86400000?` hasta el ${new Date(p.hasta+'T12:00:00Z').toLocaleDateString('es-CO',{day:'numeric',month:'long',timeZone:'UTC'})}`:'';
  return `${p.nombre.replace(/\s*\([^)]*\)\s*$/,'')}${fin}`;
