@@ -2,6 +2,8 @@ import {createClient} from '@supabase/supabase-js';
 import {visitManagementLink} from '@/lib/first-visit-links';
 import {confirmationPayload,isTemplateError,whatsappPayload,reminderConfirmPayload,postVisitPayload,reviewPayload,rescheduleChoices,todayReminderPayload,TODAY_REMINDER_TEMPLATE,REVIEW_TEMPLATE,VISIT_SURVEY_TEMPLATE,POST_VISIT_V2_TEMPLATE,openWindowPayload,inboxCopy,REMINDER_CONFIRM_TEMPLATE,REMINDER_CONFIRM_V2_TEMPLATE,RECOVERY_TEMPLATE,recoveryV2Payload} from '@/lib/first-visit-messaging';
 import {whatsappPhone} from '@/lib/first-visit-links';
+import {PROMO_CAMPAIGN_TYPE,promoCampaignPayload,promoCampaignText} from '@/lib/first-visit-messaging';
+import {PROMO_FIELDS,promoBenefit,promoState,type Promotion} from '@/lib/promotions';
 import {claimVisitEmails,deliverVisitEmails} from '@/lib/first-visit-email';
 import {Resend} from 'resend';
 import {capiEvent,capiMessagingEvent,DEFAULT_CAPI_DATASET,type CapiJob} from '@/lib/meta-capi';
@@ -44,6 +46,9 @@ export async function POST(request:Request){
  if(!token||!phone)return Response.json({error:'Falta configurar WhatsApp.'},{status:503});
  const sites=await loadVisitSites(db);
  let sent=0,review=0;
+ // Campaign promotion (rows «promo_campana»): the one with code VUELVE30 while it is in force; read once per run.
+ let campana:Promotion|null|undefined;
+ const promoCampana=async()=>{if(campana===undefined){const {data}=await db.from('promociones').select(PROMO_FIELDS).eq('codigo','VUELVE30').eq('activo',true).maybeSingle();campana=data&&promoState(data as Promotion)==='Vigente'?data as Promotion:null;}return campana;};
  for(let i=0;i<5;i++){
   const {data:job,error}=await db.rpc('tomar_mensaje_primera_cita');if(error)return Response.json({error:'No se pudo consultar la cola'},{status:503});if(!job)break;if(job.omitido)continue;
   const {mensaje:m,cita:c,sede}=job;
@@ -56,6 +61,22 @@ export async function POST(request:Request){
     else{
      const r=await new Resend(process.env.RESEND_API_KEY).emails.send({from,to,subject:`Primera cita · ${sede} · ${c.fecha}`,text:`${c.cliente_nombre}\n${c.fecha} ${c.hora} · ${c.modalidad}\nGestionar en ${origin}/dashboard/primeras-citas`},{idempotencyKey:m.id});
      if(r.error){state='error';issue='Proveedor de correo rechazó el envío';}else{state='enviado';providerId=r.data!.id;}
+    }
+   }else if(m.tipo===PROMO_CAMPAIGN_TYPE){
+    // Not sent when the promotion ended, she revoked commercial messages or she already signed a contract after this visit.
+    const p=await promoCampana(),t=String(c.telefono).replace(/\D/g,'').slice(-10);
+    const [{count:revocada},{count:contratos}]=await Promise.all([
+     db.from('autorizaciones_datos').select('id',{count:'exact',head:true}).ilike('telefono',`%${t}`).not('comercial_revocada_at','is',null),
+     db.from('contratos').select('id',{count:'exact',head:true}).or(`cliente_whatsapp.ilike.%${t},whatsapp.ilike.%${t},primera_cita_id.eq.${c.id}`).gte('created_at',c.created_at).not('estado','in','(cancelado,anulado,borrador)')]);
+    if(!p||revocada||contratos){state='omitido';issue=!p?'La promoción de la campaña ya no está vigente':revocada?'Pidió no recibir promociones':'Ya alquiló después de esta cita';}
+    else{
+     const fin=new Date(p.hasta+'T12:00:00Z').toLocaleDateString('es-CO',{day:'numeric',month:'long',timeZone:'UTC'});
+     const promo=`${promoBenefit(p)}${p.beneficio_detalle?` ${p.beneficio_detalle}`:''} hasta el ${fin}`;
+     const r=await fetch(`https://graph.facebook.com/${version}/${phone}/messages`,{method:'POST',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},body:JSON.stringify(promoCampaignPayload(c,sede,promo,wa.templateLang)),signal:AbortSignal.timeout(8000)});
+     const d=await r.json().catch(()=>({}));
+     if(r.ok&&d.messages?.[0]?.id){state='enviado';providerId=d.messages[0].id;template='ambar_seguimiento_promo_botones';copy=promoCampaignText(c,sede,promo);}
+     else if(r.status>=400&&r.status<500){state='error';issue=isTemplateError(d.error?.code)?'Falta aprobación de la plantilla de promoción en Meta':`Meta rechazó el envío: ${String(d.error?.message||r.status).slice(0,160)}`;}
+     else issue='Respuesta incierta del proveedor; revisar antes de reintentar';
     }
    }else{
     const link=visitManagementLink(origin,c.id,Date.parse(c.fecha+'T23:59:59-05:00')+30*86400000,process.env.FIRST_VISIT_LINK_SECRET||key);

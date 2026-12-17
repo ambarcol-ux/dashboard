@@ -1142,7 +1142,8 @@ const MANUAL_DATA = [
         '**Paso 4 · Vigencia:** escribe **Desde** y **Hasta**; si quieres, un **Código (opcional)**.',
         '**Paso 5 · A quién aplica:** marca **Sedes**, **Tipos** y **Categorías** (si no marcas ninguna, aplica a todas).',
         '**Paso 6 · Condiciones:** escribe las **Condiciones** y deja marcada **Activa**.',
-        '**Paso 7 · Guardar:** toca **Guardar**. Para cambiarla después usa **Editar**; para pausarla desmarca **Activa**.'
+        '**Paso 7 · Guardar:** toca **Guardar**. Para cambiarla después usa **Editar**; para pausarla desmarca **Activa**.',
+        '**Con código = promoción de campaña:** una promoción con **Código** (por ejemplo **VUELVE30**) no se ofrece en los seguimientos generales de WhatsApp; solo la reciben las clientas de su campaña. Cuando la clienta llega con esa promoción, la asesora la elige en el contrato. Al vencer la fecha **Hasta**, los mensajes pendientes de la campaña dejan de salir solos.'
       ] },
       { type: 'steps', title: '📝 Ajustar una automatización (administración)', items: [
         '**Paso 1 · Abrir:** entra a **CORREO**, pestaña **Automatizaciones**.',
