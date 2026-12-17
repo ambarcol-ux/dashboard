@@ -191,7 +191,7 @@ export const PROTOCOLOS=[
    '**Paso 1 · Abrir el contrato:** menú **DEPÓSITOS Y DEVOLUCIONES** y busca el contrato por número o nombre de la clienta. El vestido debe figurar **devuelto**.',
    '**Paso 2 · Primero el ingreso:** si en **Depósito pactado / pagado** ya dice pagado completo, pasa al paso 3. Si falta, toca **Pago de depósito** con valor, medio, cuenta, la **fecha real** en que pagó (hoy o una fecha pasada) y el comprobante.',
    '**Paso 3 · Aprobar la devolución:** toca **Aprobar devolución del depósito** y, si hubo daños, escribe el descuento y su motivo.',
-   '**Paso 4 · Si fue en efectivo:** toca **Registrar devolución en efectivo**, pon la **fecha real** de la devolución y adjunta el **recibo firmado** por la clienta.',
+   '**Paso 4 · Si fue en efectivo:** toca **Registrar devolución en efectivo**, pon la **fecha real** de la devolución y adjunta el **recibo firmado** por la clienta. Se puede devolver en efectivo aunque el depósito haya entrado por transferencia; esa plata sale de la caja del día.',
    '**Paso 5 · Si fue por transferencia:** llena los datos del titular y guarda; luego, en la solicitud, toca **Pagar** con la **fecha real** de la transferencia y su comprobante.',
    '**Paso 6 · Confirmar:** marca que el vestido se recibió y guarda. Queda **Devuelto** y la salida entra en la caja de ese día.',
    '**Paso 7 · Si la caja de ese día ya está cerrada:** la líder la reabre, registra la devolución y la vuelve a cerrar con su conteo.',
