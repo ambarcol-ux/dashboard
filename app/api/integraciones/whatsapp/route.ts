@@ -152,7 +152,17 @@ export async function POST(request:Request){
   if(!token||!cfg.phone_number_id||!cfg.waba_id)return publicReply({error:'Primero guarda el número, la cuenta y el token.'},400);
   const get=async(path:string)=>{const r=await fetch(`https://graph.facebook.com/${version}/${path}`,{headers:{Authorization:`Bearer ${token}`},signal:AbortSignal.timeout(15000)});const d=await r.json().catch(()=>({}));return {ok:r.ok,d:d as Record<string,unknown>};};
   const fail=async(error:string)=>{await db.from('integraciones').update({estado:'error',ultimo_error:error,probado_at:new Date().toISOString()}).eq('id','whatsapp');return publicReply({error},400);};
-  const phone=await get(`${cfg.phone_number_id}?fields=display_phone_number,verified_name,quality_rating`);
+  // Reconnect a number that Meta reports as not registered (#133010): /register with the two-step PIN typed by administración (never stored).
+  if(body.accion==='reconectar'){
+   const pin=String(body.pin||'');if(!/^\d{6}$/.test(pin))return publicReply({error:'El PIN debe tener 6 números.'},400);
+   const r=await fetch(`https://graph.facebook.com/${version}/${cfg.phone_number_id}/register`,{method:'POST',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},body:JSON.stringify({messaging_product:'whatsapp',pin}),signal:AbortSignal.timeout(20000)});
+   const d=await r.json().catch(()=>({})) as {error?:{message?:string;code?:number}};
+   if(!r.ok)return publicReply({error:`Meta no reconectó el número${d.error?.code?` (#${d.error.code})`:''}: ${String(d.error?.message||'').slice(0,200)}`},400);
+   await fetch(`https://graph.facebook.com/${version}/${cfg.waba_id}/subscribed_apps`,{method:'POST',headers:{Authorization:`Bearer ${token}`},signal:AbortSignal.timeout(15000)}).catch(()=>null);
+   await db.from('integraciones').update({estado:'conectada',ultimo_error:null,probado_at:new Date().toISOString()}).eq('id','whatsapp');
+   return publicReply({ok:true,detalle:'Número reconectado en Meta.'});
+  }
+  const phone=await get(`${cfg.phone_number_id}?fields=display_phone_number,verified_name,quality_rating,status,platform_type`);
   if(!phone.ok)return fail(`Meta no reconoce el número o el token: ${String((phone.d.error as {message?:string})?.message||'').slice(0,160)}`);
   const numbers=await get(`${cfg.waba_id}/phone_numbers?fields=id`);
   if(!numbers.ok)return fail('El token no tiene acceso a esa cuenta de WhatsApp Business.');
@@ -166,6 +176,6 @@ export async function POST(request:Request){
   const missing=REQUIRED.filter(t=>!approved.has(t)),optional=OPTIONAL.filter(t=>!approved.has(t));
   if(missing.length)return fail(`Faltan plantillas aprobadas en esa cuenta: ${missing.join(', ')}.`);
   await db.from('integraciones').update({estado:'conectada',ultimo_error:optional.length?`Aviso: sin aprobar ${optional.join(', ')} (se usa la confirmación corta).`:null,probado_at:new Date().toISOString()}).eq('id','whatsapp');
-  return publicReply({ok:true,detalle:`${String(phone.d.verified_name||'')} · ${String(phone.d.display_phone_number||'')} · calidad ${String(phone.d.quality_rating||'—')}`,avisos:optional});
+  return publicReply({ok:true,detalle:`${String(phone.d.verified_name||'')} · ${String(phone.d.display_phone_number||'')} · calidad ${String(phone.d.quality_rating||'—')} · estado ${String(phone.d.status||'—')}${phone.d.platform_type&&phone.d.platform_type!=='CLOUD_API'?` (${String(phone.d.platform_type)})`:''}`,avisos:optional});
  }catch{return publicReply({error:'El servicio no está disponible.'},503);}
 }
