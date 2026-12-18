@@ -27,8 +27,11 @@ export default function LoginPage() {
     if(!token){
       const n=new URLSearchParams(window.location.search).get('next')||'';
       const destino=/^\/(?!\/)/.test(n)&&!n.startsWith('/login')?n:'/dashboard';
-      void supabase.auth.getSession().then(({data})=>{
+      void supabase.auth.getSession().then(async({data})=>{
         const ses=data.session;if(!ses||(ses.expires_at??0)*1000<=Date.now())return;
+        // A session closed on the server (session_not_found) still looks valid locally: drop it instead of looping login ↔ dashboard.
+        const {error:userError}=await supabase.auth.getUser(ses.access_token);
+        if(userError){await supabase.auth.signOut({scope:'local'}).catch(()=>null);document.cookie='sb-access-token=; path=/; max-age=0';return;}
         document.cookie=`sb-access-token=${ses.access_token}; path=/; max-age=${Math.max(0,(ses.expires_at??0)-Math.floor(Date.now()/1000))}; SameSite=Lax${location.protocol==='https:'?'; Secure':''}`;
         window.location.replace(destino);
       }).catch(()=>null);
