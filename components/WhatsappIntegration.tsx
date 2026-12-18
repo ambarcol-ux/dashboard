@@ -32,6 +32,9 @@ export default function WhatsappIntegration(){
   if(error){toast.error(error.message);return;}setToken('');toast.success('Guardado. Pulsa «Probar conexión»: hasta entonces el ERP sigue usando la configuración anterior.');void load();};
  const test=async()=>{setBusy('probar');try{const {data}=await supabase.auth.getSession();const r=await fetch('/api/integraciones/whatsapp',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${data.session?.access_token||''}`},body:'{}'});
   const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'No se pudo probar.');toast.success(`Conectada: ${d.detalle}. Desde ahora el ERP envía por este número.`);}catch(e){toast.error(e instanceof Error?e.message:'No se pudo probar.');}setBusy('');void load();};
+const reconnect=async()=>{const pin=(window.prompt('PIN de 6 números de la verificación en dos pasos del número (WhatsApp Manager › número › Verificación en dos pasos). No se guarda.')||'').trim();if(!pin)return;
+  setBusy('reconectar');try{const {data}=await supabase.auth.getSession();const r=await fetch('/api/integraciones/whatsapp',{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${data.session?.access_token||''}`},body:JSON.stringify({accion:'reconectar',pin})});
+  const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||'No se pudo reconectar.');toast.success('Número reconectado. Pulsa «Probar conexión» para confirmar.');}catch(e){toast.error(e instanceof Error?e.message:'No se pudo reconectar.');}setBusy('');void load();};
 const connect=async()=>{
   if(!/^\d{5,30}$/.test(coex.app_id)||!/^\d{5,30}$/.test(coex.config_id)){toast.error('Escribe el ID de la app y el ID de configuración (solo números).');return;}
   setBusy('conectar');signup.current={};
@@ -78,6 +81,7 @@ const connect=async()=>{
   <div className="flex flex-wrap gap-2">
    <button type="button" disabled={!!busy||(!row?.secreto_id&&!token)} onClick={()=>void save()} className="px-4 py-2.5 rounded-xl bg-gray-900 text-white text-sm font-black disabled:opacity-40">{busy==='guardar'?'Guardando…':'Guardar'}</button>
    <button type="button" disabled={!!busy||!row?.secreto_id} onClick={()=>void test()} className="px-4 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-black disabled:opacity-40">{busy==='probar'?'Probando…':'Probar conexión'}</button>
+   <button type="button" disabled={!!busy||!row?.secreto_id} onClick={()=>void reconnect()} title="Si WhatsApp responde «Account not registered» (#133010): vuelve a conectar el número con el PIN de verificación en dos pasos." className="px-4 py-2.5 rounded-xl border border-emerald-600 text-emerald-700 text-sm font-black disabled:opacity-40">{busy==='reconectar'?'Reconectando…':'Reconectar número'}</button>
   </div>
   <details className="border border-emerald-100 bg-emerald-50/50 rounded-2xl p-4"><summary className="cursor-pointer font-black text-sm">Conectar un número de WhatsApp Business (coexistencia)</summary>
    <p className="text-sm text-gray-600 mt-2">El número sigue funcionando en el celular y además envía desde el ERP. En Meta elige la cuenta de WhatsApp Business donde están las plantillas, la opción «Conectar tu app de WhatsApp Business» y escanea el código QR con el celular del número.</p>

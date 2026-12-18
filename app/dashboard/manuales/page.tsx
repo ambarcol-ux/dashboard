@@ -1562,6 +1562,7 @@ const MANUAL_DATA = [
         '**Paso 2 · Correo:** elige el **Proveedor**, pega la clave, escribe **Nombre del remitente** y **Correo del remitente**, y toca **Guardar**.',
         '**Paso 3 · Probar:** toca **Probar conexión** hasta que salga **Conectada**; si el proveedor lo permite, toca **Sincronizar autorizadas**.',
         '**Paso 4 · WhatsApp:** llena **Número visible**, **ID del número**, **ID de la cuenta de WhatsApp Business (WABA)** y **Token de acceso**; toca **Guardar** y luego **Probar conexión**.',
+        '**Si WhatsApp deja de enviar y recibir** (error «Account not registered» #133010): toca **Reconectar número** y escribe el **PIN de 6 números** de la verificación en dos pasos (WhatsApp Manager › número › Verificación en dos pasos). El PIN no se guarda. Luego toca **Probar conexión**: debe decir estado CONNECTED.',
         '**Paso 5 · Instagram y Messenger:** escribe el **ID de la página de Facebook** y el **Token de la página**, toca **Guardar** y **Probar conexión**.',
         '**Paso 6 · TikTok:** pega **Client key** y **Client secret**, toca **Guardar**, luego **Conectar TikTok** y **Probar conexión**.'
       ] },
