@@ -5,8 +5,9 @@ import {authorizedVisitWorker} from '@/lib/first-visit-worker-config';
 export const dynamic='force-dynamic';
 
 /** Templates the ERP sends; the first three are required, the detailed confirmations fall back to the short one. */
-const REQUIRED=['ambar_confirmacion_cita','ambar_recordatorio_cita','ambar_post_cita_asistencia'];
-const OPTIONAL=[CONFIRMATION_TEMPLATES.presencial,CONFIRMATION_TEMPLATES.virtual];
+// ambar_recordatorio_cita is only the fallback of the reminders (ambar_recordatorio_confirmar_v3/v2 go first): a missing one is a warning, not a blocker.
+const REQUIRED=['ambar_confirmacion_cita','ambar_post_cita_asistencia'];
+const OPTIONAL=['ambar_recordatorio_cita',CONFIRMATION_TEMPLATES.presencial,CONFIRMATION_TEMPLATES.virtual];
 /** Follow-up and allies templates (docs/plantillas-whatsapp.md) that the ERP can submit to Meta itself. */
 type Boton=string|{texto:string;url:string;ejemplo:string};
 const CONF_SEDE='Hola, {{1}} 👋\n\nTu cita *presencial en Ámbar Couture {{2}}* está agendada. ✨\n\n📅 *Fecha:* {{3}}\n🕒 *Hora:* {{4}}\n\n📍 *Dirección:* {{5}}\n\n🗺️ *Cómo llegar en Google Maps:*\n{{6}}\n\n📲 *¿Tienes alguna pregunta?*\nContacta a nuestra sede {{7}}: *{{8}}*\n\n*Escribir por WhatsApp:*\n{{9}}\n\n¿Nos confirmas que vienes? 👗✨';
@@ -14,7 +15,7 @@ const CONF_VIRTUAL='Hola, {{1}} 👋\n\nTu cita *virtual con Ámbar Couture* est
 // Virtual visit by WhatsApp video call: the advisor calls the customer at the time of the visit (no link).
 const CONF_VIRTUAL_WA='Hola, {{1}} 👋\n\nTu cita *virtual con Ámbar Couture* está agendada. ✨\n\n📅 *Fecha:* {{2}}\n🕒 *Hora:* {{3}}\n\n📱 A la hora de tu cita, la asesora te llama por *videollamada de WhatsApp* a este número.\n\n📲 *¿Tienes alguna pregunta?*\nContacta a nuestra sede {{4}}: *{{5}}*\n\n*Escribir por WhatsApp:*\n{{6}}\n\n¿Nos confirmas que estarás disponible? 👗✨';
 const NUEVAS:{name:string;category:'MARKETING'|'UTILITY';text:string;ejemplo:string[];botones?:Boton[];idioma?:'confirmacion'}[]=[
- // The three base templates «Probar conexión» requires (REQUIRED), so a new account can be set up from the ERP (same variables as whatsappPayload).
+ // The base templates «Probar conexión» checks (REQUIRED and the reminder fallback), so a new account can be set up from the ERP (same variables as whatsappPayload).
  {name:'ambar_confirmacion_cita',category:'UTILITY',idioma:'confirmacion',text:'Hola {{1}} 💛 Tu cita en Ámbar Couture {{2}} quedó agendada para el {{3}} a las {{4}}. ¡Te esperamos!',ejemplo:['Ana','Pereira','15/10/2026','15:00']},
  {name:'ambar_recordatorio_cita',category:'UTILITY',idioma:'confirmacion',text:'Hola {{1}} 💛 Te recordamos que en {{2}} horas es tu cita en Ámbar Couture {{3}}, el {{4}} a las {{5}}. Si necesitas cambiarla, entra aquí: {{6}}',ejemplo:['Ana','24','Pereira','15/10/2026','15:00','https://erp.ambarcouture.com/primera-cita']},
  {name:'ambar_post_cita_asistencia',category:'UTILITY',text:'Hola 💛 Gracias por agendar tu cita en Ámbar Couture. ¿Pudiste asistir?',ejemplo:[],botones:['Sí asistí','No pude ir']},
