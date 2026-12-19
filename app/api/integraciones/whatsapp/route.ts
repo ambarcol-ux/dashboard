@@ -14,6 +14,10 @@ const CONF_VIRTUAL='Hola, {{1}} 👋\n\nTu cita *virtual con Ámbar Couture* est
 // Virtual visit by WhatsApp video call: the advisor calls the customer at the time of the visit (no link).
 const CONF_VIRTUAL_WA='Hola, {{1}} 👋\n\nTu cita *virtual con Ámbar Couture* está agendada. ✨\n\n📅 *Fecha:* {{2}}\n🕒 *Hora:* {{3}}\n\n📱 A la hora de tu cita, la asesora te llama por *videollamada de WhatsApp* a este número.\n\n📲 *¿Tienes alguna pregunta?*\nContacta a nuestra sede {{4}}: *{{5}}*\n\n*Escribir por WhatsApp:*\n{{6}}\n\n¿Nos confirmas que estarás disponible? 👗✨';
 const NUEVAS:{name:string;category:'MARKETING'|'UTILITY';text:string;ejemplo:string[];botones?:Boton[];idioma?:'confirmacion'}[]=[
+ // The three base templates «Probar conexión» requires (REQUIRED), so a new account can be set up from the ERP (same variables as whatsappPayload).
+ {name:'ambar_confirmacion_cita',category:'UTILITY',idioma:'confirmacion',text:'Hola {{1}} 💛 Tu cita en Ámbar Couture {{2}} quedó agendada para el {{3}} a las {{4}}. ¡Te esperamos!',ejemplo:['Ana','Pereira','15/10/2026','15:00']},
+ {name:'ambar_recordatorio_cita',category:'UTILITY',idioma:'confirmacion',text:'Hola {{1}} 💛 Te recordamos que en {{2}} horas es tu cita en Ámbar Couture {{3}}, el {{4}} a las {{5}}. Si necesitas cambiarla, entra aquí: {{6}}',ejemplo:['Ana','24','Pereira','15/10/2026','15:00','https://erp.ambarcouture.com/primera-cita']},
+ {name:'ambar_post_cita_asistencia',category:'UTILITY',text:'Hola 💛 Gracias por agendar tu cita en Ámbar Couture. ¿Pudiste asistir?',ejemplo:[],botones:['Sí asistí','No pude ir']},
  {name:'ambar_post_evento',category:'UTILITY',text:'Hola {{1}} 💛 Esperamos que tu evento haya sido inolvidable. ¿Cómo te sentiste con el servicio de Ámbar Couture {{2}}? Tu opinión nos ayuda a mejorar.',ejemplo:['Ana','Pereira'],botones:['Excelente','Bien','Puede mejorar']},
  {name:'ambar_satisfaccion_visita',category:'UTILITY',text:'Hola {{1}} 💛 Gracias por visitar Ámbar Couture {{2}}. ¿Cómo te sentiste con la atención? Tu opinión nos ayuda a mejorar.',ejemplo:['Ana','Pereira'],botones:['Excelente','Bien','Puede mejorar']},
  {name:'ambar_cita_confirmada_virtual_v3',category:'UTILITY',idioma:'confirmacion',text:CONF_VIRTUAL_WA,ejemplo:['Andrés','15 de octubre de 2026','3:00 p. m.','Pereira','321 347 3757','https://wa.me/573213473757'],botones:['Confirmo','Cambiar hora']},
@@ -110,7 +114,7 @@ export async function POST(request:Request){
    const resultado:{plantilla:string;estado:string}[]=[];
    for(const t of NUEVAS){
     if(have.has(t.name)){resultado.push({plantilla:t.name,estado:`Ya existía (${have.get(t.name)})`});continue;}
-    const r=await call(`${waba}/message_templates`,{method:'POST',body:JSON.stringify({name:t.name,language:t.idioma==='confirmacion'?langConf:lang,category:t.category,allow_category_change:true,components:[{type:'BODY',text:t.text,example:{body_text:[t.ejemplo]}},...(t.botones?[{type:'BUTTONS',buttons:t.botones.map(b=>typeof b==='string'?{type:'QUICK_REPLY',text:b}:{type:'URL',text:b.texto,url:b.url,example:[b.ejemplo]})}]:[])]})});
+    const r=await call(`${waba}/message_templates`,{method:'POST',body:JSON.stringify({name:t.name,language:t.idioma==='confirmacion'?langConf:lang,category:t.category,allow_category_change:true,components:[{type:'BODY',text:t.text,...(t.ejemplo.length?{example:{body_text:[t.ejemplo]}}:{})},...(t.botones?[{type:'BUTTONS',buttons:t.botones.map(b=>typeof b==='string'?{type:'QUICK_REPLY',text:b}:{type:'URL',text:b.texto,url:b.url,example:[b.ejemplo]})}]:[])]})});
     resultado.push({plantilla:t.name,estado:r.ok?`Enviada a revisión (${String(r.d.status||'PENDING')})`:`Error: ${msg(r.d)}`});
    }
    return publicReply({ok:true,resultado});
