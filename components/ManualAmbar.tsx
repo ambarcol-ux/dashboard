@@ -85,6 +85,7 @@ export const PROTOCOLOS=[
   {type:'intro',title:'🎯 Para qué',content:'Cada mensaje es una clienta que quiere su vestido. La IA contesta al instante y la asesora entra cuando el chat queda marcado «Atender persona». La meta es que ningún chat se enfríe y que cada conversación termine con una cita agendada.'},
   {type:'steps',title:'📝 Cómo se hace',items:[
    '**Paso 1 · Abrir los chats:** entra a **WhatsApp 304** al llegar, a mediodía y antes de cerrar.',
+   '**Número de WhatsApp:** el WhatsApp de Ámbar es el **301 730 7411** y se atiende **solo desde el ERP**. **Nunca** instales WhatsApp ni WhatsApp Business con ese número en un celular: el número saldría del ERP y se perderían los chats.',
    '**Paso 2 · Filtrar:** elige el filtro **Atender persona** de tu sede y atiende esos primero.',
    '**Paso 3 · Leer antes de escribir:** lee el resumen de la IA y el chat; no vuelvas a preguntar lo que la clienta ya dijo. Si el motivo dice **«Falta información»**, la IA no tenía ese dato: respóndeselo tú (administración lo va cargando en sus conocimientos).',
    '**Paso 4 · Saludar y responder:** salúdala con su nombre y responde **exactamente** lo que preguntó.',
