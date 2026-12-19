@@ -20,7 +20,7 @@ const MANUAL_DATA = [
       { type: 'steps', title: '📝 Cómo está organizado el menú', items: [
         '**Paso 1 · Bloques:** el menú lateral está agrupado en bloques: **INICIO**, **VENTAS Y CRM**, **MARKETING**, **INVENTARIO**, **OPERACIONES Y LOGÍSTICA**, **FINANZAS Y CONTABILIDAD**, **DOCUMENTACIÓN DE LA MARCA**, **RECURSOS HUMANOS**, **REPORTES E INDICADORES** y **CONFIGURACIÓN**.',
         '**Paso 2 · Abrir un bloque:** toca el nombre del bloque para abrirlo o cerrarlo. El bloque del módulo donde estás se abre solo.',
-        '**Paso 3 · Ventas y CRM:** aquí están **PRIMERAS VISITAS**, **WHATSAPP 304**, **PIPELINE**, **CALENDARIO CONTRATOS**, **PEDIDOS ESTRENE**, **METAS Y VENTAS**, **ALIADOS**, **PLAN AHORRO XV** y **CATÁLOGO**.',
+        '**Paso 3 · Ventas y CRM:** aquí están **PRIMERAS VISITAS**, **WHATSAPP**, **PIPELINE**, **CALENDARIO CONTRATOS**, **PEDIDOS ESTRENE**, **METAS Y VENTAS**, **ALIADOS**, **PLAN AHORRO XV** y **CATÁLOGO**.',
         '**Paso 4 · Marketing:** **ESTUDIO DE CONTENIDO**, **REDES SOCIALES**, **CORREO**, **PROMOCIONES** y **ANUNCIOS**.',
         '**Paso 5 · Inventario y operaciones:** **GESTIÓN DE INVENTARIO**, **AGENDA DE VESTIDOS** y **TRASLADOS**; luego **PANEL GENERAL** y **TIPOS DE RETABLO** (retablos) y **ADAPTACIONES Y CONFECCIÓN**.',
         '**Paso 6 · Finanzas:** **CUENTAS POR COBRAR**, **CIERRES DE CAJA**, **BANCOS Y CONCILIACIÓN**, **PAGOS FIJOS DE SEDE**, **GASTOS, SEDES Y SOCIOS**, **DEPÓSITOS Y DEVOLUCIONES**, **FACTURACIÓN POR SEDE** y los tres de proveedores (**CATÁLOGO DE PROVEEDORES**, **GESTIÓN DE PROVEEDORES**, **PAGOS A PROVEEDORES**).',
@@ -163,7 +163,7 @@ const MANUAL_DATA = [
         '**Paso 1 · Ver lo de hoy:** toca la pestaña **Seguimientos** y en **Estado** elige **Hoy y vencidos**.',
         '**Paso 2 · Buscar a una clienta:** escribe en **Buscar** su nombre, celular, cédula o contrato. También encuentra los seguimientos cerrados.',
         '**Paso 3 · Abrir:** toca **Gestionar / historial**.',
-        '**Paso 4 · Contactarla:** toca **Llamar** o **WhatsApp** (abre su chat del 304 en el ERP).',
+        '**Paso 4 · Contactarla:** toca **Llamar** o **WhatsApp** (abre su chat de WhatsApp en el ERP).',
         '**Paso 5 · Anotar:** en **Registrar seguimiento** escribe la **Conclusión de lo hablado** y elige **Canal** y **Resultado** si aparecen.',
         '**Paso 6 · Guardar:** toca **Registrar seguimiento**.',
         '**Paso 7 · Cerrar el seguimiento:** si ya no hay que seguir, toca **Finalizar seguimiento**, elige el **Motivo de cierre** y toca **Finalizar**.',
@@ -180,12 +180,12 @@ const MANUAL_DATA = [
   },
   {
     id: 'whatsapp',
-    title: '💬 WhatsApp 304: chats, comentarios e IA',
-    description: 'Responder los chats del 304 con ayuda de la IA, los comentarios de redes y, para administración, la IA y los anuncios.',
+    title: '💬 WhatsApp: chats, comentarios e IA',
+    description: 'Responder los chats de WhatsApp con ayuda de la IA, los comentarios de redes y, para administración, la IA y los anuncios.',
     icon: <Mail className="w-5 h-5" />,
     sections: [
-      { type: 'intro', title: '🎯 ¿Para qué sirve?', content: 'Reúne los chats del WhatsApp 304 (y de Instagram y Messenger) unidos a la ficha de cada clienta. La IA etiqueta cada chat, detecta la sede y deja una respuesta sugerida que la asesora revisa antes de enviar. También se responden aquí los comentarios de Instagram y Facebook.' },
-      { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **WHATSAPP 304** (pestañas **Chats** y **Comentarios de redes**; administración ve además **IA de WhatsApp** y **Anuncios**). Los anuncios también se abren en Menú lateral 👉 **ANUNCIOS** (bloque Marketing).' },
+      { type: 'intro', title: '🎯 ¿Para qué sirve?', content: 'Reúne los chats del WhatsApp (301 730 7411) (y de Instagram y Messenger) unidos a la ficha de cada clienta. La IA etiqueta cada chat, detecta la sede y deja una respuesta sugerida que la asesora revisa antes de enviar. También se responden aquí los comentarios de Instagram y Facebook.' },
+      { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **WHATSAPP** (pestañas **Chats** y **Comentarios de redes**; administración ve además **IA de WhatsApp** y **Anuncios**). Los anuncios también se abren en Menú lateral 👉 **ANUNCIOS** (bloque Marketing).' },
       { type: 'steps', title: '📝 Responder un chat', items: [
         '**Paso 1 · Abrir:** toca la pestaña **Chats**.',
         '**Paso 2 · Filtrar:** en la lista elige **Todos los chats**, **Atender persona**, **Sin leer**, **Sin sede**, **Interesadas en Plan Ahorro XV**, una sede o **Atender persona · sede**.',
@@ -199,7 +199,7 @@ const MANUAL_DATA = [
         '**Paso 10 · Plan Ahorro:** si sale **Interesada en el Plan Ahorro XV**, toca **Inscribir en el plan**.',
         '**Paso 11 · Cómo nos conoció:** si la clienta no llegó por un anuncio, la IA le pregunta una vez cómo nos encontró (Google, Instagram, recomendación…) y lo guarda en su cita; si atiendes tú, pregúntalo también.',
         '**Agenda en el chat:** cuando la clienta quiere cita, le llegan **dos horarios como botones** y **Más horarios** (la lista completa); toca uno, acepta sus datos y queda reservada. La IA primero calienta: saluda, cuenta qué es Ámbar y que la primera cita es gratis, manda el catálogo y pregunta evento y fecha; con su respuesta le ofrece los horarios (si ella misma pide agendar, se los manda de una; el primer mensaje que trae el anuncio, como «Deseo agendar una cita…», no cuenta como pedirla). Si llegó por un anuncio de una sede, no le pregunta la ciudad. Al tocar **Ver vestidos** le llega el catálogo y enseguida la IA le manda 2 o 3 vestidos de su sede con foto, código y precio, y le propone una hora. Si tocó **Ver vestidos** y no volvió a escribir, a las 2 horas la IA le pregunta cuál le gustó y le ofrece cita; si solo escribió el mensaje del anuncio y no respondió, a las 2 horas le ofrece la cita con los horarios en botones (de 8 a. m. a 8 p. m.).',
-        '**Temperatura del prospecto:** la IA califica cada chat como **🔥 caliente** (evento y fecha cercanos, vive cerca, pide un vestido o la cita), **🌤 tibia** o **❄ fría** (evento lejano, vive lejos sin aceptar virtual, solo pregunta precio). Se ve junto al nombre en WhatsApp 304 y en Primeras visitas (pasa el dedo o el mouse para ver el porqué). **A las 🔥 calientes, llámalas el día antes de su cita para confirmarla y ten listos sus vestidos.** En **Análisis comercial** la tabla **Temperatura vs resultado** muestra si la calificación acierta.',
+        '**Temperatura del prospecto:** la IA califica cada chat como **🔥 caliente** (evento y fecha cercanos, vive cerca, pide un vestido o la cita), **🌤 tibia** o **❄ fría** (evento lejano, vive lejos sin aceptar virtual, solo pregunta precio). Se ve junto al nombre en WhatsApp y en Primeras visitas (pasa el dedo o el mouse para ver el porqué). **A las 🔥 calientes, llámalas el día antes de su cita para confirmarla y ten listos sus vestidos.** En **Análisis comercial** la tabla **Temperatura vs resultado** muestra si la calificación acierta.',
         '**Paso 11 · Pausar la IA en un chat:** cuando la respuesta automática está encendida, toca **IA activa · Pausar** para que no conteste sola; **IA pausada · Reactivar** la vuelve a encender.',
         '**Paso 11b · Descartar un chat:** en el chat, elige **Descartar chat…** y el motivo (no le interesa, número equivocado, no responde, spam u otro). Sale de la lista, la IA no contesta y no se le envían reactivaciones ni seguimientos automáticos. Queda en el filtro **Descartados**, donde **Restaurar chat** lo devuelve. Si la clienta vuelve a escribir, regresa solo.',
         '**Paso 11c · Aviso a la líder:** los chats en **Atender persona** sin respuesta de una asesora por más de 30 minutos llegan por correo a la líder de la sede (cada 15 minutos, de 8:00 a. m. a 7:00 p. m.), con un botón para abrirlos. Cada chat se avisa una vez por cada mensaje nuevo de la clienta.'
@@ -207,7 +207,7 @@ const MANUAL_DATA = [
       { type: 'steps', title: '📝 Escribirle a una clienta después de 24 horas', items: [
         '**Paso 1 · Ver el aviso:** si pasaron más de 24 horas desde su último mensaje, la caja dice **Ventana de 24 h cerrada**.',
         '**Paso 2 · Retomar:** toca **Enviarle un saludo para retomar**. Cuando ella responda, le escribes normal.',
-        '**Paso 3 · Clienta sin chat:** si abres una clienta que nunca ha escrito al 304, toca **Enviarle un saludo desde el ERP**.'
+        '**Paso 3 · Clienta sin chat:** si abres una clienta que nunca ha escrito al WhatsApp, toca **Enviarle un saludo desde el ERP**.'
       ] },
       { type: 'steps', title: '📝 Responder comentarios de redes', items: [
         '**Paso 1 · Abrir:** toca **Comentarios de redes** y deja **Pendientes**.',
@@ -254,7 +254,7 @@ const MANUAL_DATA = [
         '**Paso 3 · Buscar:** escribe en **Buscar nombre, celular o código**.',
         '**Paso 4 · Elegir la etapa:** en el celular toca la etapa (**Interesada**, **Cita agendada**, **Asistió**, **En seguimiento**, **Contrato** o **Cerrada**); en el computador ves todas las columnas.',
         '**Paso 5 · Leer el aviso:** toca el aviso rojo **⚠️** de la tarjeta para ver qué significa y **Qué hacer**.',
-        '**Paso 6 · Ir a resolver:** toca **Chat** para abrir su conversación en WhatsApp 304 o **Ficha** para abrir su primera visita.',
+        '**Paso 6 · Ir a resolver:** toca **Chat** para abrir su conversación en WhatsApp o **Ficha** para abrir su primera visita.',
         '**Paso 7 · Registrar:** haz lo que pide el aviso (responder, confirmar, anotar el resultado). El aviso desaparece y la tarjeta cambia de etapa sola.',
         '**Paso 8 · Actualizar:** se actualiza solo cada minuto; toca **Actualizar** si quieres verlo ya.',
         '**Paso 9 · Dudas:** abre **¿Qué significa cada etapa y cada aviso?** para ver la explicación de todo.'

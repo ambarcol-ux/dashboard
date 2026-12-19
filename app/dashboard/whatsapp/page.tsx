@@ -27,8 +27,8 @@ async function api(body:Record<string,unknown>){
 
 /** Ventas y CRM › WhatsApp 304: chats of the 304 joined to each customer's file, with the AI's suggested reply. */
 export default function WhatsappPage(){
- return <SupplierShell activePage="whatsapp" crumb="Ventas y CRM / WhatsApp 304" title="WhatsApp 304" icon={<MessageCircle/>}
-  description="Chats del 304 unidos a la ficha de cada clienta. La IA etiqueta, detecta la sede y deja una respuesta sugerida: la asesora la revisa antes de enviarla.">
+ return <SupplierShell activePage="whatsapp" crumb="Ventas y CRM / WhatsApp" title="WhatsApp" icon={<MessageCircle/>}
+  description="Chats del WhatsApp unidos a la ficha de cada clienta. La IA etiqueta, detecta la sede y deja una respuesta sugerida: la asesora la revisa antes de enviarla.">
   {profile=><Tabs admin={profile.rol==='admin'}/>}
  </SupplierShell>;
 }
@@ -435,7 +435,7 @@ function Inbox(){
  const current=todas.find(c=>c.id===sel)||null;
  return <>
   {error&&<p role="alert" className={styles.error}>{error}</p>}
-  {sinChat&&<p role="status" className={styles.notice}>Esta clienta todavía no ha escrito al 304. Puedes iniciar la conversación con un saludo aprobado por Meta; cuando responda, sigues escribiéndole normal desde aquí. <button type="button" className={`${styles.button} ${styles.primary}`} disabled={iniciando} onClick={()=>void iniciar(sinChat)}>{iniciando?'Enviando…':'Enviarle un saludo desde el ERP'}</button> · <a href={`https://wa.me/${sinChat}`} target="_blank" rel="noopener noreferrer">o desde el celular del 304</a> · <button type="button" onClick={()=>setSinChat('')}>Cerrar</button></p>}
+  {sinChat&&<p role="status" className={styles.notice}>Esta clienta todavía no ha escrito al WhatsApp. Puedes iniciar la conversación con un saludo aprobado por Meta; cuando responda, sigues escribiéndole normal desde aquí. <button type="button" className={`${styles.button} ${styles.primary}`} disabled={iniciando} onClick={()=>void iniciar(sinChat)}>{iniciando?'Enviando…':'Enviarle un saludo desde el ERP'}</button> · <button type="button" onClick={()=>setSinChat('')}>Cerrar</button></p>}
   <div style={{display:'grid',gridTemplateColumns:'minmax(0,360px) minmax(0,1fr)',gap:16,alignItems:'start'}} className="wa-grid">
    <style>{`@media(max-width:860px){.wa-grid{grid-template-columns:minmax(0,1fr)!important}.wa-grid>.wa-hide{display:none}}`}</style>
    <section className={`${styles.card} ${sel&&current?'wa-hide':''}`} style={{padding:12}}>

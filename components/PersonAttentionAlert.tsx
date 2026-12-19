@@ -38,7 +38,7 @@ export default function PersonAttentionAlert(){
      {c.motivo&&<p className="text-xs font-bold text-red-700 line-clamp-2">{c.motivo}</p>}
      <Link href={`/dashboard/whatsapp?tel=${tel(c.telefono)}`} onClick={()=>setAbierto(false)} className="inline-block mt-2 px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-black">Responder ahora</Link>
     </div>;})}
-   <Link href="/dashboard/whatsapp?filtro=atender" onClick={()=>setAbierto(false)} className="block text-center text-xs font-black text-red-700 bg-white rounded-xl py-2 shadow">Ver todas en WhatsApp 304</Link>
+   <Link href="/dashboard/whatsapp?filtro=atender" onClick={()=>setAbierto(false)} className="block text-center text-xs font-black text-red-700 bg-white rounded-xl py-2 shadow">Ver todas en WhatsApp</Link>
   </div>}
   <button type="button" onClick={()=>setAbierto(v=>!v)} aria-expanded={abierto}
    className={`rounded-full bg-red-600 text-white pl-3 pr-4 py-2 shadow-xl text-xs font-black flex items-center gap-2 ${urgentes&&!abierto?'animate-pulse':''}`}>
