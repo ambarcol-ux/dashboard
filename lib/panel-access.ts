@@ -42,7 +42,7 @@ export const PANELS:Panel[]=[
  {id:'metas',label:'Metas y ventas',href:'/admin/metas',block:'VENTAS & CRM',paths:['/admin/metas'],staff:true,grantable:true},
  {id:'plan_ahorro',label:'Plan Ahorro XV',href:'/dashboard/plan-ahorro',block:'VENTAS & CRM',paths:['/dashboard/plan-ahorro'],staff:true,grantable:true},
  {id:'catalogo',label:'Catálogo de vestidos',href:'/dashboard/catalogo',block:'VENTAS & CRM',paths:['/dashboard/catalogo'],staff:true,grantable:true},
- {id:'whatsapp',label:'WhatsApp 304',href:'/dashboard/whatsapp',block:'VENTAS & CRM',paths:['/dashboard/whatsapp'],staff:true,grantable:true},
+ {id:'whatsapp',label:'WhatsApp',href:'/dashboard/whatsapp',block:'VENTAS & CRM',paths:['/dashboard/whatsapp'],staff:true,grantable:true},
  {id:'pipeline',label:'Pipeline',href:'/dashboard/pipeline',block:'VENTAS & CRM',paths:['/dashboard/pipeline'],staff:true,grantable:true},
  {id:'correo',label:'Correo y promociones',href:'/dashboard/correo',block:'MARKETING',paths:['/dashboard/correo'],staff:true,grantable:true},
  {id:'aliados_directos',label:'Aliados',href:'/dashboard/aliados-directos',block:'RED DE ALIADOS',paths:['/dashboard/aliados-directos'],staff:true,grantable:true},

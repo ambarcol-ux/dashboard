@@ -9,7 +9,7 @@ const q=(id:string,p:string,o:string[],ok:number):Q=>({id,p,o,ok});
 export const EVALUACIONES:Record<string,{titulo:string;preguntas:Q[]}>={
  'pa-atencion':{titulo:'Atención de mensajes',preguntas:[
   q('a1','¿En cuánto tiempo máximo se debe responder un chat?',['1 hora','15 minutos','Al día siguiente'],1),
-  q('a2','¿Qué filtro revisas primero en WhatsApp 304?',['Todos los chats','Atender persona de mi sede','Los más antiguos'],1),
+  q('a2','¿Qué filtro revisas primero en WhatsApp?',['Todos los chats','Atender persona de mi sede','Los más antiguos'],1),
   q('a3','Antes de escribirle a la clienta debes…',['Preguntarle de nuevo qué necesita','Leer el resumen de la IA','Enviarle el catálogo completo'],1),
   q('a4','Si pide precios, ¿qué haces?',['Le doy el rango de su categoría e invito a la cita','Le envío todos los precios','No le respondo hasta la cita'],0),
   q('a5','Si la atendiste por llamada o por tu celular…',['No hago nada','Toco «✓ Marcar resuelto»','Borro el chat'],1)]},

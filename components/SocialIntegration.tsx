@@ -24,7 +24,7 @@ export default function SocialIntegration(){
  return <section className="bg-white rounded-3xl border border-gray-100 shadow-sm p-5 md:p-6 space-y-5">
   <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-xl font-black flex items-center gap-2"><Instagram className="text-rose-500"/> Instagram y Messenger</h2>
    {row&&<span className={`text-xs font-black px-3 py-1 rounded-full ${row.estado==='conectada'?'bg-emerald-100 text-emerald-700':row.estado==='error'?'bg-rose-100 text-rose-700':'bg-gray-100 text-gray-600'}`}>{ESTADO[row.estado]||row.estado}{row.config?.nombre_pagina?` · ${row.config.nombre_pagina}`:''}{row.config?.instagram_usuario?` · @${row.config.instagram_usuario}`:''}</span>}</div>
-  <p className="text-sm text-gray-500">Los mensajes de la página de Facebook y de la cuenta de Instagram unida a ella llegan a WhatsApp 304 › Chats, en la misma bandeja, y la IA los atiende igual.</p>
+  <p className="text-sm text-gray-500">Los mensajes de la página de Facebook y de la cuenta de Instagram unida a ella llegan a WhatsApp › Chats, en la misma bandeja, y la IA los atiende igual.</p>
   <div className="grid md:grid-cols-3 gap-4">
    <label className="text-sm font-bold text-gray-700">ID de la página de Facebook<input className={input} inputMode="numeric" value={f.page_id} onChange={e=>setF({...f,page_id:e.target.value.replace(/\D/g,'')})}/></label>
    <label className="text-sm font-bold text-gray-700">ID de la cuenta de Instagram (opcional)<input className={input} inputMode="numeric" value={f.instagram_id} onChange={e=>setF({...f,instagram_id:e.target.value.replace(/\D/g,'')})} placeholder="Se completa al probar"/></label>

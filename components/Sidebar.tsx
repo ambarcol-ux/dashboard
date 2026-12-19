@@ -62,7 +62,7 @@ export default function Sidebar({ user, handleLogout, activePage }: SidebarProps
       adminOnly: false,
       items: [
         { id: 'primeras-citas', label: 'PRIMERAS VISITAS', icon: CalendarCheck, href: '/dashboard/primeras-citas', color: 'rose' },
-        { id: 'whatsapp', label: 'WHATSAPP 304', icon: MessageCircle, href: '/dashboard/whatsapp', color: 'emerald' },
+        { id: 'whatsapp', label: 'WHATSAPP', icon: MessageCircle, href: '/dashboard/whatsapp', color: 'emerald' },
         { id: 'pipeline', label: 'PIPELINE', icon: KanbanSquare, href: '/dashboard/pipeline', color: 'rose' },
         { id: 'calendario', label: 'CALENDARIO CONTRATOS', icon: Calendar, href: '/dashboard/calendario', color: 'rose' },
         { id: 'pedidos_estrene', label: 'PEDIDOS ESTRENE', icon: ShoppingBag, href: '/dashboard/pedidos-estrene', color: 'violet' },
