@@ -63,6 +63,8 @@ export default function Sidebar({ user, handleLogout, activePage }: SidebarProps
       title: 'VENTAS Y CRM',
       adminOnly: false,
       items: [
+        { id: 'contratos', panel: 'dashboard', label: 'CONTRATOS', icon: FileText, href: '/dashboard#lista-contratos', color: 'rose' },
+        { id: 'ventas', panel: 'dashboard', label: 'VENTAS DE VESTIDOS', icon: ShoppingBag, href: '/dashboard/ventas', color: 'rose' },
         { id: 'primeras-citas', label: 'PRIMERAS VISITAS', icon: CalendarCheck, href: '/dashboard/primeras-citas', color: 'rose' },
         { id: 'whatsapp', label: 'WHATSAPP', icon: MessageCircle, href: '/dashboard/whatsapp', color: 'emerald' },
         { id: 'pipeline', label: 'PIPELINE', icon: KanbanSquare, href: '/dashboard/pipeline', color: 'rose' },
@@ -111,6 +113,7 @@ export default function Sidebar({ user, handleLogout, activePage }: SidebarProps
       items: [
         { id: 'cobros', label: 'CUENTAS POR COBRAR', icon: HandCoins, href: '/dashboard/cuentas-por-cobrar', color: 'amber' },
         { id: 'caja', label: 'CIERRES DE CAJA', icon: Wallet, href: '/dashboard/caja', color: 'emerald' },
+        { id: 'novedades', panel: 'caja', label: 'NOVEDADES CONTABLES', icon: Receipt, href: '/dashboard/caja#novedades-contables', color: 'emerald' },
         { id: 'bancos', label: 'BANCOS Y CONCILIACIÓN', icon: Landmark, href: '/dashboard/bancos', color: 'emerald' },
         { id: 'pagos_fijos', label: 'PAGOS FIJOS DE SEDE', icon: CalendarClock, href: '/dashboard/pagos-fijos', color: 'emerald' },
         { id: 'gastos', label: 'GASTOS, SEDES Y SOCIOS', icon: Receipt, href: '/dashboard/gastos', color: 'emerald' },
