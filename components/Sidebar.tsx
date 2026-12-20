@@ -20,7 +20,7 @@ interface SidebarProps {
   user: any;
   pendingDeposits?: number | null;
   handleLogout: () => void;
-  activePage?: 'clientes' | 'arreglos' | 'gastos' | 'plan_ahorro' | 'dashboard' | 'reports' | 'users' | 'inventory' | 'config' | 'profile' | 'metas' | 'calendario' | 'primeras-citas' | 'retablos' | 'retablos-tipos' | 'depositos' | 'caja' | 'proveedores' | 'proveedores-pagos' | 'proveedores-catalogo' | 'accesos' | 'aliados_directos' | 'catalogo' | 'correo' | 'integraciones' | 'traslados' | 'cobros' | 'whatsapp' | 'documentos' | 'pipeline' | 'aliados_publicaciones' | 'estudio_contenido' | 'historial' | 'pagos_fijos' | 'bancos' | 'compras-vestidos' | 'nomina' | 'contratos_laborales' | 'ausencias';
+  activePage?: 'clientes' | 'promociones' | 'arreglos' | 'gastos' | 'plan_ahorro' | 'dashboard' | 'reports' | 'users' | 'inventory' | 'config' | 'profile' | 'metas' | 'calendario' | 'primeras-citas' | 'retablos' | 'retablos-tipos' | 'depositos' | 'caja' | 'proveedores' | 'proveedores-pagos' | 'proveedores-catalogo' | 'accesos' | 'aliados_directos' | 'catalogo' | 'correo' | 'integraciones' | 'traslados' | 'cobros' | 'whatsapp' | 'documentos' | 'pipeline' | 'aliados_publicaciones' | 'estudio_contenido' | 'historial' | 'pagos_fijos' | 'bancos' | 'compras-vestidos' | 'nomina' | 'contratos_laborales' | 'ausencias';
 }
 
 // Deposit and balance reminders live in the Inicio alert strip (DashboardAlerts), not in the menu.
@@ -86,7 +86,7 @@ export default function Sidebar({ user, handleLogout, activePage }: SidebarProps
         { id: 'estudio_contenido', label: 'ESTUDIO DE CONTENIDO', icon: Clapperboard, href: '/dashboard/estudio-contenido', color: 'rose' },
         { id: 'aliados_publicaciones', label: 'REDES SOCIALES', icon: Megaphone, href: '/dashboard/aliados-publicaciones', color: 'rose' },
         { id: 'correo', label: 'CORREO', icon: Mail, href: '/dashboard/correo?tab=automatizaciones', color: 'rose' },
-        { id: 'promociones', panel: 'correo', label: 'PROMOCIONES', icon: Tag, href: '/dashboard/correo?tab=promociones', color: 'rose' },
+        { id: 'promociones', panel: 'correo', label: 'PROMOCIONES', icon: Tag, href: '/dashboard/promociones', color: 'rose' },
         { id: 'campanas', panel: 'correo', label: 'CAMPAÑAS', icon: Send, href: '/dashboard/correo?tab=campanas', color: 'rose', adminOnly: true },
         { id: 'anuncios', panel: 'whatsapp', label: 'ANUNCIOS', icon: BarChart3, href: '/dashboard/whatsapp?tab=anuncios', color: 'rose', adminOnly: true },
       ]

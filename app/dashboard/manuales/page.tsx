@@ -1162,7 +1162,7 @@ const MANUAL_DATA = [
     icon: <Mail className="w-5 h-5" />,
     sections: [
       { type: 'intro', title: '🎯 ¿Para qué sirve?', content: 'Aquí se crean las promociones de la marca y se manejan los correos que salen a las personas con autorización comercial: automatizaciones (bienvenida, agradecimiento, etc.), envíos manuales por segmento, reglas de horario y cupo, y el embudo de resultados.' },
-      { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **MARKETING** › **CORREO** (abre Automatizaciones), **PROMOCIONES** o **CAMPAÑAS**. Pestañas: Promociones, Campañas WhatsApp, Automatizaciones, Envíos, Reglas y Embudo.' },
+      { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **MARKETING** › **PROMOCIONES** (página propia: todas las asesoras ven las promociones vigentes; administración las crea y edita), **CORREO** (abre Automatizaciones) o **CAMPAÑAS**. Pestañas de Correo: Campañas WhatsApp, Automatizaciones, Envíos, Reglas y Embudo.' },
       { type: 'steps', title: '📝 Campañas de WhatsApp (administración)', items: [
         '**Para qué:** escribirles por WhatsApp, con una promoción, a las clientas de **Primeras visitas** que **no asistieron** o que **asistieron y no alquilaron**. Todo se maneja desde aquí, sin pedir nada por fuera.',
         '**Paso 1 · Abrir:** menú **MARKETING** › **CAMPAÑAS** y toca **+ Nueva campaña**.',
