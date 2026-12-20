@@ -798,6 +798,8 @@ const MANUAL_DATA = [
         '**Paso 4 · Medio y cuenta:** en cada pago elige el **medio** (si no lo trae) y la **Cuenta** donde llegó el dinero.',
         '**Paso 5 · Agregar:** toca **Agregar a la caja**. Cada pago entra una sola vez.',
         '**Paso 6 · Abonos de días anteriores:** si sale el aviso amarillo **«abonos de contratos sin pasar a caja»**, ábrelo y toca **Arreglar** en el primero. La guía te lleva: si el día está cerrado, lo reabres; agregas cada abono con su cuenta y vuelves a cerrar. Al terminar toca **Ir al siguiente**.',
+        '**Depósitos y devoluciones de días anteriores:** si sale el aviso amarillo **«depósitos o devoluciones sin pasar a caja»**, ábrelo. Si el día está abierto, toca **Pasar a la caja**; si está cerrado, toca **Ir al día**, reábrelo, vuelve al aviso y toca **Pasar a la caja**, y cierra otra vez. Administración y contabilidad pueden tocar **No va en la caja** (con motivo) cuando ese dinero ya estaba en el conteo del día. No se envía nada a Siigo.',
+        '**Abono con la fecha equivocada:** abre el abono desde el contrato y toca **Cambiar fecha**. Se mueve con su registro en la caja; si un día está cerrado, primero se reabre. Si el recibo ya estaba en Siigo, a Contabilidad le llega la acción para cambiar la fecha allá.',
         '**Paso 7 · Ingresos sin soporte:** si aparece **«ingresos sin soporte»**, toca **+ Adjuntar** en cada uno y sube la foto o el PDF del comprobante. Sin eso no deja cerrar la caja.'
       ] },
       { type: 'steps', title: '📝 Registrar un egreso u otro ingreso', items: [

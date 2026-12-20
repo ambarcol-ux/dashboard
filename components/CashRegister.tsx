@@ -10,6 +10,7 @@ import {can,usePermissions} from '@/lib/use-permissions';
 import {bogotaDay} from '@/lib/contract-calendar';
 import {money} from '@/lib/deposits';
 import {AccountSelect,AccountsAdmin,CashStartAdmin,DepositsView,EditMovement,WhereIsMoneyView} from '@/components/CashAccounts';
+import DepositsNotInCash from '@/components/DepositsNotInCash';
 import {CASH_BASE,CASH_CATEGORIES,CASH_METHODS,accountsFor,cashDifference,cashReceiptPath,editSummary,expectedCash,needsAccount,parseCashAmount,siteTotals,type CashDay,type CashMissingSupport,type CashMovement,type CashSiteSummary,type CashSuggestion,type CashSupport} from '@/lib/cash';
 import {SUPPORT_ACCEPT,SUPPORT_BUCKET,supportFileError,supportPath,supportType} from '@/lib/payment-support';
 import styles from '@/app/dashboard/caja/caja.module.css';
@@ -150,6 +151,8 @@ export default function CashRegister({profile}:{profile:Profile}){
   {notice&&<p role="status" className={styles.notice}>{notice}</p>}
   {guia&&sede!==ALL&&day&&day.sede_id===sede&&day.fecha===fecha?<GuiaAbonos day={day} pending={pending} onNext={irAbono} onClose={()=>setGuia(false)}/>
    :<PendingPayments abierto={ver==='abonos'} rows={sede===ALL?pending:pending.filter(p=>p.sede_id===sede)} onOpen={irAbono}/>}
+  <DepositsNotInCash sedeId={sede===ALL?null:sede||null} finanzas={finanzas} version={day?`${day.fecha}:${day.movimientos.length}:${day.cierre?1:0}`:''} onDone={done}
+   onIr={(s,f)=>{setLoading(true);setNotice('');setSede(s);setFecha(f);if(f<desde)setDesde(f);}}/>
   {sede!==ALL&&day&&<SiigoAlDia sedeId={day.sede_id} fecha={day.fecha}/>}
   <NovedadesContables sedeId={sede===ALL?null:sede||null}/>
   {sede!==ALL&&day&&<CajaPendientes sedeId={day.sede_id} version={`${day.fecha}:${day.movimientos.length}:${day.cierre?1:0}`} onIr={f=>{setLoading(true);setNotice('');setFecha(f);}}/>}

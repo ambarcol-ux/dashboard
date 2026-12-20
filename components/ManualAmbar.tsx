@@ -227,6 +227,8 @@ export const PROTOCOLOS=[
    '**Nota:** los abonos que administración trae desde **Siigo** (con su factura o recibo) ya tienen soporte y no salen en «Abonos sin soporte».']},
   {type:'steps',title:'📝 Depósitos, correcciones y gastos',items:[
    '**Depósito:** entra a la caja **solo** con **Depósitos › Pago de depósito**, con la cuenta o caja donde llegó (Protocolo 5). Nada se registra solo al firmar ni al entregar. En efectivo va **hasta $300.000**; por encima, por transferencia o datáfono.',
+   '**Abono con la fecha equivocada:** abre el abono (desde el contrato) y toca **Cambiar fecha**; escribe el día real y el motivo. El ERP lo mueve con su registro en la caja; si alguno de los dos días está cerrado, primero se reabre.',
+   '**Depósitos o devoluciones sin pasar a caja:** si en **Cierres de caja** sale el aviso amarillo **«depósitos o devoluciones sin pasar a caja»**, ábrelo: si el día está abierto toca **Pasar a la caja**; si está cerrado toca **Ir al día**, reábrelo, pásalo y vuelve a cerrar. Si cambias la fecha, el valor o el medio de un depósito en **Depósitos › Editar**, su registro en la caja se mueve solo.',
    '**Corregir el medio de pago de un abono:** en **Cierres de caja**, con la caja del día abierta, **edita el movimiento** (medio y cuenta). El ERP lo corrige también en Siigo. El campo «Métodos de pago» del contrato es solo informativo.',
    '**Gasto · Paso 1:** en **Cierres de caja** registra el gasto como **egreso** con su comprobante.',
    '**Gasto · Paso 2:** toca el botón **Siigo** del gasto y elige tipo de documento, NIT del proveedor y **cuenta contable** (buscar o «Ver todas»). Llega a Siigo al cerrar la caja.',
