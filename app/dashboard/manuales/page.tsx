@@ -20,7 +20,7 @@ const MANUAL_DATA = [
       { type: 'steps', title: '📝 Cómo está organizado el menú', items: [
         '**Paso 1 · Bloques:** el menú lateral está agrupado en bloques: **INICIO** (**DASHBOARD**, **TABLERO CEO Y REPORTES** y **DOCUMENTOS DE LA MARCA**), **VENTAS Y CRM**, **MARKETING**, **INVENTARIO**, **OPERACIONES Y LOGÍSTICA**, **FINANZAS Y CONTABILIDAD**, **RECURSOS HUMANOS** y **CONFIGURACIÓN**.',
         '**Paso 2 · Abrir un bloque:** toca el nombre del bloque para abrirlo o cerrarlo. El bloque del módulo donde estás se abre solo.',
-        '**Paso 3 · Ventas y CRM:** aquí están **CONTRATOS** (la lista de contratos del Dashboard), **VENTAS DE VESTIDOS**, **PRIMERAS VISITAS**, **WHATSAPP**, **PIPELINE**, **CALENDARIO CONTRATOS**, **PEDIDOS ESTRENE**, **METAS Y VENTAS**, **ALIADOS**, **PLAN AHORRO XV** y **CATÁLOGO DE VESTIDOS**.',
+        '**Paso 3 · Ventas y CRM:** aquí están **CLIENTES** (la ficha de cada clienta), **CONTRATOS** (la lista de contratos del Dashboard), **VENTAS DE VESTIDOS**, **PRIMERAS VISITAS**, **WHATSAPP**, **PIPELINE**, **CALENDARIO CONTRATOS**, **PEDIDOS ESTRENE**, **METAS Y VENTAS**, **ALIADOS**, **PLAN AHORRO XV** y **CATÁLOGO DE VESTIDOS**.',
         '**Paso 4 · Marketing:** **ESTUDIO DE CONTENIDO**, **REDES SOCIALES**, **CORREO**, **PROMOCIONES**, **CAMPAÑAS** (WhatsApp) y **ANUNCIOS**.',
         '**Paso 5 · Inventario y operaciones:** **GESTIÓN DE INVENTARIO**, **AGENDA DE VESTIDOS**, **TRASLADOS** y **COMPRAS DE VESTIDOS**; luego **RETABLOS** y **TIPOS DE RETABLO** (retablos) y **ADAPTACIONES Y CONFECCIÓN**.',
         '**Paso 6 · Finanzas:** **CUENTAS POR COBRAR**, **CIERRES DE CAJA**, **NOVEDADES CONTABLES** (abre las novedades de Cierres de caja), **BANCOS Y CONCILIACIÓN**, **SALIDAS DE DINERO** (arriba tiene pestañas: **Gastos, sedes y socios**, **Pagos fijos de sede** y **Pagos a proveedores**; ves solo las que tienes permitidas), **DEPÓSITOS Y DEVOLUCIONES** y los de proveedores (**PRODUCTOS DE PROVEEDORES** y **GESTIÓN DE PROVEEDORES**).',
@@ -520,6 +520,23 @@ const MANUAL_DATA = [
       ] },
       { type: 'warning', title: '⚠️ ¡Ojo con esto!', content: '**El vestido no se puede entregar mientras el contrato tenga saldo.** Cobra antes de la fecha de entrega.' },
       { type: 'example', title: '💡 Ejemplo práctico', content: 'El lunes abres Cuentas por cobrar en «Urgentes»: 6 contratos se entregan esta semana con saldo. Le escribes a cada clienta y registras los abonos a medida que pagan.' }
+    ]
+  },
+  {
+    id: 'clientes',
+    title: '👩 Clientes',
+    description: 'Buscar una clienta y ver en una sola ficha todo lo que el ERP tiene de ella (solo consulta).',
+    icon: <Search className="w-5 h-5" />,
+    sections: [
+      { type: 'intro', title: '🎯 ¿Para qué sirve?', content: 'Antes de atender, cobrar o responder a una clienta, mira su historia completa sin abrir cada módulo: contratos con su saldo, depósitos pagados y devueltos, ventas de vestidos, primeras visitas (si asistió y si alquiló), plan ahorro y su chat de WhatsApp.' },
+      { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **VENTAS Y CRM › CLIENTES**.' },
+      { type: 'steps', title: '📝 Consultar una clienta', items: [
+        '**Paso 1 · Buscar:** escribe su **nombre** (mínimo 3 letras), su **cédula** o su **celular** (mínimo 5 números).',
+        '**Paso 2 · Elegir:** toca la clienta. La misma cédula o el mismo celular cuentan como una sola persona aunque esté en varios módulos.',
+        '**Paso 3 · Leer la ficha:** arriba ves **Total comprado**, **Saldo por cobrar** y **Depósito en poder de Ámbar**; abajo cada contrato, depósito, venta, visita y plan ahorro.',
+        '**Paso 4 · Ir a corregir o atender:** toca un contrato, una venta o una visita para abrirlo en su módulo, o **Abrir chat de WhatsApp** para escribirle.'
+      ] },
+      { type: 'warning', title: '⚠️ ¡Ojo con esto!', content: 'La ficha es **solo consulta**: no cambia datos. Cada sede ve solo sus clientas; administración y contabilidad ven todas. Si una clienta sale repetida, es porque en un módulo quedó con otra cédula o celular: corrígelo en ese módulo.' }
     ]
   },
   {
