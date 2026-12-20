@@ -55,6 +55,8 @@ export default function Sidebar({ user, handleLogout, activePage }: SidebarProps
       adminOnly: false,
       items: [
         { id: 'dashboard', label: 'DASHBOARD', icon: FileText, href: '/dashboard', color: 'rose' },
+        { id: 'reports', label: 'TABLERO CEO Y REPORTES', icon: TrendingUp, href: '/admin/reports', color: 'rose', adminOnly: true },
+        { id: 'documentos', label: 'DOCUMENTOS DE LA MARCA', icon: FolderOpen, href: '/dashboard/documentos', color: 'rose' },
       ]
     },
     {
@@ -69,7 +71,7 @@ export default function Sidebar({ user, handleLogout, activePage }: SidebarProps
         { id: 'metas', label: 'METAS Y VENTAS', icon: TrendingUp, href: '/admin/metas', color: 'emerald' },
         { id: 'aliados_directos', label: 'ALIADOS', icon: Handshake, href: '/dashboard/aliados-directos', color: 'rose' },
         { id: 'plan_ahorro', label: 'PLAN AHORRO XV', icon: PiggyBank, href: '/dashboard/plan-ahorro', color: 'emerald' },
-        { id: 'catalogo', label: 'CATÁLOGO', icon: BookOpen, href: '/dashboard/catalogo', color: 'rose' },
+        { id: 'catalogo', label: 'CATÁLOGO DE VESTIDOS', icon: BookOpen, href: '/dashboard/catalogo', color: 'rose' },
       ]
     },
     {
@@ -90,13 +92,14 @@ export default function Sidebar({ user, handleLogout, activePage }: SidebarProps
         { id: 'inventory', label: 'GESTIÓN DE INVENTARIO', icon: Package, href: '/admin/inventory', color: 'amber', adminOnly: true },
         { id: 'disponibilidad', label: 'AGENDA DE VESTIDOS', icon: CalendarDays, href: '/disponibilidad', color: 'emerald' },
         { id: 'traslados', label: 'TRASLADOS', icon: ArrowLeftRight, href: '/dashboard/traslados', color: 'amber' },
+        { id: 'compras-vestidos', label: 'COMPRAS DE VESTIDOS', icon: ShoppingBag, href: '/dashboard/compras-vestidos', color: 'emerald' },
       ]
     },
     {
       title: 'OPERACIONES Y LOGÍSTICA',
       adminOnly: false,
       items: [
-        { id: 'retablos', label: 'PANEL GENERAL', icon: Frame, href: '/dashboard/retablos', color: 'amber' },
+        { id: 'retablos', label: 'RETABLOS', icon: Frame, href: '/dashboard/retablos', color: 'amber' },
         { id: 'retablos-tipos', panel: 'retablos', label: 'TIPOS DE RETABLO', icon: Ruler, href: '/dashboard/retablos/tipos', color: 'amber' },
         { id: 'arreglos', label: 'ADAPTACIONES Y CONFECCIÓN', icon: Scissors, href: '/dashboard/arreglos', color: 'amber' },
       ]
@@ -110,20 +113,11 @@ export default function Sidebar({ user, handleLogout, activePage }: SidebarProps
         { id: 'bancos', label: 'BANCOS Y CONCILIACIÓN', icon: Landmark, href: '/dashboard/bancos', color: 'emerald' },
         { id: 'pagos_fijos', label: 'PAGOS FIJOS DE SEDE', icon: CalendarClock, href: '/dashboard/pagos-fijos', color: 'emerald' },
         { id: 'gastos', label: 'GASTOS, SEDES Y SOCIOS', icon: Receipt, href: '/dashboard/gastos', color: 'emerald' },
-        { id: 'compras-vestidos', label: 'COMPRAS DE VESTIDOS', icon: ShoppingBag, href: '/dashboard/compras-vestidos', color: 'emerald' },
         { id: 'depositos', label: 'DEPÓSITOS Y DEVOLUCIONES', icon: HandCoins, href: '/dashboard/devoluciones-depositos', color: 'emerald' },
-        { id: 'siigo', label: 'FACTURACIÓN POR SEDE', icon: KeyRound, href: '/admin/config/siigo', color: 'emerald' },
         // Suppliers (purchases) live together inside Finance.
-        { id: 'proveedores-catalogo', label: 'CATÁLOGO DE PROVEEDORES', icon: BookOpen, href: '/dashboard/proveedores/catalogo', color: 'violet' },
+        { id: 'proveedores-catalogo', label: 'PRODUCTOS DE PROVEEDORES', icon: BookOpen, href: '/dashboard/proveedores/catalogo', color: 'violet' },
         { id: 'proveedores', label: 'GESTIÓN DE PROVEEDORES', icon: Truck, href: '/dashboard/proveedores', color: 'violet', adminOnly: true },
         { id: 'proveedores-pagos', label: 'PAGOS A PROVEEDORES', icon: Banknote, href: '/dashboard/proveedores/pagos', color: 'violet', adminOnly: true },
-      ]
-    },
-    {
-      title: 'DOCUMENTACIÓN DE LA MARCA',
-      adminOnly: false,
-      items: [
-        { id: 'documentos', label: 'DOCUMENTOS DE LA MARCA', icon: FolderOpen, href: '/dashboard/documentos', color: 'rose' },
       ]
     },
     {
@@ -138,17 +132,11 @@ export default function Sidebar({ user, handleLogout, activePage }: SidebarProps
       ]
     },
     {
-      title: 'REPORTES E INDICADORES',
-      adminOnly: false,
-      items: [
-        { id: 'reports', label: 'TABLERO CEO Y REPORTES', icon: TrendingUp, href: '/admin/reports', color: 'rose', adminOnly: true },
-      ]
-    },
-    {
       title: 'CONFIGURACIÓN',
       adminOnly: false,
       items: [
         { id: 'config', label: 'CONFIGURACIÓN BASE', icon: Settings, href: '/admin/config', color: 'gray' },
+        { id: 'siigo', label: 'FACTURACIÓN POR SEDE', icon: KeyRound, href: '/admin/config/siigo', color: 'emerald' },
         { id: 'clausulas', label: 'CLÁUSULAS DEL CONTRATO', icon: FileText, href: '/dashboard/admin/contratos', color: 'rose' },
         { id: 'integraciones', label: 'INTEGRACIONES', icon: Plug, href: '/admin/config/integraciones', color: 'gray', adminOnly: true },
         { id: 'historial', label: 'HISTORIAL Y AUDITORÍA', icon: History, href: '/dashboard/historial', color: 'gray', adminOnly: true },
@@ -156,13 +144,9 @@ export default function Sidebar({ user, handleLogout, activePage }: SidebarProps
     }
   ];
 
-  // Upcoming modules: shown greyed out, without link, only to the Administrador role.
+  // Upcoming modules: one greyed line at the end of the menu (no link), only for the Administrador role.
   const comingSoon: Record<string, string[]> = {
-    'VENTAS Y CRM': ['CLIENTES', 'COTIZACIONES'],
-    'INVENTARIO': ['MANTENIMIENTO Y ARREGLOS', 'TOMA FÍSICA'],
-    'OPERACIONES Y LOGÍSTICA': ['ENTREGAS Y DEVOLUCIONES'],
-    'FINANZAS Y CONTABILIDAD': ['ÓRDENES DE COMPRA', 'PRESUPUESTO', 'CONCILIACIÓN CON SIIGO'],
-    'REPORTES E INDICADORES': ['RENTABILIDAD POR VESTIDO', 'TABLEROS POR MÓDULO'],
+    'CONFIGURACIÓN': ['CLIENTES, COTIZACIONES Y MÁS'],
   };
   const showComingSoon = isAdminProfile(user);
   const blocksWithSoon: SidebarBlock[] = sidebarBlocks.map(block => ({
