@@ -6,6 +6,8 @@ import Sidebar from '@/components/Sidebar';
 import {useVerifiedAccess} from '@/components/VerifiedAccessProvider';
 import {supabase} from '@/lib/supabase';
 import {usePermissions} from '@/lib/use-permissions';
+import {panelAccess} from '@/lib/panel-access';
+import {SALIDAS} from '@/lib/salidas';
 import styles from '@/app/dashboard/caja/caja.module.css';
 
 export type ShellProfile={id:string;rol:string;sede_id:string|null;nombre:string|null};
@@ -21,8 +23,10 @@ export default function SupplierShell({activePage,crumb,title,icon,description,a
  // adminOnly screens also open for roles with «permiso» in Accesos por perfil (e.g. stores managing their own suppliers).
  const permisos=usePermissions(profile?.id?String(profile.id):null),conPermiso=!!permiso&&!!permisos?.includes(permiso);
  const shell:ShellProfile|null=profile?{id:String(profile.id),rol,sede_id:(profile.sede_id as string|null)??null,nombre:(profile.nombre as string|null)??null}:null;
+ const salidas=SALIDAS.some(x=>x.id===activePage)&&profile?SALIDAS.filter(x=>panelAccess(x.id,profile,null,permisos)):[];
  return <div className={styles.shell}><Sidebar user={profile} handleLogout={logout} activePage={activePage}/><main className={styles.main}>
   <header className={styles.header}><div><Link href={backHref} className={styles.back}>{backHref==='/dashboard'?crumb:`← ${crumb}`}</Link><h1>{icon} {title}</h1><p>{description}</p></div></header>
+  {salidas.length>1&&<nav aria-label="Salidas de dinero" className="flex flex-wrap gap-2 mb-4">{salidas.map(x=><Link key={x.id} href={x.href} aria-current={x.id===activePage?'page':undefined} className={`px-4 py-2 rounded-xl text-sm font-black ${x.id===activePage?'bg-rose-600 text-white':'border bg-white text-gray-700'}`}>{x.label}</Link>)}</nav>}
   {error?<p role="alert" className={styles.error}>{error}</p>
    :!shell?<p role="status" className={styles.empty}>Validando acceso…</p>
    :adminOnly&&rol!=='admin'&&permiso&&permisos===null?<p role="status" className={styles.empty}>Validando acceso…</p>

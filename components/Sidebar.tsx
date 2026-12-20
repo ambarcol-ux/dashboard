@@ -11,8 +11,9 @@ import FixedPaymentsAlert from '@/components/FixedPaymentsAlert';
 import ContractsAlert from '@/components/rrhh/ContractsAlert';
 import SatisfactionAlert from '@/components/SatisfactionAlert';
 import { panelAccess, isAccountingProfile, isAdminProfile } from '@/lib/panel-access';
+import { SALIDAS } from '@/lib/salidas';
 import {
-  Landmark, Send, FileText, Package, Settings, User, LogOut, ShieldCheck, TrendingUp, Menu, X, Receipt, Handshake, Banknote, Calendar, Clock, CalendarDays, BookOpen, ShoppingBag, Frame, Ruler, HandCoins, KeyRound, CalendarCheck, Wallet, Truck, ChevronDown, Mail, Plug, ArrowLeftRight, MessageCircle, FolderOpen, KanbanSquare, Megaphone, Tag, BarChart3, Clapperboard, History, CalendarClock, PiggyBank, Scissors, FileSignature, CalendarHeart
+  Landmark, Send, FileText, Package, Settings, User, LogOut, ShieldCheck, TrendingUp, Menu, X, Receipt, Handshake, Banknote, Calendar, Clock, CalendarDays, BookOpen, ShoppingBag, Frame, Ruler, HandCoins, KeyRound, CalendarCheck, Wallet, Truck, ChevronDown, Mail, Plug, ArrowLeftRight, MessageCircle, FolderOpen, KanbanSquare, Megaphone, Tag, BarChart3, Clapperboard, History, PiggyBank, Scissors, FileSignature, CalendarHeart
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -37,6 +38,7 @@ export default function Sidebar({ user, handleLogout, activePage }: SidebarProps
     href: string;
     color: string;
     adminOnly?: boolean;
+    anyOf?: readonly { id: string; href: string }[];
     /** Panel that grants the item (defaults to its id). */
     panel?: string;
     disabled?: boolean;
@@ -115,13 +117,11 @@ export default function Sidebar({ user, handleLogout, activePage }: SidebarProps
         { id: 'caja', label: 'CIERRES DE CAJA', icon: Wallet, href: '/dashboard/caja', color: 'emerald' },
         { id: 'novedades', panel: 'caja', label: 'NOVEDADES CONTABLES', icon: Receipt, href: '/dashboard/caja#novedades-contables', color: 'emerald' },
         { id: 'bancos', label: 'BANCOS Y CONCILIACIÓN', icon: Landmark, href: '/dashboard/bancos', color: 'emerald' },
-        { id: 'pagos_fijos', label: 'PAGOS FIJOS DE SEDE', icon: CalendarClock, href: '/dashboard/pagos-fijos', color: 'emerald' },
-        { id: 'gastos', label: 'GASTOS, SEDES Y SOCIOS', icon: Receipt, href: '/dashboard/gastos', color: 'emerald' },
+        { id: 'salidas', label: 'SALIDAS DE DINERO', icon: Banknote, href: '/dashboard/gastos', color: 'emerald', anyOf: SALIDAS },
         { id: 'depositos', label: 'DEPÓSITOS Y DEVOLUCIONES', icon: HandCoins, href: '/dashboard/devoluciones-depositos', color: 'emerald' },
         // Suppliers (purchases) live together inside Finance.
         { id: 'proveedores-catalogo', label: 'PRODUCTOS DE PROVEEDORES', icon: BookOpen, href: '/dashboard/proveedores/catalogo', color: 'violet' },
         { id: 'proveedores', label: 'GESTIÓN DE PROVEEDORES', icon: Truck, href: '/dashboard/proveedores', color: 'violet', adminOnly: true },
-        { id: 'proveedores-pagos', label: 'PAGOS A PROVEEDORES', icon: Banknote, href: '/dashboard/proveedores/pagos', color: 'violet', adminOnly: true },
       ]
     },
     {
@@ -157,10 +157,12 @@ export default function Sidebar({ user, handleLogout, activePage }: SidebarProps
     ...block,
     items: [...block.items, ...(showComingSoon ? (comingSoon[block.title] || []).map(label => ({ id: `soon-${label}`, label, icon: Clock, href: '#', color: 'gray', disabled: true })) : [])]
   }));
-  const visible = (item: SidebarItem) => item.disabled || canSee(item.panel || item.id);
+  const visible = (item: SidebarItem) => item.disabled || (item.anyOf ? item.anyOf.some(x => canSee(x.id)) : canSee(item.panel || item.id));
+  const itemHref = (item: SidebarItem) => item.anyOf?.find(x => canSee(x.id))?.href || item.href;
+  const itemActive = (item: SidebarItem) => item.anyOf ? item.anyOf.some(x => x.id === activePage) : item.id === activePage;
   // Collapsible sections: the one holding the current page starts open.
   const [toggled, setToggled] = useState<Record<string, boolean>>({});
-  const isBlockOpen = (block: SidebarBlock) => toggled[block.title] ?? block.items.some(item => item.id === activePage);
+  const isBlockOpen = (block: SidebarBlock) => toggled[block.title] ?? block.items.some(itemActive);
 
   const renderSidebarContent = (isMobile = false) => (
     <>
@@ -201,7 +203,7 @@ export default function Sidebar({ user, handleLogout, activePage }: SidebarProps
               {block.items.map((item) => {
                 if (!visible(item)) return null;
                 const Icon = item.icon;
-                const isActive = activePage === item.id;
+                const isActive = itemActive(item);
                 const isDisabled = item.disabled;
 
                 const content = (
@@ -239,7 +241,7 @@ export default function Sidebar({ user, handleLogout, activePage }: SidebarProps
                 return (
                   <Link
                     key={item.id}
-                    href={item.href}
+                    href={itemHref(item)}
                     onClick={() => isMobile && !item.external && setIsOpen(false)}
                     className={className}
                     {...(item.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
