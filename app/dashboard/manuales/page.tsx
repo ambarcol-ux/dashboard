@@ -128,6 +128,13 @@ const MANUAL_DATA = [
     sections: [
       { type: 'intro', title: '🎯 ¿Para qué sirve?', content: 'Aquí están las primeras citas (presenciales y virtuales), las vitrinas (clientas que llegan sin cita) y el seguimiento a quienes no alquilaron o no llegaron, para no perder ninguna venta.' },
       { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **PRIMERAS VISITAS** (pestañas **Citas** y **Seguimientos**).' },
+      { type: 'steps', title: '📝 Mensajes que no salieron', items: [
+        '**Dónde:** al final de **PRIMERAS VISITAS** aparece el recuadro **⚠️ Mensajes que no salieron** cuando WhatsApp no entregó una confirmación, recordatorio, encuesta, reseña u otro mensaje automático. Toca **Ver**. Cada sede ve solo sus clientas.',
+        '**Aún sirven:** la cita no ha pasado o todavía está a tiempo. Toca **Reenviar** en cada uno o **Reenviar todos los que aún sirven**; salen en los próximos minutos.',
+        '**Ya no aplican:** la cita ya pasó, cambió o se venció el tiempo. Nunca se reenvían, para no escribirle a la clienta fuera de tiempo; toca **Descartar** o **Descartar todos**.',
+        '**Si dice «Meta no pudo cobrar»:** primero arregla el pago de WhatsApp y después reenvía. Si dice **«Meta limitó el mensaje»**, espera un día antes de reenviar.',
+        '**Las campañas** no aparecen aquí: se manejan en **MARKETING › CAMPAÑAS** con **Reintentar fallidas**.'
+      ] },
       { type: 'steps', title: '📝 Agendar una primera cita', items: [
         '**Paso 1 · Abrir los enlaces:** toca **Enlaces ▾**.',
         '**Paso 2 · Enviar el enlace:** toca **Copiar enlace para reservar** y pégalo en el chat de la clienta. Si antes elegiste una **Sede** en los filtros, el enlace sale con esa sede.',

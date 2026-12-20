@@ -181,7 +181,7 @@ language plpgsql stable security definer set search_path='' as $$
 begin
  if not public.es_admin() then raise exception 'Solo administración.' using errcode='42501'; end if;
  return query
- select c.cliente_nombre,s.nombre,right(regexp_replace(coalesce(c.telefono,''),'\D','','g'),10),m.estado,m.entrega_estado,m.respondido_at is not null,m.programado_at,
+ select c.cliente_nombre::text,s.nombre::text,right(regexp_replace(coalesce(c.telefono,''),'\D','','g'),10),m.estado,m.entrega_estado,m.respondido_at is not null,m.programado_at,
   m.estado='enviado' and exists(select 1 from public.primeras_citas y where right(regexp_replace(coalesce(y.telefono,''),'\D','','g'),10)=right(regexp_replace(coalesce(c.telefono,''),'\D','','g'),10) and y.created_at>=m.programado_at and y.id<>c.id),
   m.estado='enviado' and exists(select 1 from public.contratos k where (right(regexp_replace(coalesce(k.cliente_whatsapp,''),'\D','','g'),10)=right(regexp_replace(coalesce(c.telefono,''),'\D','','g'),10)
    or right(regexp_replace(coalesce(k.whatsapp,''),'\D','','g'),10)=right(regexp_replace(coalesce(c.telefono,''),'\D','','g'),10)) and k.created_at>=m.programado_at and lower(coalesce(k.estado,'')) not in ('cancelado','anulado','borrador')),
