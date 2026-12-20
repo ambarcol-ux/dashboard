@@ -1134,7 +1134,19 @@ const MANUAL_DATA = [
     icon: <Mail className="w-5 h-5" />,
     sections: [
       { type: 'intro', title: '🎯 ¿Para qué sirve?', content: 'Aquí se crean las promociones de la marca y se manejan los correos que salen a las personas con autorización comercial: automatizaciones (bienvenida, agradecimiento, etc.), envíos manuales por segmento, reglas de horario y cupo, y el embudo de resultados.' },
-      { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **MARKETING** › **CORREO** (abre Automatizaciones) o **PROMOCIONES**. Pestañas: Promociones, Automatizaciones, Envíos, Reglas y Embudo.' },
+      { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **MARKETING** › **CORREO** (abre Automatizaciones), **PROMOCIONES** o **CAMPAÑAS**. Pestañas: Promociones, Campañas WhatsApp, Automatizaciones, Envíos, Reglas y Embudo.' },
+      { type: 'steps', title: '📝 Campañas de WhatsApp (administración)', items: [
+        '**Para qué:** escribirles por WhatsApp, con una promoción, a las clientas de **Primeras visitas** que **no asistieron** o que **asistieron y no alquilaron**. Todo se maneja desde aquí, sin pedir nada por fuera.',
+        '**Paso 1 · Abrir:** menú **MARKETING** › **CAMPAÑAS** y toca **+ Nueva campaña**.',
+        '**Paso 2 · ¿A quién?:** elige **Sede**, **Tipo de vestido**, **Resultado de la primera visita** y las fechas de la visita; toca **Calcular**. El ERP muestra cuántas clientas recibirán el mensaje y excluye solas a las que pidieron no recibir más, ya alquilaron, ya tienen cita o ya están en otra campaña o recibieron una esta semana.',
+        '**Paso 3 · ¿Qué se ofrece?:** elige la **Promoción** (se crea antes en **PROMOCIONES**; si tiene código, el descuento se aplica en el contrato con ese código). Revisa la vista previa del mensaje. Si quieres, sube la **imagen** que recibe la clienta al tocar «Quiero mi cita» y su texto.',
+        '**Paso 4 · ¿Cuándo?:** escribe el **Inicio**, **Cuántas por día** (sugerido **60**, el máximo seguro para el número) y el horario (**Desde** y **Hasta**). El ERP muestra cuándo termina y el costo aproximado en Meta.',
+        '**Paso 5 · Lanzar:** escribe el **Nombre de la campaña** y toca **Programar campaña**. Los mensajes salen solos en tandas, dentro del horario.',
+        '**Seguimiento:** en la lista ves enviadas, leídas, «Quiero cita», citas, contratos y ventas. Toca **Ver** para el embudo completo, los resultados por sede y la lista de clientas con **Ver chat**.',
+        '**Controles:** **Pausar** (no sale nada más), **Reanudar** (reparte lo que falta desde hoy), **Reintentar fallidas** (vuelve a enviar los que no se entregaron) y **Cancelar campaña** (los que faltan ya no salen; no se puede deshacer).',
+        '**Pausa automática:** si Meta no puede cobrar los mensajes, bloquea la cuenta o la plantilla no está aprobada, la campaña se pausa sola y sale un aviso rojo en **CAMPAÑAS**. Arregla la causa (por ejemplo, el método de pago de WhatsApp), toca **Reanudar** y luego **Reintentar fallidas**.',
+        '**Reglas:** solo administración crea, pausa o cancela campañas; nunca se le escribe a quien pidió no recibir más; si la promoción termina, la campaña deja de enviar sola.'
+      ] },
       { type: 'steps', title: '📝 Crear una promoción (administración)', items: [
         '**Paso 1 · Abrir:** entra a **PROMOCIONES** y toca **+ Nueva promoción**.',
         '**Paso 2 · Nombre:** escribe el **Nombre** de la promoción.',

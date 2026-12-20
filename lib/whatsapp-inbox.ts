@@ -260,8 +260,11 @@ export async function handleCrmButtons(db:SupabaseClient,settings:{token:string;
    if(a.accion==='crm_agendar'||a.accion==='pr_cita'||a.accion==='pr_vcita'){
     // Campaign «¿Y si todavía puede ser tuyo?» (pr_vcita): first its image with the 30% promotion, then the booking link.
     if(a.accion==='pr_vcita'){
-     const caption='Tu 30% de descuento en tu nueva factura de alquiler de vestidos de gala y XV, hasta el 31 de diciembre 💛';
-     const imgId=await sendWhatsappImage(settings,a.telefono,`${origin}/campanas/vuelve30.jpg`,caption).catch(()=>null);
+     // The image of the last campaign she received (Marketing › Campañas); without a campaign, the 30% one.
+     const {data:img}=await db.rpc('campana_imagen',{p_telefono:a.telefono});const im=(img||{}) as {url?:string|null;texto?:string|null};
+     const url=im.url===undefined?`${origin}/campanas/vuelve30.jpg`:im.url?(im.url.startsWith('http')?im.url:`${origin}${im.url}`):null;
+     const caption=im.texto||'Tu 30% de descuento en tu nueva factura de alquiler de vestidos de gala y XV, hasta el 31 de diciembre 💛';
+     const imgId=url?await sendWhatsappImage(settings,a.telefono,url,caption).catch(()=>null):null;
      if(imgId)await db.from('whatsapp_mensajes').insert({conversacion_id:a.conversacion,wa_id:imgId,direccion:'saliente',origen:'erp',tipo:'automatico',texto:`📷 ${caption}`,estado:'sent',created_at:new Date().toISOString()});
     }
     texto='¡Con gusto! 💛 Elige el día y la hora de tu cita aquí:';

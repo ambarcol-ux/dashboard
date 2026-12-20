@@ -46,13 +46,17 @@ export async function POST(request:Request){
  if(!token||!phone)return Response.json({error:'Falta configurar WhatsApp.'},{status:503});
  const sites=await loadVisitSites(db);
  let sent=0,review=0;
- // Campaign promotion (rows «promo_campana»): the one with code VUELVE30 while it is in force; read once per run.
- let campana:Promotion|null|undefined;
- const promoCampana=async()=>{if(campana===undefined){const {data}=await db.from('promociones').select(PROMO_FIELDS).eq('codigo','VUELVE30').eq('activo',true).maybeSingle();campana=data&&promoState(data as Promotion)==='Vigente'?data as Promotion:null;}return campana;};
+ // Campaign promotion (rows «promo_campana*», Marketing › Campañas): the promotion of its campaign while it is in force; read once per run.
+ const campanas=new Map<string,Promotion|null>();
+ const promoCampana=async(id:string|null)=>{const k=id||'';if(!campanas.has(k)){let p:Promotion|null=null;
+  if(id){const {data:cp}=await db.from('campanas').select('estado,promocion_id').eq('id',id).maybeSingle();
+   if(cp?.estado==='activa'&&cp.promocion_id){const {data}=await db.from('promociones').select(PROMO_FIELDS).eq('id',cp.promocion_id).eq('activo',true).maybeSingle();p=data as Promotion|null;}}
+  else{const {data}=await db.from('promociones').select(PROMO_FIELDS).eq('codigo','VUELVE30').eq('activo',true).maybeSingle();p=data as Promotion|null;}
+  campanas.set(k,p&&promoState(p)==='Vigente'?p:null);}return campanas.get(k)!;};
  for(let i=0;i<5;i++){
   const {data:job,error}=await db.rpc('tomar_mensaje_primera_cita');if(error)return Response.json({error:'No se pudo consultar la cola'},{status:503});if(!job)break;if(job.omitido)continue;
   const {mensaje:m,cita:c,sede}=job;
-  let state='revisar',providerId:string|null=null,issue:string|null=null,template:string|null=null,copy:string|null=null;
+  let state='revisar',providerId:string|null=null,issue:string|null=null,code:number|null=null,template:string|null=null,copy:string|null=null;
   try{
    if(m.tipo==='correo_interno'){
     const recipients:Record<string,string[]>=JSON.parse(process.env.FIRST_VISIT_INTERNAL_RECIPIENTS||'{}');
@@ -62,9 +66,9 @@ export async function POST(request:Request){
      const r=await new Resend(process.env.RESEND_API_KEY).emails.send({from,to,subject:`Primera cita · ${sede} · ${c.fecha}`,text:`${c.cliente_nombre}\n${c.fecha} ${c.hora} · ${c.modalidad}\nGestionar en ${origin}/dashboard/primeras-citas`},{idempotencyKey:m.id});
      if(r.error){state='error';issue='Proveedor de correo rechazó el envío';}else{state='enviado';providerId=r.data!.id;}
     }
-   }else if(m.tipo===PROMO_CAMPAIGN_TYPE){
+   }else if(m.tipo===PROMO_CAMPAIGN_TYPE||String(m.tipo).startsWith(PROMO_CAMPAIGN_TYPE+'_')){
     // Not sent when the promotion ended, she revoked commercial messages or she already signed a contract after this visit.
-    const p=await promoCampana(),t=String(c.telefono).replace(/\D/g,'').slice(-10);
+    const p=await promoCampana(m.campana_id||null),t=String(c.telefono).replace(/\D/g,'').slice(-10);
     const [{count:revocada},{count:contratos}]=await Promise.all([
      db.from('autorizaciones_datos').select('id',{count:'exact',head:true}).ilike('telefono',`%${t}`).not('comercial_revocada_at','is',null),
      db.from('contratos').select('id',{count:'exact',head:true}).or(`cliente_whatsapp.ilike.%${t},whatsapp.ilike.%${t},primera_cita_id.eq.${c.id}`).gte('created_at',c.created_at).not('estado','in','(cancelado,anulado,borrador)')]);
@@ -75,7 +79,7 @@ export async function POST(request:Request){
      const r=await fetch(`https://graph.facebook.com/${version}/${phone}/messages`,{method:'POST',headers:{Authorization:`Bearer ${token}`,'Content-Type':'application/json'},body:JSON.stringify(promoCampaignPayload(c,sede,promo,wa.templateLang)),signal:AbortSignal.timeout(8000)});
      const d=await r.json().catch(()=>({}));
      if(r.ok&&d.messages?.[0]?.id){state='enviado';providerId=d.messages[0].id;template='ambar_seguimiento_promo_botones';copy=promoCampaignText(c,sede,promo);}
-     else if(r.status>=400&&r.status<500){state='error';issue=isTemplateError(d.error?.code)?'Falta aprobación de la plantilla de promoción en Meta':`Meta rechazó el envío: ${String(d.error?.message||r.status).slice(0,160)}`;}
+     else if(r.status>=400&&r.status<500){state='error';code=typeof d.error?.code==='number'?d.error.code:null;issue=isTemplateError(d.error?.code)?'Falta aprobación de la plantilla de promoción en Meta':`Meta rechazó el envío: ${String(d.error?.message||r.status).slice(0,160)}`;}
      else issue='Respuesta incierta del proveedor; revisar antes de reintentar';
     }
    }else{
@@ -119,7 +123,7 @@ export async function POST(request:Request){
    if(chat){const at=new Date().toISOString();await db.from('whatsapp_mensajes').insert({conversacion_id:chat.id,wa_id:providerId,direccion:'saliente',origen:'erp',tipo:'automatico',texto:copy.slice(0,4000),estado:'sent',created_at:at});
     await db.from('whatsapp_conversaciones').update({ultimo_mensaje:copy.slice(0,200),ultimo_at:at}).eq('id',chat.id);}
   }catch{/* the chat copy is informative: never blocks the queue */}}
-  const {error:saveError}=await db.from('primeras_citas_mensajes').update({estado:state,provider_id:providerId,error:issue,...(template?{plantilla:template}:{}),updated_at:new Date().toISOString(),...(state==='error'?{programado_at:new Date(Date.now()+10*60000).toISOString()}: {})}).eq('id',m.id).eq('estado','enviando');
+  const {error:saveError}=await db.from('primeras_citas_mensajes').update({estado:state,provider_id:providerId,error:issue,...(code?{error_codigo:code}:{}),...(template?{plantilla:template}:{}),updated_at:new Date().toISOString(),...(state==='error'?{programado_at:new Date(Date.now()+10*60000).toISOString()}: {})}).eq('id',m.id).eq('estado','enviando');
   if(saveError)return Response.json({error:'No se pudo registrar el resultado; requiere revisión'},{status:503});
   if(state==='enviado')sent++;else review++;
  }

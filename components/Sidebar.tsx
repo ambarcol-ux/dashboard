@@ -12,7 +12,7 @@ import ContractsAlert from '@/components/rrhh/ContractsAlert';
 import SatisfactionAlert from '@/components/SatisfactionAlert';
 import { panelAccess, isAccountingProfile, isAdminProfile } from '@/lib/panel-access';
 import {
-  Landmark, FileText, Package, Settings, User, LogOut, ShieldCheck, TrendingUp, Menu, X, Receipt, Handshake, Banknote, Calendar, Clock, CalendarDays, BookOpen, ShoppingBag, Frame, Ruler, HandCoins, KeyRound, CalendarCheck, Wallet, Truck, ChevronDown, Mail, Plug, ArrowLeftRight, MessageCircle, FolderOpen, KanbanSquare, Megaphone, Tag, BarChart3, Clapperboard, History, CalendarClock, PiggyBank, Scissors, FileSignature, CalendarHeart
+  Landmark, Send, FileText, Package, Settings, User, LogOut, ShieldCheck, TrendingUp, Menu, X, Receipt, Handshake, Banknote, Calendar, Clock, CalendarDays, BookOpen, ShoppingBag, Frame, Ruler, HandCoins, KeyRound, CalendarCheck, Wallet, Truck, ChevronDown, Mail, Plug, ArrowLeftRight, MessageCircle, FolderOpen, KanbanSquare, Megaphone, Tag, BarChart3, Clapperboard, History, CalendarClock, PiggyBank, Scissors, FileSignature, CalendarHeart
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -82,6 +82,7 @@ export default function Sidebar({ user, handleLogout, activePage }: SidebarProps
         { id: 'aliados_publicaciones', label: 'REDES SOCIALES', icon: Megaphone, href: '/dashboard/aliados-publicaciones', color: 'rose' },
         { id: 'correo', label: 'CORREO', icon: Mail, href: '/dashboard/correo?tab=automatizaciones', color: 'rose' },
         { id: 'promociones', panel: 'correo', label: 'PROMOCIONES', icon: Tag, href: '/dashboard/correo?tab=promociones', color: 'rose' },
+        { id: 'campanas', panel: 'correo', label: 'CAMPAÑAS', icon: Send, href: '/dashboard/correo?tab=campanas', color: 'rose', adminOnly: true },
         { id: 'anuncios', panel: 'whatsapp', label: 'ANUNCIOS', icon: BarChart3, href: '/dashboard/whatsapp?tab=anuncios', color: 'rose', adminOnly: true },
       ]
     },

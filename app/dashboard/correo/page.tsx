@@ -6,6 +6,7 @@ import {supabase} from '@/lib/supabase';
 import {PROMO_FIELDS,promoBenefit,promoState,type Promotion} from '@/lib/promotions';
 import styles from '@/app/dashboard/caja/caja.module.css';
 import {MailAutomations,MailCampaigns,MailFunnel,MailRules} from '@/components/MailMarketing';
+import {WhatsappCampaigns} from '@/components/WhatsappCampaigns';
 
 /** Ventas y CRM › Correo: promotions, automations, manual sends by segment, frequency rules and funnel. */
 export default function MailPage(){
@@ -15,7 +16,7 @@ export default function MailPage(){
  </SupplierShell>;
 }
 
-const TABS=[['promociones','Promociones'],['automatizaciones','Automatizaciones'],['envios','Envíos'],['reglas','Reglas'],['embudo','Embudo']] as const;
+const TABS=[['promociones','Promociones'],['campanas','Campañas WhatsApp'],['automatizaciones','Automatizaciones'],['envios','Envíos'],['reglas','Reglas'],['embudo','Embudo']] as const;
 function MailTabs({profile}:{profile:ShellProfile}){
  const admin=profile.rol==='admin';
  const [tab,setTab]=useState<(typeof TABS)[number][0]>('promociones');
@@ -26,6 +27,7 @@ function MailTabs({profile}:{profile:ShellProfile}){
   {tab==='promociones'&&<Promotions profile={profile}/>}
   {admin&&tab!=='promociones'&&<section className={styles.card}>
    {tab==='automatizaciones'&&<MailAutomations canEdit={admin}/>}
+   {tab==='campanas'&&<WhatsappCampaigns/>}
    {tab==='envios'&&<MailCampaigns canEdit={admin}/>}
    {tab==='reglas'&&<MailRules canEdit={admin}/>}
    {tab==='embudo'&&<MailFunnel/>}
