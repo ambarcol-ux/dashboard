@@ -1558,6 +1558,7 @@ const MANUAL_DATA = [
       ] },
       { type: 'steps', title: '📝 Equipo y accesos: dar acceso a una persona nueva', items: [
         '**Paso 1 · Abrir:** entra a **EQUIPO Y ACCESOS**, pestaña **Personas**.',
+        '**Una sola pantalla para el equipo:** crear personas, cambiar rol o sede, activar o inactivar y restablecer la clave se hace **solo aquí**. La antigua «Gestión de equipo» (/admin/users) abre esta misma pantalla y ya no aparece como permiso aparte.',
         '**Paso 2 · Nueva persona:** toca **Nueva persona**.',
         '**Paso 3 · Datos:** escribe el **Nombre completo**, el **Correo** y una **Clave temporal**.',
         '**Paso 4 · Rol:** elige el **Rol**.',
