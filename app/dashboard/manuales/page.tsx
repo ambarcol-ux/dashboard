@@ -1827,9 +1827,11 @@ export default function ManualUsuarioPage() {
         </button>
       </div>
 
+      {/* En celular el menú va encima de todo; tocar fuera lo cierra */}
+      {isSidebarOpen && <div aria-hidden="true" className="fixed inset-0 z-40 bg-black/40 md:hidden print:hidden" onClick={() => setIsSidebarOpen(false)} />}
       {/* Sidebar de Navegación */}
       <div className={`
-        fixed inset-y-0 left-0 z-10 w-72 bg-white border-r border-gray-200 flex flex-col transition-transform duration-300 md:relative md:translate-x-0 print:hidden
+        fixed inset-y-0 left-0 z-50 md:z-10 w-72 bg-white border-r border-gray-200 flex flex-col transition-transform duration-300 md:relative md:translate-x-0 print:hidden
         ${isSidebarOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'}
       `}>
         <div className="p-6 border-b border-gray-100 hidden md:block">
