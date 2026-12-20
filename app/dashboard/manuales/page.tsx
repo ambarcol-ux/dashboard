@@ -18,13 +18,13 @@ const MANUAL_DATA = [
       { type: 'intro', title: '🎯 ¿Para qué sirve este manual?', content: 'Aquí está explicado, módulo por módulo, para qué sirve cada parte del ERP de Ámbar Couture y cómo se usa paso a paso. Debajo están los protocolos del Manual Ámbar: cómo se atiende, se vende y se opera igual en todas las sedes.' },
       { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **MANUAL DE USUARIO** (abajo, encima de Mi perfil).' },
       { type: 'steps', title: '📝 Cómo está organizado el menú', items: [
-        '**Paso 1 · Bloques:** el menú lateral está agrupado en bloques: **INICIO**, **VENTAS Y CRM**, **MARKETING**, **INVENTARIO**, **OPERACIONES Y LOGÍSTICA**, **FINANZAS Y CONTABILIDAD**, **DOCUMENTACIÓN DE LA MARCA**, **RECURSOS HUMANOS**, **REPORTES E INDICADORES** y **CONFIGURACIÓN**.',
+        '**Paso 1 · Bloques:** el menú lateral está agrupado en bloques: **INICIO** (**DASHBOARD**, **TABLERO CEO Y REPORTES** y **DOCUMENTOS DE LA MARCA**), **VENTAS Y CRM**, **MARKETING**, **INVENTARIO**, **OPERACIONES Y LOGÍSTICA**, **FINANZAS Y CONTABILIDAD**, **RECURSOS HUMANOS** y **CONFIGURACIÓN**.',
         '**Paso 2 · Abrir un bloque:** toca el nombre del bloque para abrirlo o cerrarlo. El bloque del módulo donde estás se abre solo.',
-        '**Paso 3 · Ventas y CRM:** aquí están **PRIMERAS VISITAS**, **WHATSAPP**, **PIPELINE**, **CALENDARIO CONTRATOS**, **PEDIDOS ESTRENE**, **METAS Y VENTAS**, **ALIADOS**, **PLAN AHORRO XV** y **CATÁLOGO**.',
+        '**Paso 3 · Ventas y CRM:** aquí están **PRIMERAS VISITAS**, **WHATSAPP**, **PIPELINE**, **CALENDARIO CONTRATOS**, **PEDIDOS ESTRENE**, **METAS Y VENTAS**, **ALIADOS**, **PLAN AHORRO XV** y **CATÁLOGO DE VESTIDOS**.',
         '**Paso 4 · Marketing:** **ESTUDIO DE CONTENIDO**, **REDES SOCIALES**, **CORREO**, **PROMOCIONES** y **ANUNCIOS**.',
-        '**Paso 5 · Inventario y operaciones:** **GESTIÓN DE INVENTARIO**, **AGENDA DE VESTIDOS** y **TRASLADOS**; luego **PANEL GENERAL** y **TIPOS DE RETABLO** (retablos) y **ADAPTACIONES Y CONFECCIÓN**.',
-        '**Paso 6 · Finanzas:** **CUENTAS POR COBRAR**, **CIERRES DE CAJA**, **BANCOS Y CONCILIACIÓN**, **PAGOS FIJOS DE SEDE**, **GASTOS, SEDES Y SOCIOS**, **DEPÓSITOS Y DEVOLUCIONES**, **FACTURACIÓN POR SEDE** y los tres de proveedores (**CATÁLOGO DE PROVEEDORES**, **GESTIÓN DE PROVEEDORES**, **PAGOS A PROVEEDORES**).',
-        '**Paso 7 · Equipo, reportes y configuración:** **DOCUMENTOS DE LA MARCA**; **CONTROL DE ASISTENCIA**, **NÓMINA**, **CONTRATOS LABORALES**, **VACACIONES E INCAPACIDADES** y **EQUIPO Y ACCESOS**; **TABLERO CEO Y REPORTES**; **CONFIGURACIÓN BASE**, **CLÁUSULAS DEL CONTRATO**, **INTEGRACIONES** e **HISTORIAL Y AUDITORÍA**.',
+        '**Paso 5 · Inventario y operaciones:** **GESTIÓN DE INVENTARIO**, **AGENDA DE VESTIDOS**, **TRASLADOS** y **COMPRAS DE VESTIDOS**; luego **RETABLOS** y **TIPOS DE RETABLO** (retablos) y **ADAPTACIONES Y CONFECCIÓN**.',
+        '**Paso 6 · Finanzas:** **CUENTAS POR COBRAR**, **CIERRES DE CAJA**, **BANCOS Y CONCILIACIÓN**, **PAGOS FIJOS DE SEDE**, **GASTOS, SEDES Y SOCIOS**, **DEPÓSITOS Y DEVOLUCIONES** y los tres de proveedores (**PRODUCTOS DE PROVEEDORES**, **GESTIÓN DE PROVEEDORES**, **PAGOS A PROVEEDORES**).',
+        '**Paso 7 · Equipo y configuración:** **CONTROL DE ASISTENCIA**, **NÓMINA**, **CONTRATOS LABORALES**, **VACACIONES E INCAPACIDADES** y **EQUIPO Y ACCESOS**; **CONFIGURACIÓN BASE**, **FACTURACIÓN POR SEDE**, **CLÁUSULAS DEL CONTRATO**, **INTEGRACIONES** e **HISTORIAL Y AUDITORÍA**.',
         '**Paso 8 · Abajo del menú:** **MANUAL DE USUARIO**, **MI PERFIL** y **CERRAR SESIÓN**.',
         '**Paso 9 · Lo que ves depende de tu rol:** cada persona ve solo los módulos de su rol y su sede. Si te falta uno que necesitas, pídelo a administración (se da en **EQUIPO Y ACCESOS**).'
       ] },
@@ -705,10 +705,10 @@ const MANUAL_DATA = [
     icon: <Gift className="w-5 h-5" />,
     sections: [
       { type: 'intro', title: '🎯 ¿Para qué sirve?', content: 'Lleva el control de cada retablo vendido en un contrato, desde que se marca en el contrato hasta que se entrega. En Tipos de retablo están las medidas y los valores de cada tipo.' },
-      { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **OPERACIONES Y LOGÍSTICA › PANEL GENERAL** (retablos) y **TIPOS DE RETABLO**.' },
+      { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **OPERACIONES Y LOGÍSTICA › RETABLOS** y **TIPOS DE RETABLO**.' },
       { type: 'steps', title: '📝 Vender y seguir un retablo', items: [
         '**Paso 1 · En el contrato:** en la sección **Retablo**, en **¿Incluye retablo?** toca **Sí** y elige el tipo en **Selecciona el tipo**. Al guardar el contrato, el retablo se crea en **Pendiente**.',
-        '**Paso 2 · Abrir el panel:** entra a **PANEL GENERAL** y toca una tarjeta (**Pendiente**, **Pendiente por recoger** o **Entregado**) para filtrar.',
+        '**Paso 2 · Abrir el panel:** entra a **RETABLOS** y toca una tarjeta (**Pendiente**, **Pendiente por recoger** o **Entregado**) para filtrar.',
         '**Paso 3 · Buscar:** en **Buscar** escribe nombre, cédula, factura o contrato; también puedes filtrar por **Estado**, **Tipo**, **Desde** y **Hasta**.',
         '**Paso 4 · Listo:** cuando el retablo llegue a la tienda, toca **Listo para recoger** y confirma.',
         '**Paso 5 · Entregar:** cuando la clienta se lo lleve, toca **Entregado** y confirma.',
@@ -1032,7 +1032,7 @@ const MANUAL_DATA = [
     icon: <Settings className="w-5 h-5" />,
     sections: [
       { type: 'intro', title: '🎯 ¿Para qué sirve?', content: 'Cada sede factura en su propia cuenta de Siigo. Aquí administración guarda las credenciales de cada sede, elige los documentos y cuentas contables, activa el envío automático y define los conceptos que se pueden agregar al contrato además del vestido.' },
-      { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **FINANZAS Y CONTABILIDAD › FACTURACIÓN POR SEDE**. Solo la ve administración.' },
+      { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **CONFIGURACIÓN › FACTURACIÓN POR SEDE**. Solo la ve administración.' },
       { type: 'steps', title: '📝 Conectar una sede con Siigo', items: [
         '**Paso 1 · Buscar la sede:** cada sede tiene su recuadro. Abajo del nombre dice **Access Key configurado** o **Sin credenciales**.',
         '**Paso 2 · Credenciales:** escribe el **Usuario API**, el **Partner-ID** y el **Access Key**.',
@@ -1078,7 +1078,7 @@ const MANUAL_DATA = [
     icon: <Truck className="w-5 h-5" />,
     sections: [
       { type: 'intro', title: '🎯 ¿Para qué sirve?', content: 'Reúne a los proveedores de servicios (fotografía, maquillaje, locaciones, etc.) con sus tarifas por sede. Las asesoras consultan el catálogo y asignan el servicio dentro del contrato; administración maneja los datos del proveedor y le paga los servicios realizados.' },
-      { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **FINANZAS Y CONTABILIDAD** › **CATÁLOGO DE PROVEEDORES** (todas), **GESTIÓN DE PROVEEDORES** (administración y, para los proveedores de su sede, la asesora líder y el franquiciado) y **PAGOS A PROVEEDORES** (administración y, para los servicios de su sede, el franquiciado y la asesora líder; anular un pago es solo de administración).' },
+      { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **FINANZAS Y CONTABILIDAD** › **PRODUCTOS DE PROVEEDORES** (todas), **GESTIÓN DE PROVEEDORES** (administración y, para los proveedores de su sede, la asesora líder y el franquiciado) y **PAGOS A PROVEEDORES** (administración y, para los servicios de su sede, el franquiciado y la asesora líder; anular un pago es solo de administración).' },
       { type: 'steps', title: '📝 Crear un proveedor de mi sede (asesora líder o franquiciado)', items: [
         '**Paso 1 · Abrir:** entra a **GESTIÓN DE PROVEEDORES** y toca **Nuevo proveedor**.',
         '**Paso 2 · Datos:** escribe código, nombre, servicio, celular, correo, cédula o NIT y la cuenta bancaria.',
@@ -1280,7 +1280,7 @@ const MANUAL_DATA = [
     icon: <ClipboardList className="w-5 h-5" />,
     sections: [
       { type: 'intro', title: '🎯 ¿Para qué sirve?', content: 'Guarda los archivos de cada área de trabajo de Ámbar Couture (planes, precios, promociones, manuales, etc.). Cada área decide quién la ve y quién sube archivos, y las áreas marcadas con «La IA lee» alimentan a la IA de WhatsApp para atender a las clientas.' },
-      { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **DOCUMENTACIÓN DE LA MARCA** › **DOCUMENTOS DE LA MARCA**.' },
+      { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **INICIO** › **DOCUMENTOS DE LA MARCA**.' },
       { type: 'steps', title: '📝 Buscar y abrir un documento', items: [
         '**Paso 1 · Elegir área:** a la izquierda toca el área o subárea.',
         '**Paso 2 · Buscar:** o escribe en **Buscar en todas las áreas**.',
@@ -1361,7 +1361,7 @@ const MANUAL_DATA = [
     icon: <BarChart3 className="w-5 h-5" />,
     sections: [
       { type: 'intro', title: '🎯 ¿Para qué sirve?', content: 'Deja registrada cada compra de vestidos: a quién se le compró, el documento (factura, contrato de compraventa o cuenta de cobro) con su foto o PDF, cómo se pagó, a qué sede llegó y cuánto costó cada vestido. Ese costo pasa solo al inventario y al **Tablero CEO** (valor del inventario). Solo la ven **administración y contabilidad**.' },
-      { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **FINANZAS Y CONTABILIDAD › COMPRAS DE VESTIDOS**.' },
+      { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **INVENTARIO › COMPRAS DE VESTIDOS**.' },
       { type: 'steps', title: '📝 Registrar una compra', items: [
         '**Paso 1 · Crear los vestidos:** si los vestidos son nuevos, créalos primero en **Inventario › Nuevo vestido** (código, fotos, precio de alquiler).',
         '**Paso 2 · Abrir:** en Compras de vestidos toca **+ Registrar compra**.',
@@ -1380,7 +1380,7 @@ const MANUAL_DATA = [
     icon: <BarChart3 className="w-5 h-5" />,
     sections: [
       { type: 'intro', title: '🎯 ¿Para qué sirve?', content: 'Es la vista del dueño: dónde está la plata, cuánto se debe, cómo va el mes, hacia dónde va cada sede y de dónde llegan las clientas. Abajo están los reportes de facturado y los vestidos más alquilados. Solo lo ve administración.' },
-      { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **TABLERO CEO Y REPORTES** (bloque Reportes e indicadores), o **Ver Reporte Full →** en el Dashboard.' },
+      { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **INICIO › TABLERO CEO Y REPORTES** (bloque Reportes e indicadores), o **Ver Reporte Full →** en el Dashboard.' },
       { type: 'steps', title: '📝 Leer el Tablero CEO', items: [
         '**Paso 1 · Elegir el mes y la sede:** arriba a la derecha deja **Este mes** o elige un mes pasado (lo ves cerrado: ventas, entradas, salidas y embudo de ese mes; efectivo y bancos al último día) y deja **Todas las sedes** o elige una.',
         '**Paso 2 · Puntaje Ámbar:** con todas las sedes ves el **Puntaje Ámbar por sede (últimos 30 días)**.',
