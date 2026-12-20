@@ -18,7 +18,9 @@ export default function NovedadesContables({sedeId=null}:{sedeId?:string|null}){
  const revisar=async(r:Novedad)=>{const nota=window.prompt(`¿Qué se revisó de «${r.tipo} · ${r.titulo}»? (queda en el historial)`);if(nota===null)return;
   setBusy(r.clave);const {error}=await supabase.rpc('novedad_marcar_revisada',{p_clave:r.clave,p_nota:nota});setBusy('');
   if(error){toast.error(error.message);return;}toast.success('Marcada como revisada.');void load();};
- const load=useCallback(async()=>{const {data,error}=await supabase.rpc('novedades_contables',{p_sede:sedeId});if(!error)setRows((data||[]) as Novedad[]);},[sedeId]);
+ const load=useCallback(async()=>{const {data,error}=await supabase.rpc('novedades_contables',{p_sede:sedeId});if(!error)setRows((data||[]) as Novedad[]);
+  // From the menu «Novedades contables» (#novedades-contables): scroll to this box once it is drawn.
+  if(window.location.hash==='#novedades-contables')setTimeout(()=>document.getElementById('novedades-contables')?.scrollIntoView({behavior:'smooth',block:'start'}),60);},[sedeId]);
  useEffect(()=>{const t=setTimeout(()=>void load(),0);const i=setInterval(()=>void load(),120000);return()=>{clearTimeout(t);clearInterval(i);};},[load]);
  if(!rows||!rows.length)return null;
  const grupos=Array.from(new Set(rows.map(r=>r.tipo))).map(t=>({tipo:t,items:rows.filter(r=>r.tipo===t)}));
@@ -28,7 +30,7 @@ export default function NovedadesContables({sedeId=null}:{sedeId?:string|null}){
   if(error){toast.error(error.message);return;}toast.success('Marcado como ya registrado en Siigo.');void load();};
  const resolver=async(r:Novedad)=>{setBusy(r.clave);const {error}=await supabase.rpc('novedad_resolver',{p_clave:r.clave});setBusy('');
   if(error){toast.error(error.message);return;}toast.success('Marcada como resuelta.');void load();};
- return <section aria-label="Novedades contables" className="bg-white rounded-2xl border border-amber-200 shadow-sm p-4 space-y-3">
+ return <section id="novedades-contables" aria-label="Novedades contables" className="bg-white rounded-2xl border border-amber-200 shadow-sm p-4 space-y-3">
   <p className="text-[10px] font-black uppercase tracking-widest text-amber-700">Novedades contables · {rows.length} · toca para ir a resolver</p>
   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
    {grupos.map(g=><button key={g.tipo} type="button" onClick={()=>setAbierto(abierto===g.tipo?null:g.tipo)}

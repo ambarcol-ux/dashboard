@@ -5,6 +5,7 @@ const deps={'next/link':{default:({children,...props})=>React.createElement('a',
 vm.runInNewContext(ts.transpileModule(fs.readFileSync('components/Sidebar.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText,{exports:modExports,require:n=>deps[n]?{__esModule:true,...deps[n]}:require(n)});
 const html=renderToStaticMarkup(React.createElement(modExports.default,{user:{id:'e6507392-c94a-4b9b-85df-b0050b184b09',rol:'asesora'},handleLogout:()=>{}}));
 const ops=deps['@/lib/panel-access'].PANELS.filter(p=>PERMS.includes('panel.'+p.id)||p.id==='manual').map(p=>p.href);
+ops.push('/dashboard#lista-contratos','/dashboard/ventas','/dashboard/caja#novedades-contables');
 const links=[...html.matchAll(/<a[^>]*href="([^"]+)"/g)].map(x=>x[1]).filter(h=>h!=="/perfil");
 assert.deepEqual([...links].sort(),[...ops,...ops].sort());
 assert(html.includes('MI PERFIL'));assert(html.includes('GESTIÓN DE INVENTARIO'));
