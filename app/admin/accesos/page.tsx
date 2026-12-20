@@ -116,7 +116,7 @@ function ByUser({people,sedes,saved,onSave,roleData,onRolesSaved,onError,onTeamC
  const effective:PanelOverrides=Object.fromEntries(PANELS.map(p=>[p.id,current(p.id)]).filter(([,c])=>c!=='defecto')) as PanelOverrides;
  const pending=Object.entries(draft).filter(([panel,c])=>c!==choiceOf(saved[selected],panel));
  const pick=(id:string)=>{setSelected(id);setDraft({});};
- const blocks=[...new Set(PANELS.map(p=>p.block))];
+ const blocks=[...new Set(SHOWN().map(p=>p.block))];
  return <div className={styles.grid2} style={{gridTemplateColumns:'minmax(240px,320px) 1fr'}}>
   <section className={styles.card}>
    <div className={styles.form} style={{marginBottom:10}}>
@@ -137,7 +137,7 @@ function ByUser({people,sedes,saved,onSave,roleData,onRolesSaved,onError,onTeamC
     <div className={styles.tableScroll}><table className={styles.table}>
      <thead><tr><th>Panel</th><th>Por su rol</th><th>Acceso</th><th>Queda</th></tr></thead>
      <tbody>{blocks.map(b=>[<tr key={b}><td colSpan={4} style={{background:'#f8fafc',fontWeight:800,fontSize:11,letterSpacing:'.05em',color:'#64748b'}}>{b}</td></tr>,
-      ...PANELS.filter(p=>p.block===b).map(p=>{const choices=allowedChoices(p.id,person);return <tr key={p.id}>
+      ...SHOWN().filter(p=>p.block===b).map(p=>{const choices=allowedChoices(p.id,person);return <tr key={p.id}>
        <td><b>{p.label}</b>{!p.grantable&&p.id!=='accesos'&&<small>Exclusivo de administración: solo se puede quitar</small>}{p.id==='accesos'&&<small>Siempre para administradores</small>}</td>
        <td>{rolePanelAccess(p.id,person,permsOf(person,roleData))?'Sí':'No'}</td>
        <td><select value={current(p.id)} disabled={choices.length===1} onChange={e=>setDraft({...draft,[p.id]:e.target.value as Choice})}>{choices.map(c=><option key={c} value={c}>{CHOICE_LABEL[c]}</option>)}</select></td>
@@ -161,7 +161,7 @@ function ByPanel({people,sedes,saved,onSave,roleData}:{people:Person[];sedes:Rec
  const pending=Object.entries(draft).filter(([id,c])=>c!==choiceOf(saved[id],panelId));
  return <section className={styles.card}>
   <div className={styles.toolbar} style={{marginBottom:14}}>
-   <label>Panel<select value={panelId} onChange={e=>{setPanelId(e.target.value);setDraft({});}}>{PANELS.map(p=><option key={p.id} value={p.id}>{p.block} · {p.label}</option>)}</select></label>
+   <label>Panel<select value={panelId} onChange={e=>{setPanelId(e.target.value);setDraft({});}}>{SHOWN().map(p=><option key={p.id} value={p.id}>{p.block} · {p.label}</option>)}</select></label>
    <label className={styles.check} style={{alignSelf:'end'}}><input type="checkbox" checked={onlyActive} onChange={e=>setOnlyActive(e.target.checked)}/>Solo usuarios activos</label>
   </div>
   {!panel.grantable&&<p className={styles.help}>Este panel es exclusivo de administración: a los demás usuarios no se les puede agregar, solo quitárselo a administradores.</p>}
@@ -204,7 +204,9 @@ function UserRoles({person,data,onSaved,onError}:{person:Person;data:RoleData;on
 }
 
 /** Commission model panels retired from the menu and the grid. */
-const RETIRED=['panel.comisiones','panel.liquidaciones'];
+// panel.users: the old /admin/users screen now redirects here (Equipo y accesos), so it is not offered as a separate panel.
+const RETIRED=['panel.comisiones','panel.liquidaciones','panel.users'];
+const SHOWN=()=>PANELS.filter(p=>!RETIRED.includes('panel.'+p.id));
 /** «Ver» permissions that can be opened to every site (read-only, without client data). */
 const ALL_SITES=['panel.disponibilidad','panel.inventory'];
 
@@ -227,7 +229,7 @@ function RolesManager({data,onSaved,onError}:{data:RoleData;onSaved:(msg:string)
   {role&&<p className={styles.help} style={{marginBottom:10}}>{role.descripcion}{isAdminRole?' El Administrador siempre tiene todos los permisos.':''}</p>}
   <div className={styles.tableScroll}><table className={styles.table}><thead><tr><th>Permiso</th><th>Detalle</th><th style={{width:90}}>Activo</th></tr></thead>
    <tbody>{modules.filter(m=>data.permisos.some(p=>p.modulo===m&&!RETIRED.includes(p.codigo))).map(m=>[<tr key={m}><td colSpan={3} style={{background:'#f8fafc',fontWeight:800,fontSize:11,letterSpacing:'.05em',color:'#64748b'}}>{m.toUpperCase()}</td></tr>,
-    ...data.permisos.filter(p=>p.modulo===m&&!RETIRED.includes(p.codigo)).map(p=><tr key={p.codigo}><td><b>{p.accion}</b><small>{p.codigo}</small></td><td className={styles.help}>{p.solo_admin?'Solo el rol Administrador (para dárselo a alguien, asígnale el rol Administrador en Gestión de equipo). ':''}{p.descripcion}</td>
+    ...data.permisos.filter(p=>p.modulo===m&&!RETIRED.includes(p.codigo)).map(p=><tr key={p.codigo}><td><b>{p.accion}</b><small>{p.codigo}</small></td><td className={styles.help}>{p.solo_admin?'Solo el rol Administrador (para dárselo a alguien, asígnale el rol Administrador en Equipo y accesos › Personas). ':''}{p.descripcion}</td>
      <td><input type="checkbox" aria-label={p.accion} disabled={isAdminRole||p.solo_admin} checked={isAdminRole||current.includes(p.codigo)} onChange={e=>toggle(p.codigo,e.target.checked)}/>
       {ALL_SITES.includes(p.codigo)&&!isAdminRole&&current.includes(p.codigo)&&<label className={styles.check} style={{marginTop:6,fontSize:11}} title="Consulta las reservas de los vestidos de todas las sedes (fechas y contrato, sin datos de la clienta). Lo demás sigue limitado a sus sedes."><input type="checkbox" disabled={busy||draft!==null} checked={!!data.allSites?.[roleId]?.includes(p.codigo)} onChange={async e=>{setBusy(true);const {error}=await supabase.rpc('guardar_permiso_todas_sedes',{p_rol:roleId,p_permiso:p.codigo,p_todas:e.target.checked});setBusy(false);if(error)onError(error.message);else await onSaved(`${p.accion} (${role?.nombre}): ${e.target.checked?'todas las sedes':'solo sus sedes'}.`);}}/>Todas las sedes</label>}</td></tr>)])}</tbody></table></div>
   {!isAdminRole&&<div className={styles.actions} style={{marginTop:14}}><button className={`${styles.button} ${styles.primary}`} disabled={busy||draft===null} onClick={()=>void save()}>{busy?'Guardando…':'Guardar permisos del rol'}</button>{draft!==null&&<button className={styles.button} onClick={()=>setDraft(null)}>Descartar</button>}</div>}
