@@ -22,6 +22,10 @@ export default function NovedadesContables({sedeId=null}:{sedeId?:string|null}){
  useEffect(()=>{const t=setTimeout(()=>void load(),0);const i=setInterval(()=>void load(),120000);return()=>{clearTimeout(t);clearInterval(i);};},[load]);
  if(!rows||!rows.length)return null;
  const grupos=Array.from(new Set(rows.map(r=>r.tipo))).map(t=>({tipo:t,items:rows.filter(r=>r.tipo===t)}));
+ // A Siigo document with an error that already exists in Siigo: keep its number and stop sending it.
+ const yaEnSiigo=async(r:Novedad)=>{const n=window.prompt(`¿Con qué número está ya en Siigo «${r.titulo}»? (por ejemplo RC-1-246)`);if(n===null)return;
+  setBusy(r.clave);const {error}=await supabase.rpc('novedad_ya_en_siigo',{p_clave:r.clave,p_numero:n});setBusy('');
+  if(error){toast.error(error.message);return;}toast.success('Marcado como ya registrado en Siigo.');void load();};
  const resolver=async(r:Novedad)=>{setBusy(r.clave);const {error}=await supabase.rpc('novedad_resolver',{p_clave:r.clave});setBusy('');
   if(error){toast.error(error.message);return;}toast.success('Marcada como resuelta.');void load();};
  return <section aria-label="Novedades contables" className="bg-white rounded-2xl border border-amber-200 shadow-sm p-4 space-y-3">
@@ -37,6 +41,7 @@ export default function NovedadesContables({sedeId=null}:{sedeId?:string|null}){
     <span className="flex-1 min-w-[12rem] text-gray-600">{r.detalle}</span>
     <Link href={r.href} className="rounded-lg bg-amber-600 px-3 py-1.5 font-bold text-white">Ir a resolver</Link>
     {revisor&&revisable(r.clave)&&<button type="button" disabled={busy===r.clave} onClick={()=>void revisar(r)} className="rounded-lg border border-gray-300 px-3 py-1.5 font-bold text-gray-700 disabled:opacity-50">Marcar revisada</button>}
+    {revisor&&r.clave.startsWith('docerr:')&&<button type="button" disabled={busy===r.clave} onClick={()=>void yaEnSiigo(r)} className="rounded-lg border border-gray-300 px-3 py-1.5 font-bold text-gray-700 disabled:opacity-50">Ya está en Siigo</button>}
     {r.resoluble&&<button type="button" disabled={busy===r.clave} onClick={()=>void resolver(r)} className="rounded-lg border border-amber-300 px-3 py-1.5 font-bold text-amber-800 disabled:opacity-50">Ya lo hice en Siigo</button>}
    </div>)}
   </div>}

@@ -19,7 +19,7 @@ export type MoneyAccountRow={cuenta_id:string|null;nombre:string;tipo:CashAccoun
 export type MoneyPending={sede_id:string;sede:string;pagos:number;valor_pagos:number};
 export type DepositSummaryRow={sede_id:string;sede:string;metodo:string;recibidos:number;n_recibidos:number;devueltos:number;n_devueltos:number;retenidos:number;neto:number};
 export type DepositSummary={filas:DepositSummaryRow[];recibidos:number;devueltos:number;retenidos:number};
-export type CashStart={sede_id:string;sede:string;fecha_inicio:string|null;saldo_inicio:number;actualizado_por:string|null;updated_at:string|null};
+export type CashStart={sede_id:string;sede:string;fecha_inicio:string|null;saldo_inicio:number;atrasos_hasta?:string|null;atrasos_motivo?:string|null;actualizado_por:string|null;updated_at:string|null};
 export type WhereIsMoney={desde:string;hasta:string;cuentas:MoneyAccountRow[];sin_registrar:MoneyPending[];depositos:DepositSummary};
 
 export const CASH_METHODS=['Efectivo','Transferencia','Tarjeta','Otro'] as const;
