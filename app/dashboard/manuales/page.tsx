@@ -843,13 +843,15 @@ const MANUAL_DATA = [
         '**Depósitos (aparte):** los depósitos en garantía por sede y medio (**Recibidos**, **Devueltos**, **Retenido**, **Neto**). No entran a la caja ni a su cierre.',
         '**Cuadre con Siigo:** elige **Sede**, **Desde** y **Hasta**. Cada movimiento del ERP sale con su lugar en la **Caja** y su documento en **Siigo**; lo que no cuadra sale en **Novedad**.',
         '**Cuentas y caja menor:** toca **Nueva cuenta**, elige la **Clase**, el **Banco o plataforma**, el **Tipo de cuenta**, el **Número de cuenta** o la **Llave (Bre-B)**, el **Titular** y la **Sede** (sin sede sirve para todas). Toca **Crear cuenta**. Con **Editar** y **Desactivar** la ajustas.',
-        '**Solo contabilidad y administración:** en esa misma pestaña están **Topes de efectivo por sede** (tope del cajón y de depósitos en efectivo) e **Inicio de la caja por sede** (fecha y saldo de inicio, con motivo).'
+        '**Solo contabilidad y administración:** en esa misma pestaña están **Topes de efectivo por sede** (tope del cajón y de depósitos en efectivo) e **Inicio de la caja por sede** (fecha y saldo de inicio, con motivo).',
+        '**Días atrasados (contabilidad y administración):** la caja solo deja registrar movimientos de los últimos 31 días. Para poner al día una caja vieja, en **Inicio de la caja por sede** toca **Días atrasados** en la sede, escribe hasta qué fecha (máximo 60 días) y el motivo. Al terminar, déjalo vacío para volver a la regla de 31 días.',
       ] },
       { type: 'steps', title: '📝 Novedades contables', items: [
         '**Paso 1 · Abrir:** en la pestaña **Caja del día** (o en Inicio) abre el recuadro **Novedades contables**.',
         '**Paso 2 · Elegir el grupo:** toca un tipo de novedad. Cada uno muestra cuántas hay y su **Responsable** (sede, contabilidad o administración).',
         '**Paso 3 · Resolver:** toca **Ir a resolver**: te lleva al contrato o a la caja exacta.',
-        '**Paso 4 · Lo hecho en Siigo:** si la corrección se hizo directamente en Siigo, toca **Ya lo hice en Siigo** para que salga de la lista. Si es una novedad ya analizada (diferencia de caja explicada, depósito o desistimiento antiguo, valor distinto reportado), administración o contabilidad tocan **Marcar revisada** y escriben qué se revisó.'
+        '**Paso 4 · Lo hecho en Siigo:** si la corrección se hizo directamente en Siigo, toca **Ya lo hice en Siigo** para que salga de la lista. Si es una novedad ya analizada (diferencia de caja explicada, depósito o desistimiento antiguo, valor distinto reportado), administración o contabilidad tocan **Marcar revisada** y escriben qué se revisó.',
+        '**Ya está en Siigo:** si un **Documento con error en Siigo** falló porque ese recibo o factura ya estaba registrado allá, toca **Ya está en Siigo** y escribe su número (por ejemplo **RC-1-246**). El ERP lo guarda y no lo vuelve a enviar.',
       ] },
       { type: 'steps', title: '📝 Quién puede hacer qué', items: [
         '**Asesoras:** agregar abonos a la caja, registrar movimientos y cerrar la caja de su sede.',

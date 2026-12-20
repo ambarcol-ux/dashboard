@@ -230,6 +230,12 @@ export function CashStartAdmin({isAdmin,today}:{isAdmin:boolean;today:string}){
   void (async()=>{const {data,error:re}=await supabase.rpc('caja_inicios');if(!live)return;if(re)setError(re.message);else setRows((data||[]) as CashStart[]);})();
   return()=>{live=false;};
  },[version]);
+ // «Días atrasados»: until a date the store can register movements older than 31 days (to bring an old cash register up to date).
+ const atrasos=async(r:CashStart)=>{const hasta=window.prompt(r.atrasos_hasta?`${r.sede} puede registrar días atrasados hasta el ${r.atrasos_hasta}. Escribe la nueva fecha final (AAAA-MM-DD) o déjalo vacío para quitar el permiso.`:`¿Hasta qué fecha puede ${r.sede} registrar días de más de 31 días atrás? (AAAA-MM-DD, máximo 60 días)`,r.atrasos_hasta||'');if(hasta===null)return;
+  const fin=hasta.trim()||null;if(fin&&!/^\d{4}-\d{2}-\d{2}$/.test(fin)){setError('Escribe la fecha como AAAA-MM-DD.');return;}
+  const motivo=fin?window.prompt('Motivo (por ejemplo: «poner al día la caja de octubre»)')||'':'';
+  setError('');setNotice('');const {error:re}=await supabase.rpc('caja_permitir_atrasos',{p_sede:r.sede_id,p_hasta:fin,p_motivo:motivo});
+  if(re){setError(re.message);return;}setNotice(fin?`${r.sede} puede registrar días atrasados hasta el ${fin}.`:`${r.sede} vuelve a la regla de 31 días.`);setVersion(v=>v+1);};
  const open=(r:CashStart)=>{setEditing(r);setFecha(r.fecha_inicio||today);setSaldo(String(Number(r.saldo_inicio||0)));setMotivo('');setError('');setNotice('');};
  const submit=async(e:React.FormEvent)=>{
   e.preventDefault();if(!editing||saving)return;setError('');
@@ -245,9 +251,10 @@ export function CashStartAdmin({isAdmin,today}:{isAdmin:boolean;today:string}){
  return <section className={styles.card}><h2>Inicio de la caja por sede</h2>
   <p>La caja de cada sede cuenta desde su fecha de inicio con el saldo indicado; lo anterior no se tiene en cuenta. Para empezar de 0, pon la fecha desde la que quieres contar y saldo 0.</p>
   {notice&&<p role="status" className={styles.notice}>{notice}</p>}
-  <div className={styles.tableScroll}><table className={styles.table}><thead><tr><th>Sede</th><th>Cuenta desde</th><th>Saldo de inicio</th><th>Último cambio</th>{isAdmin&&<th></th>}</tr></thead>
+  <div className={styles.tableScroll}><table className={styles.table}><thead><tr><th>Sede</th><th>Cuenta desde</th><th>Saldo de inicio</th><th>Días atrasados</th><th>Último cambio</th>{isAdmin&&<th></th>}</tr></thead>
    <tbody>{(rows||[]).map(r=><tr key={r.sede_id}><td><strong>{r.sede}</strong></td><td>{r.fecha_inicio||'Sin fecha (todo el historial)'}</td><td>{money(Number(r.saldo_inicio||0))}</td>
-    <td>{r.actualizado_por?<small>{r.actualizado_por}</small>:'—'}</td>{isAdmin&&<td><button className={styles.button} onClick={()=>open(r)}>Cambiar</button></td>}</tr>)}</tbody></table></div>
+    <td>{r.atrasos_hasta&&r.atrasos_hasta>=today?<>Hasta el {r.atrasos_hasta}<br/><small>{r.atrasos_motivo}</small></>:'Regla de 31 días'}</td>
+    <td>{r.actualizado_por?<small>{r.actualizado_por}</small>:'—'}</td>{isAdmin&&<td style={{whiteSpace:'nowrap'}}><button className={styles.button} onClick={()=>open(r)}>Cambiar</button> <button className={styles.button} onClick={()=>void atrasos(r)}>Días atrasados</button></td>}</tr>)}</tbody></table></div>
   {editing&&<form className={styles.form} onSubmit={submit} style={{marginTop:12}}><fieldset disabled={saving} style={{border:0,padding:0,margin:0,display:'grid',gap:12}}>
    <strong>{editing.sede}</strong>
    <div className={styles.row}><label>Cuenta desde<input type="date" max={today} value={fecha} onChange={e=>setFecha(e.target.value)}/></label>
