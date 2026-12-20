@@ -101,6 +101,7 @@ export const PROTOCOLOS=[
  P('pa-primera-cita','✨ Protocolo 2 · Primera cita','La experiencia en tienda que convierte una visita en contrato.',<Sparkles className="w-5 h-5"/>,'primera_cita',[
   {type:'intro',title:'🎯 Para qué',content:'La primera cita es el momento de la verdad: la clienta viene a enamorarse de su vestido. Una cita bien preparada y bien cerrada es la diferencia entre 2 y 6 contratos de cada 10.'},
   {type:'steps',title:'📝 Antes de que llegue',items:[
+   '**Revisar mensajes que no salieron:** al abrir **Primeras visitas**, si aparece **⚠️ Mensajes que no salieron**, toca **Ver** y **Reenviar** los que aún sirven (por ejemplo, el recordatorio de una cita de mañana). Los que ya no aplican se descartan.',
    '**Paso 1 · Leer la ficha:** abre **Primeras visitas** y lee su ficha: tipo de vestido, fecha del evento, de dónde llegó y lo que habló en el chat.',
    '**Paso 2 · Separar vestidos:** en **Agenda de vestidos** separa **3 a 5 vestidos** de su talla y estilo, disponibles para su fecha.',
    '**Paso 3 · Preparar el espacio:** ten listos el espejo, el probador y una bebida.']},
