@@ -5,7 +5,7 @@ const deps={'@/lib/salidas':{SALIDAS:[{id:'gastos',href:'/dashboard/gastos'},{id
 vm.runInNewContext(ts.transpileModule(fs.readFileSync('components/Sidebar.tsx','utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,esModuleInterop:true}}).outputText,{exports:modExports,require:n=>deps[n]?{__esModule:true,...deps[n]}:require(n)});
 const html=renderToStaticMarkup(React.createElement(modExports.default,{user:{id:'bd8f61a5-8ecf-4b78-9282-5c7812b4f277',rol:'asesora'},handleLogout:()=>{}}));
 const ops=deps['@/lib/panel-access'].PANELS.filter(p=>PERMS.includes('panel.'+p.id)||p.id==='manual').map(p=>p.href);
-ops.push('/dashboard#lista-contratos','/dashboard/ventas','/dashboard/caja#novedades-contables');
+ops.push('/dashboard/clientes','/dashboard#lista-contratos','/dashboard/ventas','/dashboard/caja#novedades-contables');
 const links=[...html.matchAll(/<a[^>]*href="([^"]+)"/g)].map(x=>x[1]).filter(h=>h!=="/perfil");
 assert.deepEqual([...links].sort(),[...ops,...ops].sort());
 assert(html.includes('MI PERFIL'));assert(html.includes('GESTIÓN DE INVENTARIO'));

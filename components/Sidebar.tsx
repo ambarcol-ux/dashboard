@@ -13,14 +13,14 @@ import SatisfactionAlert from '@/components/SatisfactionAlert';
 import { panelAccess, isAccountingProfile, isAdminProfile } from '@/lib/panel-access';
 import { SALIDAS } from '@/lib/salidas';
 import {
-  Landmark, Send, FileText, Package, Settings, User, LogOut, ShieldCheck, TrendingUp, Menu, X, Receipt, Handshake, Banknote, Calendar, Clock, CalendarDays, BookOpen, ShoppingBag, Frame, Ruler, HandCoins, KeyRound, CalendarCheck, Wallet, Truck, ChevronDown, Mail, Plug, ArrowLeftRight, MessageCircle, FolderOpen, KanbanSquare, Megaphone, Tag, BarChart3, Clapperboard, History, PiggyBank, Scissors, FileSignature, CalendarHeart
+  Landmark, Users, Send, FileText, Package, Settings, User, LogOut, ShieldCheck, TrendingUp, Menu, X, Receipt, Handshake, Banknote, Calendar, Clock, CalendarDays, BookOpen, ShoppingBag, Frame, Ruler, HandCoins, KeyRound, CalendarCheck, Wallet, Truck, ChevronDown, Mail, Plug, ArrowLeftRight, MessageCircle, FolderOpen, KanbanSquare, Megaphone, Tag, BarChart3, Clapperboard, History, PiggyBank, Scissors, FileSignature, CalendarHeart
 } from 'lucide-react';
 
 interface SidebarProps {
   user: any;
   pendingDeposits?: number | null;
   handleLogout: () => void;
-  activePage?: 'arreglos' | 'gastos' | 'plan_ahorro' | 'dashboard' | 'reports' | 'users' | 'inventory' | 'config' | 'profile' | 'metas' | 'calendario' | 'primeras-citas' | 'retablos' | 'retablos-tipos' | 'depositos' | 'caja' | 'proveedores' | 'proveedores-pagos' | 'proveedores-catalogo' | 'accesos' | 'aliados_directos' | 'catalogo' | 'correo' | 'integraciones' | 'traslados' | 'cobros' | 'whatsapp' | 'documentos' | 'pipeline' | 'aliados_publicaciones' | 'estudio_contenido' | 'historial' | 'pagos_fijos' | 'bancos' | 'compras-vestidos' | 'nomina' | 'contratos_laborales' | 'ausencias';
+  activePage?: 'clientes' | 'arreglos' | 'gastos' | 'plan_ahorro' | 'dashboard' | 'reports' | 'users' | 'inventory' | 'config' | 'profile' | 'metas' | 'calendario' | 'primeras-citas' | 'retablos' | 'retablos-tipos' | 'depositos' | 'caja' | 'proveedores' | 'proveedores-pagos' | 'proveedores-catalogo' | 'accesos' | 'aliados_directos' | 'catalogo' | 'correo' | 'integraciones' | 'traslados' | 'cobros' | 'whatsapp' | 'documentos' | 'pipeline' | 'aliados_publicaciones' | 'estudio_contenido' | 'historial' | 'pagos_fijos' | 'bancos' | 'compras-vestidos' | 'nomina' | 'contratos_laborales' | 'ausencias';
 }
 
 // Deposit and balance reminders live in the Inicio alert strip (DashboardAlerts), not in the menu.
@@ -65,6 +65,7 @@ export default function Sidebar({ user, handleLogout, activePage }: SidebarProps
       title: 'VENTAS Y CRM',
       adminOnly: false,
       items: [
+        { id: 'clientes', panel: 'dashboard', label: 'CLIENTES', icon: Users, href: '/dashboard/clientes', color: 'rose' },
         { id: 'contratos', panel: 'dashboard', label: 'CONTRATOS', icon: FileText, href: '/dashboard#lista-contratos', color: 'rose' },
         { id: 'ventas', panel: 'dashboard', label: 'VENTAS DE VESTIDOS', icon: ShoppingBag, href: '/dashboard/ventas', color: 'rose' },
         { id: 'primeras-citas', label: 'PRIMERAS VISITAS', icon: CalendarCheck, href: '/dashboard/primeras-citas', color: 'rose' },

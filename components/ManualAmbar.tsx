@@ -88,7 +88,7 @@ export const PROTOCOLOS=[
    '**Número de WhatsApp:** el WhatsApp de Ámbar es el **301 730 7411** y se atiende **solo desde el ERP**. **Nunca** instales WhatsApp ni WhatsApp Business con ese número en un celular: el número saldría del ERP y se perderían los chats.',
    '**Respuestas a campañas:** cuando una clienta responde a una campaña de **Marketing › Campañas** (por ejemplo, toca «Quiero mi cita»), el ERP le envía solo el enlace para agendar. Si escribe con preguntas, atiéndela como cualquier chat de tu sede y ofrécele la promoción con su código.',
    '**Paso 2 · Filtrar:** elige el filtro **Atender persona** de tu sede y atiende esos primero.',
-   '**Paso 3 · Leer antes de escribir:** lee el resumen de la IA y el chat; no vuelvas a preguntar lo que la clienta ya dijo. Si el motivo dice **«Falta información»**, la IA no tenía ese dato: respóndeselo tú (administración lo va cargando en sus conocimientos).',
+   '**Paso 3 · Leer antes de escribir:** lee el resumen de la IA y el chat; no vuelvas a preguntar lo que la clienta ya dijo. Si ya es clienta, búscala en **Ventas y CRM › Clientes** para ver sus contratos, saldo y visitas anteriores. Si el motivo dice **«Falta información»**, la IA no tenía ese dato: respóndeselo tú (administración lo va cargando en sus conocimientos).',
    '**Paso 4 · Saludar y responder:** salúdala con su nombre y responde **exactamente** lo que preguntó.',
    '**Paso 5 · Precios:** si pide precios, da el rango de su categoría y explica que en la cita se eligen con calma.',
    '**Paso 6 · Invitar a la cita:** «¿Te muestro los horarios para que vengas a medírtelos?».',
