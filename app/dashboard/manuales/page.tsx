@@ -557,7 +557,7 @@ const MANUAL_DATA = [
       { type: 'intro', title: '🎯 ¿Para qué sirve?', content: 'Para vender un vestido de contado, sin contrato de alquiler. La venta entra a la caja del día, cuenta en Metas y Ventas y genera su comprobante. Se factura en Siigo con el código del vestido + V.' },
       { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **DASHBOARD** 👉 **NUEVO CONTRATO** 👉 botón **Venta** (junto a la clasificación del contrato). También la alerta «Ventas de vestido sin factura».' },
       { type: 'steps', title: '📝 Registrar una venta', items: [
-        '**Paso 1 · Buscar el vestido:** en **Nueva venta**, escribe el **Código del vestido** y toca **Buscar**.',
+        '**Paso 1 · Buscar el vestido:** en **Nueva venta**, escribe el **Código del vestido** y toca **Buscar**. También puedes venderlo desde **Inventario** 👉 **⋯** 👉 **Vender vestido**.',
         '**Paso 2 · Revisar:** si el vestido no se puede vender, el ERP dice por qué (no marcado «Venta», sin precio o vendido) y te da **Abrir en Inventario**.',
         '**Paso 3 · Vender:** toca **Vender** en el vestido. Se abre **Vender vestido**.',
         '**Paso 4 · Descuento (opcional):** escribe el **Descuento** y el **Motivo del descuento**. Revisa el **Total a cobrar**.',
@@ -614,7 +614,8 @@ const MANUAL_DATA = [
       { type: 'steps', title: '📝 Cambiar de sede, dar de baja o archivar', items: [
         '**Paso 1 · Cambiar de sede:** en la columna **Ubicación** elige la nueva sede: se abre la **Nueva solicitud** en **Traslados** con el vestido y la sede ya puestos. Todo cambio de sede pasa por solicitud y aprobación (solo un vestido **sin sede** se asigna directo).',
         '**Paso 2 · Abrir acciones:** toca **⋯** al final de la fila.',
-        '**Paso 3 · Dar de baja o vender:** toca **Dar de baja**. Acepta (OK) si es por daño; cancela si es por venta y se abre la venta (el vestido debe estar marcado para **Venta**).',
+        '**Paso 3 · Vender:** toca **Vender vestido** y se abre la venta con factura, pago y caja; al guardar el vestido queda «Vendido». Solo aparece la venta si el vestido está marcado para **Venta** con su precio.',
+        '**Paso 3b · Dar de baja:** toca **Dar de baja** solo si el vestido se dañó y acepta (OK). Ya no se usa para vender.',
         '**Paso 4 · Eliminar o archivar:** toca **Eliminar o archivar**. Si el código no tiene historial se borra; si tiene contratos, traslados o mantenimientos, escribe el **Motivo** y se archiva.',
         '**Paso 5 · Restaurar:** activa el botón **Archivados**, busca el código, toca **⋯** y luego **Restaurar código**.'
       ] },
