@@ -13,7 +13,7 @@ import { supabase } from '@/lib/supabase';
 import { 
   Search, Package, MapPin, ArrowLeftRight, Loader2, 
   Trash2, Plus, Filter, LayoutGrid, List as ListIcon, CheckCircle2, ChevronLeft, ShieldAlert, ChevronDown,
-  X, FileText, TrendingUp, Clock, DollarSign, List, RotateCcw, Archive, ArchiveRestore, QrCode, Download
+  X, FileText, TrendingUp, Clock, DollarSign, List, RotateCcw, Archive, ArchiveRestore, QrCode, Download, ShoppingBag
 } from 'lucide-react';
 import {downloadDressQr,dressLabelsPdf,dressQrImage} from '@/lib/dress-qr';
 import { toast, Toaster } from 'sonner';
@@ -226,16 +226,16 @@ export default function InventoryPage() {
     }
   };
 
+  // Sale: registered with its invoice data and cash income (only dresses marked «Venta»).
+  const handleVenderVestido = (v: any) => {
+    if (soloVer(v.id)) return;
+    if (!v?.para_venta) { toast.error(`El vestido ${v.codigo} no está marcado para venta. Edítalo, marca «Venta» y escribe su precio de venta.`); return; }
+    setSellingDress(v);
+  };
+
   const handleDeBajaVestido = async (id: number, codigo: string) => {
     if (soloVer(id)) return;
-    const motivo = confirm(`¿Dar de BAJA el vestido ${codigo} por DAÑO? OK para DAÑO, Cancelar para VENTA.`);
-    if (!motivo) {
-      // Sale: registered with its invoice data and cash income (only dresses marked «Venta»).
-      const v = vestidos.find(x => x.id === id);
-      if (!v?.para_venta) { toast.error(`El vestido ${codigo} no está marcado para venta. Edítalo, marca «Venta» y escribe su precio de venta.`); return; }
-      setSellingDress(v);
-      return;
-    }
+    if (!confirm(`¿Dar de BAJA el vestido ${codigo} por DAÑO? Para venderlo usa «Vender vestido».`)) return;
     const nuevoEstado = 'Dañado/Baja';
     
     setUpdatingId(id);
@@ -1105,11 +1105,16 @@ export default function InventoryPage() {
                                 <button onClick={() => { setRollbackDress(v); setShowRollbackModal(true); }} disabled={updatingId === v.id} className="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50">
                                   <RotateCcw className="w-4 h-4" /> Revertir venta
                                 </button>
-                              ) : (
+                              ) : (<>
+                                {v.estado !== 'Dañado/Baja' && (
+                                <button onClick={() => handleVenderVestido(v)} disabled={updatingId === v.id} className="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs font-bold text-emerald-700 hover:bg-emerald-50 transition-all disabled:opacity-50">
+                                  <ShoppingBag className="w-4 h-4" /> Vender vestido
+                                </button>
+                                )}
                                 <button onClick={() => handleDeBajaVestido(v.id, v.codigo)} disabled={updatingId === v.id || v.estado === 'Dañado/Baja'} className="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs font-bold text-orange-600 hover:bg-orange-50 disabled:opacity-40">
                                   <ShieldAlert className="w-4 h-4" /> Dar de baja
                                 </button>
-                              )
+                              </>)
                             )}
                           </div>
                         </details>
@@ -1253,7 +1258,17 @@ export default function InventoryPage() {
                         >
                           <RotateCcw className="w-4 h-4" />
                         </button>
-                      ) : (
+                      ) : (<>
+                        {v.estado !== 'Dañado/Baja' && (
+                        <button
+                          onClick={(e) => { e.stopPropagation(); handleVenderVestido(v); }}
+                          disabled={updatingId === v.id}
+                          className="p-4 min-w-12 min-h-12 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 rounded-xl transition-all"
+                          title="Vender vestido"
+                        >
+                          <ShoppingBag className="w-4 h-4" />
+                        </button>
+                        )}
                         <button 
                           onClick={(e) => {
                             e.stopPropagation();
@@ -1265,7 +1280,7 @@ export default function InventoryPage() {
                         >
                           <ShieldAlert className="w-4 h-4" />
                         </button>
-                      )
+                      </>)
                     )}
                   </div>
                 </div>
