@@ -2,7 +2,7 @@
 
 import ManualVideos from '@/components/ManualVideos';
 import React, { useState, useMemo } from 'react';
-import { BookOpen, Search, Menu, X, ChevronRight, CheckCircle2, AlertTriangle, Lightbulb, Play, ArrowRight, LayoutDashboard, CalendarDays, ShoppingBag, HandCoins, Package, TrendingUp, Handshake, Clock, ShieldCheck, Store, Truck, Images, Gift, Wallet, Receipt, BarChart3, Mail, Settings, UserCircle, Sparkles, ClipboardList, Printer } from 'lucide-react';
+import { BookOpen, Search, Menu, X, ChevronRight, CheckCircle2, AlertTriangle, Lightbulb, Play, ArrowRight, LayoutDashboard, CalendarDays, ShoppingBag, HandCoins, Package, TrendingUp, Handshake, Clock, ShieldCheck, Store, Truck, Images, Gift, Wallet, Receipt, BarChart3, Mail, Settings, UserCircle, Sparkles, ClipboardList, Printer, ArrowLeft } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { PROTOCOLOS, IndicadorAmbar, PuntajeAmbar } from '@/components/ManualAmbar';
 import AuditoriaSede from '@/components/AuditoriaSede';
@@ -37,7 +37,8 @@ const MANUAL_DATA = [
       { type: 'steps', title: '📝 Cómo usar este manual', items: [
         '**Paso 1 · Buscar:** escribe una palabra o tu pregunta en **Buscar tema o pregunta...** (por ejemplo «caja», «puedo facturar solo maquillaje y peinado» o «cómo devuelvo un depósito»). No importan tildes ni mayúsculas y encuentra palabras de la misma familia (facturar → factura, facturación). Salen los pasos exactos con las palabras resaltadas, primero los que más se parecen; toca uno y se abre en esa parte.',
         '**Paso 2 · Abrir un módulo:** tócalo en la lista. Cada módulo trae: para qué sirve, cómo llegar, el paso a paso, lo que debes cuidar y un ejemplo.',
-        '**Paso 3 · Imprimir:** toca **Imprimir manual completo** para guardarlo en PDF o entregarlo impreso al equipo. Para un solo módulo toca **Imprimir / descargar este módulo**, y para una sola parte (por ejemplo «Anular un abono mal registrado») toca **Imprimir esta parte** encima de ella; en la ventana elige **Guardar como PDF**.'
+        '**Paso 3 · Imprimir:** toca **Imprimir manual completo** para guardarlo en PDF o entregarlo impreso al equipo. Para un solo módulo toca **Imprimir / descargar este módulo**, y para una sola parte (por ejemplo «Anular un abono mal registrado») toca **Imprimir esta parte** encima de ella; en la ventana elige **Guardar como PDF**.',
+        '**Paso 4 · Salir:** toca **← Volver** (arriba del menú; en el celular, la flecha junto a «Manual»). Te regresa a la pantalla donde estabas; si abriste el manual directo, al panel principal.',
       ] },
       { type: 'steps', title: '📝 Cómo usar el Manual Ámbar (protocolos)', items: [
         '**Paso 1 · Ubicarlo:** baja en la lista hasta **✨ Manual Ámbar · Protocolos**. Ahí están el Puntaje Ámbar, la Auditoría mensual, la Academia Ámbar y los protocolos de trabajo.',
@@ -1696,6 +1697,12 @@ function fragmento(texto: string, rs: string[]) {
 
 export default function ManualUsuarioPage() {
   const router = useRouter();
+  // Volver como en cualquier programa: a la pantalla de donde vino; si abrió el manual directo, al panel principal.
+  const volver = () => {
+    let interno = false;
+    try { interno = !!document.referrer && new URL(document.referrer).origin === window.location.origin && !document.referrer.includes('/dashboard/manuales'); } catch {}
+    if (interno && window.history.length > 1) router.back(); else router.push('/dashboard');
+  };
   const [activeTab, setActiveTab] = useState(MANUAL_ALL[0].id);
   const [search, setSearch] = useState('');
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
@@ -1819,8 +1826,9 @@ export default function ManualUsuarioPage() {
     <div className="min-h-screen bg-gray-50 flex flex-col md:flex-row">
       {/* Botón Móvil */}
       <div className="md:hidden print:hidden p-4 bg-white border-b border-gray-200 flex justify-between items-center z-20">
-        <div className="flex items-center gap-2 text-indigo-600 font-black">
-          <BookOpen className="w-5 h-5" /> Manual
+        <div className="flex items-center gap-2">
+          <button type="button" onClick={volver} aria-label="Volver" className="p-2 -ml-2 rounded-lg text-gray-600 hover:bg-gray-100"><ArrowLeft className="w-5 h-5" /></button>
+          <span className="flex items-center gap-2 text-indigo-600 font-black"><BookOpen className="w-5 h-5" /> Manual</span>
         </div>
         <button onClick={() => setIsSidebarOpen(!isSidebarOpen)} className="p-2 bg-gray-100 rounded-lg">
           {isSidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
@@ -1835,6 +1843,7 @@ export default function ManualUsuarioPage() {
         ${isSidebarOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'}
       `}>
         <div className="p-6 border-b border-gray-100 hidden md:block">
+          <button type="button" onClick={volver} className="mb-4 -ml-1 inline-flex items-center gap-1.5 text-sm font-bold text-gray-500 hover:text-indigo-600"><ArrowLeft className="w-4 h-4" /> Volver</button>
           <div className="w-12 h-12 bg-indigo-100 rounded-xl flex items-center justify-center text-indigo-600 mb-4 shadow-sm">
             <BookOpen className="w-6 h-6" />
           </div>
