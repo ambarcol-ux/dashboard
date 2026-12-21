@@ -17,6 +17,12 @@ export type PrexvData = {
   fecha_maquillaje?: string | null;
   tipo_evento?: string | null;
 };
+// El vestido ya salió y regresó del Pre XV, y el evento (otra fecha, aún futura) sigue pendiente: no se cierra el contrato.
+export function enFasePrexv(c:{entregado_prexv?:boolean|null;entregado_evento?:boolean|null;fecha_pre_xv?:string|null;fecha_evento?:string|null}):boolean{
+  if(!c.entregado_prexv||c.entregado_evento||!c.fecha_pre_xv||!c.fecha_evento)return false;
+  const hoy=new Date().toLocaleDateString('en-CA',{timeZone:'America/Bogota'});
+  return c.fecha_pre_xv.slice(0,10)<c.fecha_evento.slice(0,10)&&hoy<c.fecha_evento.slice(0,10);
+}
 export const prexvFields = ['prexv_componentes', ...prexvServices.flatMap(s => [s.name, s.confirmed])] as const;
 export const hasPrexv = (data: PrexvData) => Boolean(data.prexv_componentes?.length || data.fecha_pre_xv || ['prexv', 'ambos'].includes(data.tipo_evento?.toLowerCase() || '') || prexvServices.some(s => data[s.name]));
 export const needsPrexvReview = (data: PrexvData) => data.prexv_componentes == null && hasPrexv(data);

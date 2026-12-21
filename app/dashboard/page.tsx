@@ -10,7 +10,7 @@ import FinalizeContractDialog from '@/components/FinalizeContractDialog';
 import PreXvFields from '@/components/PreXvFields';
 import { generateBlockedRanges, rangesOverlap } from '@/lib/availability';
 import { saveCalendarContract } from '@/lib/save-calendar-contract';
-import { hasPrexv, includedPrexv, prexvPending, prexvSummary, prexvFields, type PrexvData } from '@/lib/prexv';
+import { hasPrexv, includedPrexv, prexvPending, prexvSummary, prexvFields, enFasePrexv, type PrexvData } from '@/lib/prexv';
 import { dateInput } from '@/lib/calendar-edit';
 import {useDepositCount} from '@/components/DepositAlert';
 import DashboardAlerts from '@/components/DashboardAlerts';
@@ -1197,6 +1197,7 @@ export default function DashboardPage() {
 
   const [finalizeContract, setFinalizeContract] = useState<any>(null);
   const handleManualRelease = async (contrato: any) => {
+    if (enFasePrexv(contrato)) { toast.error('Este vestido regresó del Pre XV y el evento sigue pendiente: usa «Listo para el evento».'); return; }
     if ((Number(contrato.saldo)||0)+(Number(contrato.total_multas)||0)<=0) {
       setFinalizeContract(contrato);
       return;
@@ -1265,8 +1266,31 @@ export default function DashboardPage() {
     }
   };
 
+  // Pre XV con evento pendiente: el vestido lavado queda listo para su segunda salida (el contrato no se cierra).
+  const handleListoEvento = async (contrato: any) => {
+    if (!window.confirm(`¿El vestido del contrato #${contrato.numero_contrato} ya está lavado y listo para el evento? Se habilita «Registrar Entrega Evento». Si a la clienta se le devolvió el depósito, se le pedirá de nuevo al entregar.`)) return;
+    setModalLoading(true);
+    try {
+      const { data, error } = await supabase.rpc('contrato_listo_para_evento', { p_contrato: contrato.id });
+      if (error) throw error;
+      const guardado = Number(data?.deposito_guardado) || 0, pactado = Number(data?.deposito_pactado) || 0;
+      toast.success(guardado < pactado
+        ? `Listo para el evento. Antes de entregar, cobra el depósito que falta: $${(pactado - guardado).toLocaleString('es-CO')}.`
+        : 'Listo para el evento. El depósito sigue guardado.');
+      fetchContratos();
+      const { data: refreshed } = await supabase.from('contratos').select('*').eq('id', contrato.id).single();
+      if (refreshed && selectedContract?.id === contrato.id) setSelectedContract(refreshed);
+    } catch (err: any) {
+      toast.error(err?.message || 'No se pudo dejar listo para el evento.');
+    } finally {
+      setModalLoading(false);
+    }
+  };
+
   const handleConfirmReturn = async (contrato: any) => {
-    const pass = window.confirm(`¿Confirmas el retorno físico de la prenda del contrato #${contrato.numero_contrato}? Esto actualizará el estado a 'En Mantenimiento/Lavandería'.`);
+    const pass = window.confirm(enFasePrexv(contrato)
+      ? `¿Confirmas que el vestido del contrato #${contrato.numero_contrato} regresó del Pre XV? Pasa a lavandería y queda reservado para el evento. Pregunta a la clienta si quiere dejar el depósito hasta el evento o que se le devuelva todo o una parte (en Devoluciones de depósitos).`
+      : `¿Confirmas el retorno físico de la prenda del contrato #${contrato.numero_contrato}? Esto actualizará el estado a 'En Mantenimiento/Lavandería'.`);
     if (!pass) return;
 
     setLoading(true);
@@ -3848,6 +3872,18 @@ export default function DashboardPage() {
                                </div>
                             </div>
                             
+                            {enFasePrexv(selectedContract) ? (
+                            <>
+                            <p className="text-xs font-bold text-indigo-700 bg-indigo-50 border border-indigo-100 rounded-2xl p-4">Regresó del Pre XV: lavar y alistar para el evento ({new Date(selectedContract.fecha_evento + 'T12:00:00').toLocaleDateString('es-CO')}). El contrato sigue abierto. Si la clienta quiere su depósito ahora, todo o una parte, pídelo en Devoluciones de depósitos.</p>
+                            <button
+                              onClick={() => handleListoEvento(selectedContract)}
+                              disabled={modalLoading}
+                              className="w-full py-4 bg-indigo-600 hover:bg-indigo-700 text-white font-black rounded-2xl shadow-xl shadow-indigo-100 transition-all active:scale-95 flex items-center justify-center gap-2 uppercase text-[10px] tracking-widest"
+                            >
+                              {modalLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <><CheckCircle2 className="w-5 h-5" /> LISTO PARA EL EVENTO</>}
+                            </button>
+                            </>
+                            ) : (
                             <button 
                               onClick={() => handleManualRelease(selectedContract)}
                               disabled={modalLoading}
@@ -3855,6 +3891,7 @@ export default function DashboardPage() {
                             >
                               {modalLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <><CheckCircle2 className="w-5 h-5" /> FINALIZAR MANTENIMIENTO Y LIBERAR VESTIDO AHORA</>}
                             </button>
+                            )}
                           </div>
                         )}
                       </div>

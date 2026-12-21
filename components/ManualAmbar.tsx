@@ -214,7 +214,8 @@ export const PROTOCOLOS=[
    '**Paso 5b · No canceles para cerrar:** una solicitud de devolución **no se cancela** porque «ya se devolvió» o «se realizó el pago»: se toma y se registra el pago con su fecha y comprobante. Si después se decide descontar o retener, primero crea una **nueva solicitud con el descuento y su motivo** (puede ser devolver $0 y descontar todo) y luego cancela la anterior. El ERP no deja cancelar de otra forma.',
    '**Paso 6 · Cómo se devuelve:** elige el método y **desde qué cuenta** se devuelve, y completa los datos bancarios de la clienta si es por transferencia.',
    '**Paso 7 · Pagar:** devuelve el depósito en máximo **8 días** con su soporte. Pon la **fecha real** en que salió el dinero (hoy o una fecha pasada); si ese día de caja ya está cerrado, el ERP te pide reabrirlo con administración. El estado pasa a **Devuelto**.',
-   '**Paso 8 · Finalizar:** finaliza el contrato.']},
+   '**Paso 8 · Finalizar:** finaliza el contrato.',
+   '**Pre XV y evento con el mismo vestido:** si regresa del Pre XV y el evento es otro día, **no finalices**. Lávalo y toca **Listo para el evento**. La clienta decide si deja el depósito hasta el evento o pide que se le devuelva, todo o una parte (Pasos 4 a 7). Si se le devolvió, al salir para el evento el ERP pide pagar de nuevo solo lo que falta. El contrato se finaliza cuando vuelve del evento.']},
   {type:'checklist',title:'✅ Lista de chequeo',items:['Revisado contra las fotos de entrega','Daños o multa registrados','Enviado a lavandería/arreglo','Depósito devuelto en 8 días con soporte','Contrato finalizado']}]),
  P('pa-caja','💵 Protocolo 7 · Caja del día','Todo lo que entra y sale, registrado y cerrado cada día.',<Wallet className="w-5 h-5"/>,'caja',[
   {type:'intro',title:'🎯 Para qué',content:'Que cada peso que entra o sale de la tienda quede registrado el mismo día, con su soporte, y que administración pueda saber desde lejos cuánto hay en cada caja.'},
