@@ -428,7 +428,15 @@ const MANUAL_DATA = [
         '**Paso 5 · Finalizar:** toca **Confirmar y finalizar contrato**. Los vestidos quedan disponibles y contabilidad recibe la solicitud de devolución del depósito.',
         '**Paso 6 · Si debe saldo o multa:** el ERP pide confirmar la liberación anticipada, deja el vestido disponible y el contrato **sigue activo**. Cobra en **Registrar Abono** y vuelve a este paso.'
       ] },
-      { type: 'warning', title: '⚠️ ¡Ojo con esto!', content: '**No se entrega con saldo pendiente ni sin el depósito pagado completo:** si falta el depósito, el ERP muestra «No se puede entregar el vestido» con el botón **REGISTRAR DEPÓSITO**. **No se puede enviar a lavandería** si al contrato le faltan datos (nombre, documento, WhatsApp, correo, fecha del evento, valor total o los proveedores Pre-XV contratados). Un contrato con multa **no se finaliza** hasta pagarla o condonarla.' },
+      { type: 'steps', title: '🔁 Pre XV y evento con el mismo vestido (dos salidas)', items: [
+        '**Paso 1 · Salida al Pre XV:** en **Gestionar** toca **Registrar Entrega Pre-XV**. Se cobra el depósito completo, como en cualquier entrega.',
+        '**Paso 2 · Regreso del Pre XV:** toca **Confirmar retorno / ingreso a lavandería**. El ERP avisa «Regresó del Pre XV: lavar y alistar para el evento». El contrato **no se cierra**.',
+        '**Paso 3 · Depósito:** pregúntale a la clienta. Si lo deja guardado hasta el evento, no hagas nada. Si quiere que se lo devuelvan, todo o una parte, pídelo en **DEPÓSITOS Y DEVOLUCIONES** 👉 **Solicitar devolución** con el valor que elija.',
+        '**Paso 4 · Listo para el evento:** cuando el vestido esté lavado, toca **Listo para el evento**. Se habilita **Registrar Entrega Evento**.',
+        '**Paso 5 · Salida al evento:** si se le devolvió el depósito, o una parte, el ERP no deja entregar hasta registrar **solo lo que falta** en **Pago de depósito**, con su comprobante.',
+        '**Paso 6 · Regreso del evento:** registra la devolución y finaliza el contrato como siempre. Contabilidad recibe para devolver lo que la clienta tiene guardado, incluido el depósito que pagó de nuevo.'
+      ] },
+      { type: 'warning', title: '⚠️ ¡Ojo con esto!', content: '**Después del Pre XV no se finaliza el contrato:** si el evento es otro día y todavía no ha pasado, el ERP no deja cerrarlo; usa **Listo para el evento**. **No se entrega con saldo pendiente ni sin el depósito pagado completo:** si falta el depósito, el ERP muestra «No se puede entregar el vestido» con el botón **REGISTRAR DEPÓSITO**. **No se puede enviar a lavandería** si al contrato le faltan datos (nombre, documento, WhatsApp, correo, fecha del evento, valor total o los proveedores Pre-XV contratados). Un contrato con multa **no se finaliza** hasta pagarla o condonarla.' },
       { type: 'example', title: '💡 Ejemplo práctico', content: 'El vestido de Laura volvió 2 días tarde. En «Registrar Devolución» cargas la multa, eliges Lavandería y confirmas. Ella paga la multa en «Registrar Abono». Al salir de lavandería tocas «Marcar como Disponible», revisas el depósito sin descuentos y finalizas el contrato.' }
     ]
   },

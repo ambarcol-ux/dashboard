@@ -14,15 +14,19 @@ export default function FinalizeContractDialog({contract,onClose,onSaved}:{contr
  useEffect(()=>{
   dialog.current?.showModal();let live=true;
   void (async()=>{
-   const [c,returns,requests]=await Promise.all([
-    supabase.from('contratos').select('id,valor_deposito,estado,saldo,total_multas').eq('id',contract.id).single(),
+   const [c,returns,requests,incomes]=await Promise.all([
+    supabase.from('contratos').select('id,valor_deposito,deposito_pagado_previo,estado,saldo,total_multas').eq('id',contract.id).single(),
     collectPages<DepositReturn>((a,b)=>supabase.from('devoluciones_depositos').select('*').eq('contrato_id',contract.id).order('id').range(a,b)),
     supabase.from('solicitudes_depositos').select('id,monto,descuento,motivo,estado').eq('contrato_id',contract.id).in('estado',['pendiente','en_proceso','pagado']).order('created_at').limit(1),
+    supabase.from('movimientos_depositos').select('monto').eq('contrato_id',contract.id).eq('tipo','ingreso').eq('es_pago',true),
    ]);
-   if(c.error||requests.error)throw new Error('No se pudo consultar el depósito. Cierra y vuelve a intentar.');
+   if(c.error||requests.error||incomes.error)throw new Error('No se pudo consultar el depósito. Cierra y vuelve a intentar.');
    if(!c.data||c.data.estado?.toLowerCase()!=='mantenimiento')throw new Error('Actualiza el contrato: debe estar en mantenimiento.');
    if(Number(c.data.saldo||0)+Number(c.data.total_multas||0)>0)throw new Error(`El contrato tiene ${pendienteTexto(c.data.saldo,c.data.total_multas)} y no puede finalizarse.`);
-   const available=depositSummary(c.data as unknown as DepositContract,returns).available;
+   // Igual que el servidor: lo pactado o lo pagado (si volvió a pagar el depósito tras el Pre XV), menos lo ya devuelto.
+   const paid=Number(c.data.deposito_pagado_previo||0)+(incomes.data||[]).reduce((n,m)=>n+Number(m.monto||0),0);
+   const base=depositSummary(c.data as unknown as DepositContract,returns);
+   const available=Math.round((Math.max(base.agreed,paid)-base.returned-base.deducted)*100)/100;
    if(available<0)throw new Error('Revisa el saldo del depósito antes de finalizar.');
    if(live)setPreview({available,request:requests.data?.[0]??null});
   })().catch(e=>{if(live)setError(e.message);});

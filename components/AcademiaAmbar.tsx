@@ -42,6 +42,7 @@ export const EVALUACIONES:Record<string,{titulo:string;preguntas:Q[]}>={
   q('f5','Si el vestido vuelve con daños, el valor retenido del depósito…',['Se registra como descuento en «Aprobar devolución» con su motivo','Se devuelve igual y se cobra después','No se registra'],0),
   q('f3','Si llegó tarde, la multa…',['Se calcula sola en el ERP','Se inventa','No se cobra nunca'],0),
   q('f4','Después de lavandería y depósito se…',['Deja abierto el contrato','Finaliza el contrato','Borra el contrato'],1),
+  q('f7','El vestido regresó del Pre XV y el evento es en dos semanas. ¿Qué haces?',['Lo lavo y toco «Listo para el evento»; el contrato sigue abierto','Finalizo el contrato y devuelvo el depósito','Lo dejo en lavandería sin tocar nada'],0),
   q('f6','Si la asesora lavó el vestido devuelto en la tienda, en Adaptaciones y confección…',['Toco «Hecho en tienda» › «Lo hizo la asesora» y queda en $0','Lo pago por la caja','Dejo la tarjeta sin tocar'],0),
   q('f7','A la persona que va por días a lavar o arreglar se le paga…',['Con «Registrar jornada por día» y luego en Pagos a proveedores','Como gasto en la caja','Por cada vestido en la caja'],0)]},
  'pa-caja':{titulo:'Caja del día',preguntas:[
