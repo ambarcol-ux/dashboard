@@ -4,6 +4,7 @@
 - Respuestas mínimas. No muestres código ni resúmenes.
 - Edita solo lo necesario. Nunca reescribas archivos completos.
 - Reutiliza lo que ya existe. No hagas nada que no se pida.
+- Autogestión de sedes (orden del dueño, 22/12/2026): cada vez que se corrija algo a pedido de una sede, evaluar si la sede pudo hacerlo sola. Si el ERP ya lo permite, decirlo y dejar el paso a paso en el manual; si no, proponer la función o el permiso para que siempre sea autogestionable, sin depender de código.
 - Manuales y protocolos siempre al día (orden permanente del dueño): todo cambio que altere cómo trabaja el equipo se refleja en el mismo paso en components/ManualAmbar.tsx (protocolo afectado) y, si cambia una respuesta, en la evaluación de components/AcademiaAmbar.tsx, sin esperar a que se pida.
 - Nunca modifiques datos existentes sin aprobación explícita (ver paso 1).
 - ANTES de crear cualquier cosa (tabla, columna, ruta, componente, función, bucket, política, trigger), busca si ya existe algo equivalente. Si existe: reutilízalo y ajústalo a lo nuevo, sin duplicar. Si lo existente choca con el paso: detente y pregunta en una línea.

@@ -859,6 +859,14 @@ const MANUAL_DATA = [
         '**Paso 5 · Anular:** toca **Anular** y escribe el motivo (mínimo 5 letras). El movimiento queda tachado con su motivo; no se borra.',
         '**Paso 6 · Día cerrado:** para cambiar algo de un día cerrado, toca **Reabrir caja de este día** y escribe el motivo (mínimo 5 letras). El cierre anterior queda guardado en el historial.'
       ] },
+      { type: 'steps', title: '🛠️ Casos frecuentes que la sede corrige sola (sin pedir ayuda)', items: [
+        '**Fue en efectivo y quedó como transferencia (o al revés):** abre el día, toca **Editar** en el movimiento, cambia el **Medio** y la **Cuenta donde está el dinero** (efectivo = caja menor de la sede), escribe el motivo y guarda. Vale para abonos, depósitos y devoluciones.',
+        '**Un egreso o devolución quedó con la fecha equivocada:** abre el día donde quedó (si está cerrado, **Reabrir caja de este día**), toca **Editar**, cambia la **Fecha del movimiento** al día real, escribe el motivo y guarda; luego vuelve a cerrar ese día.',
+        '**Contrato desistido que sigue saliendo en la caja:** es correcto que el abono siga, porque la plata sí entró. Registra la **Devolución por desistimiento** como egreso, con la fecha y la cuenta reales y su comprobante, para que ambos se compensen.',
+        '**El depósito fue por otro valor:** en **Devoluciones de depósitos** busca el contrato y toca **Modificar valor** y escribe el motivo; luego revisa en la caja de ese día que el movimiento del depósito tenga el valor nuevo.',
+        '**Abono con la fecha equivocada:** ábrelo desde el contrato y toca **Cambiar fecha**.',
+        '**Solo escala a administración** si el ERP no te deja hacerlo con estos pasos; cuéntale qué intentaste y el mensaje que salió.'
+      ] },
       { type: 'steps', title: '📝 Cerrar la caja del día', items: [
         '**Paso 1 · Pendientes:** revisa el recuadro **Pendientes de la sede** y resuelve lo que diga (toca **Ir al** día que indique).',
         '**Paso 2 · Esperado:** en **Cerrar caja** mira el **Efectivo esperado**: saldo inicial + ingresos en efectivo − egresos en efectivo (incluye depósitos recibidos o devueltos en efectivo).',
