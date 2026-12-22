@@ -203,6 +203,7 @@ const MANUAL_DATA = [
         '**Paso 6 · Leer la IA:** en el recuadro **IA** ves la etiqueta, el resumen y la respuesta sugerida.',
         '**Paso 7 · Usar la sugerencia:** toca **Usar sugerencia** para pasarla a la caja de texto y corrígela si hace falta. Si no te sirve, toca **Volver a sugerir**.',
         '**Paso 8 · Enviar:** toca **Enviar**.',
+        '**Catálogo:** envía siempre el catálogo del ERP de la sede (ej.: erp.ambarcouture.com/bogota), que tiene los precios vigentes. El ERP **no deja enviar carpetas de Google Drive**: tienen precios viejos; si lo intentas, te muestra el enlace correcto para mandar.',
         '**Paso 9 · Atender persona:** si sale **Atender persona** en rojo, atiéndela tú y luego toca **✓ Marcar resuelto**.',
         '**Paso 10 · Plan Ahorro:** si sale **Interesada en el Plan Ahorro XV**, toca **Inscribir en el plan**.',
         '**Paso 11 · Cómo nos conoció:** si la clienta no llegó por un anuncio, la IA le pregunta una vez cómo nos encontró (Google, Instagram, recomendación…) y lo guarda en su cita; si atiendes tú, pregúntalo también.',
