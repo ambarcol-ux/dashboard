@@ -5,11 +5,14 @@ import { supabase } from '@/lib/supabase';
 export type ReporteCelda = string | number | null | undefined;
 export type ReporteColumna = { t: string; tipo?: 'texto' | 'dinero' | 'numero'; ancho?: number };
 export type ReporteTabla = { titulo?: string; columnas: ReporteColumna[]; filas: ReporteCelda[][]; totales?: ReporteCelda[] };
+/** A payment support (photo or PDF in Storage) attached at the end of the PDF when downloading «PDF con soportes». */
+export type ReporteSoporte = { titulo: string; path: string; bucket?: string; abrir?: () => Promise<string | null> };
 export type Reporte = {
   titulo: string; sede?: string; periodo?: string; nota?: string;
   resumen?: [string, ReporteCelda][];
   tablas: ReporteTabla[];
   archivo: string;
+  soportes?: ReporteSoporte[];
 };
 
 const cop = (n: number) => '$' + Math.round(n).toLocaleString('es-CO');
@@ -54,7 +57,23 @@ export async function descargarReporteExcel(r: Reporte) {
   await writeXlsxFile(rows.map(f => f.length ? f : [{ value: '' }]) as never, { columns, fileName: `${r.archivo}.xlsx` } as never);
 }
 
-export async function descargarReportePdf(r: Reporte) {
+/** Photo of a support, scaled down (max 1600 px, JPEG) so the PDF stays light. Null if it is not an image. */
+async function imagenSoporte(s: ReporteSoporte): Promise<{ data: string; w: number; h: number } | null | 'pdf'> {
+  const url = s.abrir ? await s.abrir() : s.bucket ? (await supabase.storage.from(s.bucket).createSignedUrl(s.path, 300)).data?.signedUrl : null;
+  if (!url) return null;
+  const res = await fetch(url); if (!res.ok) return null;
+  const blob = await res.blob();
+  if (blob.type === 'application/pdf' || /\.pdf$/i.test(s.path)) return 'pdf';
+  if (!blob.type.startsWith('image/') && !/\.(jpe?g|png|webp|heic)$/i.test(s.path)) return null;
+  const bmp = await createImageBitmap(blob);
+  const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  const g = c.getContext('2d'); if (!g) return null;
+  g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
+  return { data: c.toDataURL('image/jpeg', 0.8), w: c.width, h: c.height };
+}
+
+export async function descargarReportePdf(r: Reporte, opciones: { conSoportes?: boolean } = {}) {
   const { jsPDF } = await import('jspdf');
   const usuario = await quien();
   const cols = Math.max(...r.tablas.map(t => t.columnas.length), 2);
@@ -104,6 +123,21 @@ export async function descargarReportePdf(r: Reporte) {
   }
   r.tablas.forEach(tabla);
   linea(`Descargado del ERP el ${ahora()}${usuario ? ` por ${usuario}` : ''}.`, 8, false, 120);
+  // «PDF con soportes»: each support on its own page after the report, with its payment as the title.
+  if (opciones.conSoportes && r.soportes?.length) {
+    for (const [i, s] of r.soportes.entries()) {
+      doc.addPage(); y = M;
+      linea(`Soporte ${i + 1} de ${r.soportes.length}`, 9, true, 150);
+      linea(s.titulo, 11, true);
+      y += 4;
+      let img: Awaited<ReturnType<typeof imagenSoporte>> = null;
+      try { img = await imagenSoporte(s); } catch { img = null; }
+      if (img && img !== 'pdf') {
+        const maxW = W, maxH = PH - M - y - 24, k = Math.min(maxW / img.w, maxH / img.h);
+        doc.addImage(img.data, 'JPEG', M + (maxW - img.w * k) / 2, y, img.w * k, img.h * k);
+      } else linea(img === 'pdf' ? 'Este soporte es un archivo PDF: ábrelo desde el ERP (botón Comprobante).' : 'No se pudo cargar este soporte: ábrelo desde el ERP.', 10, false, 110);
+    }
+  }
   const n = doc.getNumberOfPages();
   for (let i = 1; i <= n; i++) { doc.setPage(i); doc.setFontSize(8); doc.setTextColor(150); doc.text(`Página ${i} de ${n}`, PW - M, PH - 18, { align: 'right' }); }
   doc.save(`${r.archivo}.pdf`);

@@ -826,7 +826,8 @@ const MANUAL_DATA = [
         '**Paso 1 · Filtrar:** elige la **Sede** y la **Fecha** (o **Todas las sedes** con **Desde** y **Hasta**) y toca **Actualizar**.',
         '**Paso 2 · Descargar:** arriba a la derecha toca **Descargar ▾** y elige **Excel** o **PDF**.',
         '**Qué trae:** de una sede, el resumen del día (saldo inicial, efectivo esperado, contado y diferencia), **¿Dónde quedó el dinero?** y todos los movimientos (los anulados con su motivo). De todas las sedes, el resumen por sede del periodo.',
-        '**Excel o PDF:** el Excel deja los valores como números para sumar y cruzar con Siigo; el PDF sale con encabezado de Ámbar, quién lo descargó y cuándo, listo para imprimir o enviar.'
+        '**Excel o PDF:** el Excel deja los valores como números para sumar y cruzar con Siigo; el PDF sale con encabezado de Ámbar, quién lo descargó y cuándo, listo para imprimir o enviar.',
+        '**PDF con soportes:** con una sede elegida, **Descargar ▾ › PDF con soportes** agrega después del reporte una página por cada soporte (foto del comprobante) de los movimientos del día. Los soportes en PDF quedan indicados para abrirlos desde el ERP.'
       ] },
       { type: 'steps', title: '📝 Pasar los abonos del ERP a la caja', items: [
         '**Paso 1 · Abrir el día:** en la pestaña **Caja del día** elige la **Sede** y la **Fecha** y toca **Actualizar**.',
@@ -1046,7 +1047,8 @@ const MANUAL_DATA = [
       { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **FINANZAS Y CONTABILIDAD › SALIDAS DE DINERO** › pestaña **Gastos, sedes y socios**. Pestañas **Gastos**, **Entre sedes** (contabilidad y administración), **Préstamos de socios** y **Estado de resultados**.' },
       { type: 'steps', title: '📥 Descargar el reporte (Excel o PDF)', items: [
         '**Paso 1 · Filtrar:** elige la pestaña (**Gastos**, **Entre sedes** o **Préstamos de socios**), las fechas **Desde** y **Hasta** y, en Gastos, la sede.',
-        '**Paso 2 · Descargar:** toca **Descargar ▾** y elige **Excel** o **PDF**. Baja exactamente lo que ves, con los totales por sede y por categoría.'
+        '**Paso 2 · Descargar:** toca **Descargar ▾** y elige **Excel** o **PDF**. Baja exactamente lo que ves, con los totales por sede y por categoría.',
+        '**PDF con soportes:** elige **PDF con soportes** para que el PDF traiga, después de la tabla, una página por cada comprobante de cada gasto (también los comprobantes 2, 3…). Puede tardar unos segundos si hay muchos.'
       ] },
       { type: 'steps', title: '📝 Registrar un gasto', items: [
         '**Paso 1 · Abrir:** en la pestaña **Gastos** toca **+ Registrar gasto**.',
