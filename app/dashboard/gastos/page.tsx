@@ -7,7 +7,7 @@ import SupplierShell from '@/components/suppliers/SupplierShell';
 import SiigoGasto from '@/components/SiigoGasto';
 import EstadoResultados from '@/components/EstadoResultados';
 import DescargarReporte from '@/components/DescargarReporte';
-import {nombreArchivo,sumaColumna,type Reporte} from '@/lib/reporte-descarga';
+import {nombreArchivo,sumaColumna,type Reporte,type ReporteSoporte} from '@/lib/reporte-descarga';
 import {ofrecerPagoFijo} from '@/lib/pagos-fijos-vincular';
 import {supabase} from '@/lib/supabase';
 import {CASH_METHODS,accountLabel,needsAccount,type CashAccount} from '@/lib/cash';
@@ -90,23 +90,27 @@ function Gastos(){
  };
  const dmy=(d:string)=>d.split('-').reverse().join('/'),periodo=`Del ${dmy(desde)} al ${dmy(hasta)}`;
  const filtroNombre=filtro==='todas'?'Todas las sedes':filtro==='admin'?'Administración':sedes.find(x=>x.id===filtro)?.nombre||'';
+ // «PDF con soportes»: every receipt of the rows shown (main and extra ones), opened through the same receipt API as the button.
+ const soportesDe=(rows:{fecha:string;comprobante_path:string|null;comprobantes_extra?:string[]|null;anulado:boolean}[],titulo:(r:never)=>string):ReporteSoporte[]=>rows.filter(r=>!r.anulado).flatMap(r=>{const ps=[r.comprobante_path,...(r.comprobantes_extra||[])].filter((x):x is string=>!!x);
+  return ps.map((path,i)=>({titulo:`${titulo(r as never)}${ps.length>1?` · comprobante ${i+1} de ${ps.length}`:''}`,path,abrir:async()=>(await api({accion:'ver',path})).url as string}));});
  const reporte=():Reporte|null=>{
   if(tab==='gastos'){
    const filas=visibles.map(g=>[dmy(g.fecha),g.sede,g.clase==='retiro_utilidades'?'Retiro de utilidades':'Gasto',g.categoria,g.descripcion,g.beneficiario||'',g.medio,g.cuenta||'',g.anulado?0:Number(g.valor),g.registrado_por||'',g.anulado?`Anulado: ${g.motivo_anulacion||''}`:'']);
    return {titulo:'Salidas de dinero · Gastos',sede:filtroNombre,periodo,archivo:nombreArchivo('gastos',filtroNombre,desde,hasta),
     resumen:[['Gastos del periodo',soloGastos.reduce((a,g)=>a+Number(g.valor),0)],['Retiros de utilidades',retiros.reduce((a,g)=>a+Number(g.valor),0)],...porSede.map(([k,v])=>[`Gastos · ${k}`,v] as [string,number])],
+    soportes:soportesDe(visibles,(g:Gasto)=>`${dmy(g.fecha)} · ${g.sede} · ${g.categoria} · ${cop(Number(g.valor))} · ${g.beneficiario||g.descripcion}`),
     tablas:[...(porCategoria.length?[{titulo:'Por categoría',columnas:[{t:'Categoría'},{t:'Valor',tipo:'dinero' as const}],filas:porCategoria.map(([k,v])=>[k,v]),totales:['Total',porCategoria.reduce((a,[,v])=>a+Number(v),0)]}]:[]),
      {titulo:`Detalle (${visibles.length})`,columnas:[{t:'Fecha',ancho:9},{t:'Sede',ancho:12},{t:'Clase',ancho:10},{t:'Categoría',ancho:14},{t:'Descripción',ancho:28},{t:'Beneficiario',ancho:14},{t:'Medio',ancho:11},{t:'Cuenta',ancho:14},{t:'Valor',tipo:'dinero',ancho:12},{t:'Registró',ancho:12},{t:'Estado',ancho:12}],filas,totales:['Total','','','','','','','',sumaColumna(filas,8),'','']}]};
   }
   if(tab==='sedes'){
    const filas=movs.map(m=>[dmy(m.fecha),TIPOS[m.tipo],m.origen,m.cuenta_origen||'',m.destino,m.cuenta_destino||'',m.anulado?0:Number(m.valor),m.descripcion||'',m.anulado?`Anulado: ${m.motivo_anulacion||''}`:'']);
-   return {titulo:'Salidas de dinero · Entre sedes',periodo,archivo:nombreArchivo('entre-sedes',desde,hasta),
+   return {titulo:'Salidas de dinero · Entre sedes',periodo,archivo:nombreArchivo('entre-sedes',desde,hasta),soportes:soportesDe(movs,(m:Mov)=>`${dmy(m.fecha)} · ${TIPOS[m.tipo]} · ${m.origen} → ${m.destino} · ${cop(Number(m.valor))}`),
     tablas:[{titulo:'Préstamos pendientes entre sedes',columnas:[{t:'Sede que debe'},{t:'Le debe a'},{t:'Saldo',tipo:'dinero'}],filas:deudas.map(d=>[d.deudor,d.acreedor,Number(d.saldo)])},
      {titulo:`Movimientos (${movs.length})`,columnas:[{t:'Fecha',ancho:9},{t:'Tipo',ancho:14},{t:'Origen',ancho:12},{t:'Cuenta origen',ancho:14},{t:'Destino',ancho:12},{t:'Cuenta destino',ancho:14},{t:'Valor',tipo:'dinero',ancho:12},{t:'Descripción',ancho:24},{t:'Estado',ancho:12}],filas,totales:['Total','','','','','',sumaColumna(filas,6),'','']}]};
   }
   if(tab==='socios'&&socios){
    const filas=socios.movimientos.map(m=>[dmy(m.fecha),TIPOS_SOCIO[m.tipo],m.socio,m.sede,m.cuenta||'',m.anulado?0:Number(m.valor),m.descripcion||'',m.anulado?`Anulado: ${m.motivo_anulacion||''}`:'']);
-   return {titulo:'Salidas de dinero · Préstamos de socios',archivo:nombreArchivo('prestamos-socios'),
+   return {titulo:'Salidas de dinero · Préstamos de socios',archivo:nombreArchivo('prestamos-socios'),soportes:soportesDe(socios.movimientos,(m:MovSocio)=>`${dmy(m.fecha)} · ${TIPOS_SOCIO[m.tipo]} · ${m.socio} · ${cop(Number(m.valor))}`),
     tablas:[{titulo:'Saldos por socio',columnas:[{t:'Socio'},{t:'Sede'},{t:'Saldo',tipo:'dinero'}],filas:socios.saldos.map(x=>[x.socio,x.sede,Number(x.saldo)])},
      {titulo:`Movimientos (${filas.length})`,columnas:[{t:'Fecha',ancho:9},{t:'Tipo',ancho:16},{t:'Socio',ancho:14},{t:'Sede',ancho:12},{t:'Cuenta',ancho:14},{t:'Valor',tipo:'dinero',ancho:12},{t:'Descripción',ancho:26},{t:'Estado',ancho:12}],filas}]};
   }
@@ -117,7 +121,7 @@ function Gastos(){
   <div className="flex flex-wrap gap-2 items-center">{tabBtn('gastos','Gastos')}{finanzas&&tabBtn('sedes','Entre sedes')}{tabBtn('socios','Préstamos de socios')}{tabBtn('resultados','Estado de resultados')}
    <label className="text-xs font-bold text-gray-600 flex items-center gap-1">Desde<input type="date" className="border border-gray-200 rounded-xl px-2 py-1.5 text-sm bg-white" value={desde} max={hasta} onChange={e=>e.target.value&&setDesde(e.target.value)}/></label>
    <label className="text-xs font-bold text-gray-600 flex items-center gap-1">Hasta<input type="date" className="border border-gray-200 rounded-xl px-2 py-1.5 text-sm bg-white" value={hasta} min={desde} onChange={e=>e.target.value&&setHasta(e.target.value)}/></label>
-   {tab!=='resultados'&&<DescargarReporte disabled={tab==='gastos'&&!gastos} reporte={reporte}/>}
+   {tab!=='resultados'&&<DescargarReporte conSoportes disabled={tab==='gastos'&&!gastos} reporte={reporte}/>}
    {tab==='gastos'&&<select className="border border-gray-200 rounded-xl px-2 py-1.5 text-sm bg-white" value={filtro} onChange={e=>setFiltro(e.target.value)}><option value="todas">Todas</option>{finanzas&&<option value="admin">Administración</option>}{sedes.map(s=><option key={s.id} value={s.id}>{s.nombre}</option>)}</select>}
    {tab==='sedes'&&<button type="button" onClick={()=>setSaldoSedes(true)} className="ml-auto px-4 py-2 rounded-xl border bg-white text-gray-700 text-sm font-black">+ Saldo inicial al 30/10</button>}
    {tab==='socios'&&socios?.puede_registrar&&<button type="button" onClick={()=>setNuevoSocio('saldo')} className="ml-auto px-4 py-2 rounded-xl border bg-white text-gray-700 text-sm font-black">+ Saldo inicial al 30/10</button>}

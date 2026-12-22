@@ -20,7 +20,7 @@ import AnulacionesPago from '@/components/AnulacionesPago';
 import {useAprobadorSedes} from '@/lib/aprobador-contable';
 import CashLimitsAdmin from '@/components/CashLimitsAdmin';
 import DescargarReporte from '@/components/DescargarReporte';
-import {nombreArchivo,sumaColumna,type Reporte} from '@/lib/reporte-descarga';
+import {nombreArchivo,sumaColumna,type Reporte,type ReporteSoporte} from '@/lib/reporte-descarga';
 import CajaPendientes from '@/components/CajaPendientes';
 import NovedadesContables from '@/components/NovedadesContables';
 
@@ -41,7 +41,11 @@ function reporteCaja(sede:string,siteName:string,fecha:string,desde:string,day:C
  const activos=day.movimientos.filter(m=>!m.anulado_at);
  const filas=day.movimientos.map(m=>[time(m.created_at),m.tipo==='ingreso'?'Ingreso':'Egreso',m.categoria,[m.numero_contrato,m.cliente,m.descripcion].filter(Boolean).join(' · '),m.medio,m.cuenta||'Sin cuenta',(m.tipo==='egreso'?-1:1)*Number(m.valor),m.usuario,m.anulado_at?`Anulado: ${m.motivo_anulacion||''}`:'']);
  const porCuenta=(day.totales.por_cuenta||[]).map(c=>[c.cuenta,Number(c.ingresos),Number(c.egresos),Number(c.ingresos)-Number(c.egresos)]);
- return {titulo:'Cierre de caja del día',sede:siteName,periodo:fecha2(day.fecha),archivo:nombreArchivo('caja',siteName,day.fecha),
+ // «PDF con soportes»: the receipts of the day's active movements (payment supports and receipts of manual movements).
+ const soportes:ReporteSoporte[]=activos.flatMap(m=>{const t=`${time(m.created_at)} · ${m.tipo==='ingreso'?'Ingreso':'Egreso'} · ${[m.numero_contrato,m.cliente].filter(Boolean).join(' · ')||m.categoria} · ${m.medio} · $${Math.round(Number(m.valor)).toLocaleString('es-CO')}`;
+  const ps:ReporteSoporte[]=[...(m.soportes||[]).map(x=>({titulo:t,path:x.path,bucket:SUPPORT_BUCKET})),...(m.comprobante_path?[{titulo:t,path:m.comprobante_path,bucket:'comprobantes_caja'}]:[])];
+  return ps.map((x,i)=>ps.length>1?{...x,titulo:`${x.titulo} · soporte ${i+1} de ${ps.length}`}:x);});
+ return {titulo:'Cierre de caja del día',sede:siteName,periodo:fecha2(day.fecha),archivo:nombreArchivo('caja',siteName,day.fecha),soportes,
   nota:day.cierre?`Caja cerrada por ${day.cierre.cerrado_por_nombre} a las ${time(day.cierre.cerrado_at)}${day.cierre.observaciones?` · ${day.cierre.observaciones}`:''}`:'Caja abierta (sin cerrar).',
   resumen:[['Saldo inicial en efectivo',Number(day.saldo_inicial)],['Ingresos en efectivo',ie],['Depósitos en efectivo (aparte)',dep],['Egresos en efectivo',ee],['Efectivo esperado en caja',esperado],
    ...(day.cierre?[['Efectivo contado',Number(day.cierre.contado)] as [string,number],['Diferencia',Number(day.cierre.diferencia)] as [string,number]]:[]),
@@ -172,7 +176,7 @@ export default function CashRegister({profile}:{profile:Profile}){
    {sede===ALL&&<label>Desde<input type="date" max={fecha} value={desde} onChange={e=>{if(e.target.value){setLoading(true);setDesde(e.target.value);}}}/></label>}
    <label>{sede===ALL?'Hasta':'Fecha'}<input type="date" max={today} value={fecha} onChange={e=>{if(e.target.value){setLoading(true);setNotice('');setFecha(e.target.value);if(e.target.value<desde)setDesde(e.target.value);}}}/></label>
    <button className={styles.button} onClick={refresh} disabled={loading}><RefreshCw size={14} style={{display:'inline',verticalAlign:'-2px'}}/> {loading?'Actualizando…':'Actualizar'}</button>
-   <DescargarReporte className="ml-auto" disabled={loading} reporte={()=>reporteCaja(sede,siteName,fecha,desde,day&&day.sede_id===sede&&day.fecha===fecha?day:null,sites)}/>
+   <DescargarReporte className="ml-auto" conSoportes={sede!==ALL} disabled={loading} reporte={()=>reporteCaja(sede,siteName,fecha,desde,day&&day.sede_id===sede&&day.fecha===fecha?day:null,sites)}/>
   </div>
   {error&&<p role="alert" className={styles.error}>{error}</p>}
   {notice&&<p role="status" className={styles.notice}>{notice}</p>}
