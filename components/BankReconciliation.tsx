@@ -5,6 +5,8 @@ import {money} from '@/lib/deposits';
 import {accountLabel,type CashAccount} from '@/lib/cash';
 import {guessColumns,parseCsv,statementLines,type ColumnMap} from '@/lib/bank-statement';
 import styles from '@/app/dashboard/caja/caja.module.css';
+import DescargarReporte from '@/components/DescargarReporte';
+import {nombreArchivo,sumaColumna,type Reporte} from '@/lib/reporte-descarga';
 
 type Linea={id:string;fecha:string;descripcion:string|null;referencia:string|null;valor:number;saldo:number|null;estado:'pendiente'|'conciliada'|'ignorada';erp_tipo:string|null;nota:string|null;erp_detalle:string|null};
 type Erp={erp_tipo:string;erp_id:string;fecha:string;valor:number;detalle:string};
@@ -25,12 +27,25 @@ export default function BankReconciliation(){
   pend:ls.filter(l=>l.estado==='pendiente').length,erp:(data?.erp_sin_banco||[]).length};},[data]);
  const marcar=async(l:Linea,estado:'ignorada'|'pendiente',nota:string|null)=>{const {error:e}=await supabase.rpc('extracto_linea_marcar',{p_linea:l.id,p_estado:estado,p_nota:nota});if(e)setError(e.message);else reload();};
  const enlazar=async(l:Linea,e:Erp)=>{const {error:er}=await supabase.rpc('extracto_linea_marcar',{p_linea:l.id,p_estado:'conciliada',p_nota:'Cruce manual',p_erp_tipo:e.erp_tipo,p_erp_id:e.erp_id});if(er)setError(er.message);else reload();};
+ const dmy=(d:string)=>d.split('-').reverse().join('/');
+ const reporte=():Reporte|null=>{
+  if(!data)return null;
+  const nombre=accountLabel(cuentas.find(c=>c.id===cuenta)||({nombre:data.cuenta.nombre} as CashAccount));
+  const fb=lineas.map(l=>[dmy(l.fecha),[l.descripcion,l.referencia].filter(Boolean).join(' · '),Number(l.valor),ESTADO[l.estado],[l.erp_detalle,l.estado!=='conciliada'?l.nota:''].filter(Boolean).join(' · ')]);
+  const fe=data.erp_sin_banco.map(e=>[dmy(e.fecha),e.detalle,Number(e.valor)]);
+  return {titulo:'Bancos y conciliación',sede:nombre,periodo:`Del ${dmy(desde)} al ${dmy(hasta)}`,archivo:nombreArchivo('conciliacion',data.cuenta.nombre,desde,hasta),
+   resumen:[['Entró según el banco',t.entra],['Salió según el banco',t.sale],['Saldo del extracto',data.saldo_extracto==null?'—':Number(data.saldo_extracto)],['Del banco sin cruzar',`${t.pend}`],['Del ERP sin respaldo en el banco',`${t.erp}`],
+    ...(data.cuenta.solo_depositos?[['Depósitos que deberían estar en custodia',Number(data.custodia_depositos||0)] as [string,number]]:[])],
+   tablas:[{titulo:`Movimientos del banco (${filtro==='todas'?'todos':'solo sin cruzar'})`,columnas:[{t:'Fecha',ancho:9},{t:'Descripción',ancho:34},{t:'Valor',tipo:'dinero',ancho:13},{t:'Estado',ancho:10},{t:'Cruce / nota',ancho:30}],filas:fb,totales:['Total','',sumaColumna(fb,2),'','']},
+    {titulo:'Del ERP sin respaldo en el banco',columnas:[{t:'Fecha',ancho:9},{t:'Detalle',ancho:50},{t:'Valor',tipo:'dinero',ancho:13}],filas:fe,totales:['Total','',sumaColumna(fe,2)]}]};
+ };
  return <div style={{display:'grid',gap:16}}>
   <section className={styles.card}>
    <div className={styles.toolbar}>
     <label>Cuenta<select value={cuenta} onChange={e=>setCuenta(e.target.value)}>{cuentas.map(c=><option key={c.id} value={c.id}>{accountLabel(c)}{c.solo_depositos?' (depósitos)':''}</option>)}</select></label>
     <label>Desde<input type="date" value={desde} max={hasta} onChange={e=>e.target.value&&setDesde(e.target.value)}/></label>
     <label>Hasta<input type="date" value={hasta} min={desde} onChange={e=>e.target.value&&setHasta(e.target.value)}/></label>
+    <DescargarReporte className="ml-auto" disabled={!data} reporte={reporte}/>
    </div>
    {!cuentas.length&&<p className={styles.help}>No hay cuentas de banco o billetera. Créalas en Cierres de caja › Cuentas.</p>}
   </section>

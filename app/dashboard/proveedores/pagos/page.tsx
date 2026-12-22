@@ -1,6 +1,8 @@
 'use client';
 import ConfigSelect from '@/components/ConfigSelect';
 import {Suspense,useCallback,useEffect,useMemo,useState} from 'react';
+import DescargarReporte from '@/components/DescargarReporte';
+import {nombreArchivo,sumaColumna,type Reporte} from '@/lib/reporte-descarga';
 import {useSearchParams} from 'next/navigation';
 import {Banknote} from 'lucide-react';
 import SupplierShell,{openSupplierFile} from '@/components/suppliers/SupplierShell';
@@ -81,6 +83,14 @@ function Payments({admin}:{admin:boolean}){
   <div className={styles.toolbar} style={{marginBottom:16}}>
    <label>Sede<select value={sede} onChange={e=>{setLoading(true);setPicked([]);setSede(e.target.value);}}><option value="">Todas</option>{sedes.map(s=><option key={s.id} value={s.id}>{s.nombre}</option>)}</select></label>
    <label>Proveedor<select value={proveedor} onChange={e=>{setLoading(true);setPicked([]);setProveedor(e.target.value);}}><option value="">Todos</option>{suppliers.map(([id,n])=><option key={id} value={id}>{n}</option>)}{proveedor&&!suppliers.some(([id])=>id===proveedor)&&<option value={proveedor}>Proveedor seleccionado</option>}</select></label>
+   <DescargarReporte className="ml-auto" disabled={loading} reporte={():Reporte=>{
+    const sedeN=sedes.find(x=>x.id===sede)?.nombre||'Todas las sedes',provN=proveedor?(suppliers.find(([id])=>id===proveedor)?.[1]||payments.find(x=>x.proveedor_id===proveedor)?.proveedor||'Proveedor'):'Todos los proveedores';
+    const fp=pending.map(x=>[x.proveedor,x.clase==='arreglo'?'Arreglo':'Servicio',x.servicio,x.descripcion,x.numero_contrato,x.cliente,x.fecha_servicio,x.estado,Number(x.valor_empresa)]);
+    const fg=payments.map(x=>[x.fecha_pago,x.proveedor,x.anulado_at?0:Number(x.valor_total),x.servicios,x.medio_pago,x.referencia||'',x.registrado_por||'',x.anulado_at?`Anulado: ${x.motivo_anulacion||''}`:'']);
+    return {titulo:'Pagos a proveedores',sede:`${sedeN} · ${provN}`,periodo:`Corte ${today.split('-').reverse().join('/')}`,archivo:nombreArchivo('pagos-proveedores',sedeN,today),
+     resumen:[['Servicios por pagar',sumaColumna(fp,8)],['Pagos registrados',sumaColumna(fg,2)]],
+     tablas:[{titulo:`Servicios por pagar (${fp.length})`,columnas:[{t:'Proveedor',ancho:14},{t:'Clase',ancho:8},{t:'Servicio',ancho:14},{t:'Descripción',ancho:22},{t:'Contrato',ancho:11},{t:'Cliente',ancho:14},{t:'Fecha',ancho:9},{t:'Estado',ancho:10},{t:'Valor',tipo:'dinero',ancho:11}],filas:fp,totales:['Total','','','','','','','',sumaColumna(fp,8)]},
+      {titulo:`Pagos registrados (${fg.length})`,columnas:[{t:'Fecha',ancho:9},{t:'Proveedor',ancho:16},{t:'Valor',tipo:'dinero',ancho:12},{t:'Servicios',tipo:'numero',ancho:8},{t:'Medio',ancho:11},{t:'Referencia',ancho:14},{t:'Registró',ancho:12},{t:'Estado',ancho:16}],filas:fg,totales:['Total','',sumaColumna(fg,2),'','','','','']}]};}}/>
   </div>
   {error&&<p role="alert" className={styles.error}>{error}</p>}
   {notice&&<p role="status" className={styles.notice}>{notice}</p>}
