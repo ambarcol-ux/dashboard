@@ -1,4 +1,5 @@
 import {createClient} from '@supabase/supabase-js';
+import {allySlug} from '@/lib/ally-validation';
 import {publicServerClient,publicReply,UUID_RE} from '@/lib/public-db';
 import {loadWhatsappSettings} from '@/lib/whatsapp-config';
 import {sendWhatsappText,downloadWhatsappImage,sendWhatsappFollowup,followupText,conversationFor,WINDOW_MS} from '@/lib/whatsapp-inbox';
@@ -198,7 +199,7 @@ export async function POST(request:Request){
   }
   if(!UUID_RE.test(String(body.conversacion_id||'')))return publicReply({error:'Chat no válido.'},400);
   // The user's own permissions decide: RLS returns the chat only if they can see it.
-  const {data:conv}=await userDb.from('whatsapp_conversaciones').select('id,telefono,ultimo_entrante_at,canal,contacto_id').eq('id',body.conversacion_id!).maybeSingle();
+  const {data:conv}=await userDb.from('whatsapp_conversaciones').select('id,telefono,ultimo_entrante_at,canal,contacto_id,sede_id').eq('id',body.conversacion_id!).maybeSingle();
   if(!conv)return publicReply({error:'No tienes acceso a este chat.'},403);
   const db=publicServerClient();
   // Per-chat switch: a person pauses the AI to take the chat, and reactivates it when done.
@@ -249,6 +250,13 @@ export async function POST(request:Request){
   if(body.accion==='enviar'){
    const texto=String(body.texto||'').trim();
    if(!texto||texto.length>4000)return publicReply({error:'Escribe el mensaje (máximo 4000 caracteres).'},400);
+   // Old Google Drive folders carry stale prices in their file names (owner's order, 22/12/2026): the catalog is the ERP one.
+   if(/drive\.google\.com\/(drive\/(u\/\d+\/)?folders|folderview)/i.test(texto)){
+    const {data:sd}=conv.sede_id?await db.from('sedes').select('nombre').eq('id',conv.sede_id).maybeSingle():{data:null};
+    const origin=(process.env.FIRST_VISIT_PUBLIC_ORIGIN||'https://erp.ambarcouture.com').replace(/\/$/,'');
+    const link=sd?.nombre?`${origin}/${allySlug(String(sd.nombre))}`:origin;
+    return publicReply({error:`No se envían carpetas de Google Drive: tienen precios viejos. Envía el catálogo del ERP, con los precios vigentes: ${link}`},400);
+   }
    if(!conv.ultimo_entrante_at||Date.now()-Date.parse(conv.ultimo_entrante_at)>WINDOW_MS)
     return publicReply({error:'Pasaron más de 24 horas desde el último mensaje de la clienta: Meta solo deja escribirle con una plantilla. Respóndele desde el celular del 304.'},409);
    let waId:string;
