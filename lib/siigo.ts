@@ -171,9 +171,9 @@ export async function sendJob(db:SupabaseClient,c:SiigoCred,j:Job):Promise<Sent>
   const id=cli.documento?await ensureThird(c,cli as never,'Customer'):'222222222222';
   const electronica=d.tipo_factura!=='ingreso';
   const r=await siigo(c,'/v1/invoices',{method:'POST',body:{document:doc(c,electronica?'factura_electronica':'factura_ingreso',electronica?'Factura electrónica':'Factura de ingreso'),
-   date:fecha(d.fecha),customer:{identification:id,branch_office:0},...(c.parametros.vendedor?{seller:c.parametros.vendedor}:{}),observations:`Venta de vestido${d.numero_venta?` n.º ${d.numero_venta}`:''} · ERP Ámbar`,
+   date:electronica&&fecha(d.fecha)<hoy()?hoy():fecha(d.fecha),customer:{identification:id,branch_office:0},...(c.parametros.vendedor?{seller:c.parametros.vendedor}:{}),observations:`Venta de vestido${d.numero_venta?` n.º ${d.numero_venta}`:''} · ERP Ámbar`,
    items:[{code:await ensureProduct(c,db,v,true),description:`${v.codigo} ${v.nombre||''}${v.talla?` talla ${v.talla}`:''} · venta`.slice(0,500),quantity:1,price:total}],
-   payments:pagosVenta(c,d,j.cuenta_id,total),...(electronica?{stamp:{send:true}}:{}),mail:{send:!!cli.email}}});
+   payments:pagosVenta(c,electronica&&fecha(d.fecha)<hoy()?{...d,fecha:hoy()}:d,j.cuenta_id,total),...(electronica?{stamp:{send:true}}:{}),mail:{send:!!cli.email}}});
   return {siigoId:r.id||null,numero:r.name||String(r.number||''),respuesta:{...r,total}};
  }
  if(j.tipo==='factura'){
@@ -231,9 +231,12 @@ export async function sendJob(db:SupabaseClient,c:SiigoCred,j:Job):Promise<Sent>
    const {data:mov}=await db.from('caja_movimientos').select('cuenta_id').eq('origen','pago').eq('origen_id',p.id).is('anulado_at',null).limit(1).maybeSingle();
    abonos.push({id:String(p.id),valor:v,forma:formaPago(c,String(p.medio_pago||''),(mov?.cuenta_id as string|null)||null)});pagado+=v;}
   const porCobrar=Math.round((total-pagado)*100)/100;
-  const payments=[...abonos.map(a=>({id:a.forma,value:a.valor,due_date:fecha(d.fecha)})),...(porCobrar>0?[{id:credito,value:porCobrar,due_date:fecha(k.fecha_evento&&String(k.fecha_evento)>hoy()?k.fecha_evento:hoy())}]:[])];
+  // An electronic invoice cannot be dated back (DIAN numbers them in date order): a contract registered late goes out with today's date;
+  // the contract and its payments keep their real dates.
+  const fFac=electronica&&fecha(d.fecha)<hoy()?hoy():fecha(d.fecha);
+  const payments=[...abonos.map(a=>({id:a.forma,value:a.valor,due_date:fFac})),...(porCobrar>0?[{id:credito,value:porCobrar,due_date:fecha(k.fecha_evento&&String(k.fecha_evento)>hoy()?k.fecha_evento:hoy())}]:[])];
   const r=await siigo(c,'/v1/invoices',{method:'POST',body:{document:doc(c,electronica?'factura_electronica':'factura_ingreso',electronica?'Factura electrónica':'Factura de ingreso'),
-   date:fecha(d.fecha),customer:{identification:id,branch_office:0},...(c.parametros.vendedor?{seller:c.parametros.vendedor}:{}),observations:obs,items,payments,
+   date:fFac,customer:{identification:id,branch_office:0},...(c.parametros.vendedor?{seller:c.parametros.vendedor}:{}),observations:fFac!==fecha(d.fecha)?`${obs} · contrato del ${fecha(d.fecha)}`:obs,items,payments,
    ...(electronica?{stamp:{send:true}}:{}),mail:{send:!!cli.email}}});
   if(abonos.length)await db.from('siigo_documentos').update({estado:'enviado',siigo_numero:`Incluido en ${r.name||'la factura'}`,error:null,updated_at:new Date().toISOString()})
    .eq('tipo','recibo_caja').eq('origen','pago').in('origen_id',abonos.map(a=>a.id)).neq('estado','enviado');
