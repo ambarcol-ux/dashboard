@@ -1010,7 +1010,13 @@ const MANUAL_DATA = [
     description: 'Arriendos, servicios y demás pagos fijos de cada sede, con calendario y aviso antes de vencer.',
     icon: <CalendarDays className="w-5 h-5" />,
     sections: [
-      { type: 'intro', title: '🎯 ¿Para qué sirve?', content: 'Guardas una vez los pagos fijos de cada sede (arriendo, energía, agua, internet…). El ERP crea cada cuota, avisa antes del vencimiento y, al pagarla, registra el egreso en Cierres de caja con su comprobante.' },
+      { type: 'intro', title: '🎯 ¿Para qué sirve?', content: 'Es el **calendario** de los pagos fijos de cada sede (arriendo, energía, agua, internet…): nombre, sede, valor, vencimiento, frecuencia y estado (pendiente, vencido o pagado). El ERP crea cada cuota y avisa antes del vencimiento. Aquí **no** se registra el gasto ni se suben facturas: eso va en **Gastos**.' },
+      { type: 'steps', title: '💸 Pagar un pago fijo', items: [
+        '**Paso 1:** en el calendario, en la cuota pendiente toca **Registrar en Gastos**.',
+        '**Paso 2:** se abre **Registrar gasto** ya lleno (sede, categoría, valor, proveedor). Revisa fecha, medio y cuenta, y sube la factura y el comprobante.',
+        '**Paso 3:** toca **Registrar gasto**. La cuota queda **pagada** con ese gasto. Desde Gastos lo envías a Siigo si corresponde.',
+        '**Gasto fijo nuevo:** también se crea solo al registrar un gasto en **Gastos** con **¿Es un gasto fijo o recurrente?** en Sí.',
+      ] },
       { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **FINANZAS Y CONTABILIDAD › SALIDAS DE DINERO** › pestaña **Pagos fijos de sede**. Pestañas **Calendario de pagos** y **Conceptos**.' },
       { type: 'warning', title: '🔗 Si lo pagaste desde Gastos o la caja', content: 'Si registras el pago en **Gastos, sedes y socios** o como egreso en **Cierres de caja**, el ERP pregunta **«¿Este es el pago de … que vence el …?»**. Toca **Aceptar** y ese pago fijo queda pagado con ese gasto y se apaga su alerta: **no lo registres otra vez** en Pagos fijos, o quedaría el gasto doble.' },
       { type: 'steps', title: '📝 Crear un pago fijo (concepto)', items: [
@@ -1061,9 +1067,11 @@ const MANUAL_DATA = [
         '**Paso 6 · A quién:** en **A quién se pagó** elige el proveedor o escribe el nombre.',
         '**Paso 7 · Descripción:** escribe para qué fue (ej.: «pago honorarios contador noviembre»).',
         '**Paso 8 · Comprobante:** sube el **Comprobante (foto o PDF, obligatorio)**.',
+        '**Gasto compartido entre sedes (opcional):** en **¿De quién es el gasto?** elige la sede que **pagó**; marca **¿Lo asumen varias sedes?**, deja marcadas las sedes que lo asumen y revisa el valor de cada una (**Repartir en partes iguales** o escríbelo). La suma debe dar el total. El gasto queda una sola vez en la sede que pagó y las demás quedan debiéndole su parte en **Entre sedes**; cuando una sede pague, regístralo allí como **Devolución o pago de deuda**.',
+        '**Gasto fijo o recurrente (opcional):** en **¿Es un gasto fijo o recurrente?** elige la frecuencia (mensual, cada 2, 3 o 6 meses, anual). Se crea solo en **Pagos fijos**: este mes queda pagado con este gasto y aparecen los próximos vencimientos.',
         '**Paso 9 · Guardar:** toca **Registrar gasto**.',
         '**Si la caja de ese día está cerrada:** elige **1. Reabrir ese día y registrar el gasto** (luego vuelve a cerrar ese día) o **2. Usar la fecha de hoy**.',
-        '**Paso 10 · Siigo:** en el gasto toca **Enviar a Siigo**, elige **¿Qué entregó el proveedor?**, escribe **NIT o cédula del proveedor** y toca **Enviar**.',
+        '**Paso 10 · Siigo (solo desde Gastos):** a Siigo solo se envían los gastos de esta pestaña. Las deudas entre sedes, sus pagos, los pagos fijos y los egresos que vienen de otros módulos no se envían. En el gasto toca **Enviar a Siigo**, elige **¿Qué entregó el proveedor?**, escribe **NIT o cédula del proveedor** y toca **Enviar**.',
         '**Corregir:** un gasto mal registrado se **Anula** con motivo (también se anula en Cierres de caja) y se vuelve a registrar.'
       ] },
       { type: 'steps', title: '📝 Plata entre sedes (contabilidad y administración)', items: [

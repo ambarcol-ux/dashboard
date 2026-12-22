@@ -59,7 +59,7 @@ function PagosFijos(){
   <div className="min-w-0"><p className="font-black text-gray-900 text-sm">{c.concepto} <span className="text-xs font-bold text-gray-400">· {c.sede}</span></p>
    <p className="text-xs text-gray-500">{c.estado==='pagada'?`Pagada el ${fecha(c.pagada_fecha!)} · ${cop(c.valor_pagado||c.valor)}`:`Vence ${fecha(c.vence)} · ${cop(c.valor)}`}{c.proveedor?` · ${c.proveedor}`:''}{c.referencia?` · ref. ${c.referencia}`:''}{c.ajustada?' · ajustada':''}{c.nota?` · ${c.nota}`:''}</p></div>
   <div className="flex gap-2 flex-wrap">
-   {c.estado==='pendiente'&&<><button type="button" onClick={()=>setPagar(c)} className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-black">Registrar pago</button>
+   {c.estado==='pendiente'&&<><a href={`/dashboard/gastos?${new URLSearchParams({pago_fijo:c.id,sede:c.sede_id,categoria:c.categoria,valor:String(c.valor),proveedor:c.proveedor||'',concepto:c.concepto})}`} className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-black" title="El gasto, su factura y sus soportes se registran en Gastos; este pago queda marcado como pagado.">Registrar en Gastos</a>
     <button type="button" onClick={()=>setAjustar(c)} className="px-3 py-1.5 rounded-lg border text-xs font-black">Ajustar fecha o valor</button></>}
    {admin&&!c.alerta_apagada&&(c.estado==='pagada'||c.vence<=addDays(hoy,c.dias_aviso))&&<button type="button" onClick={()=>void apagar(c)} className="px-3 py-1.5 rounded-lg bg-gray-900 text-white text-xs font-black">Apagar alerta</button>}
   </div>

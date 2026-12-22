@@ -15,7 +15,7 @@ import {CASH_METHODS,accountLabel,needsAccount,type CashAccount} from '@/lib/cas
 type Sede={id:string;nombre:string};
 type Gasto={id:string;sede_id:string|null;sede:string;clase:'gasto'|'retiro_utilidades';categoria:string;fecha:string;valor:number;medio:string;cuenta:string|null;
  beneficiario:string|null;descripcion:string;comprobante_path:string;comprobantes_extra?:string[]|null;anulado:boolean;motivo_anulacion:string|null;registrado_por:string|null;cuenta_id?:string|null;puede_editar?:boolean};
-type Mov={id:string;fecha:string;tipo:'traslado'|'prestamo'|'devolucion'|'saldo_inicial';origen:string;destino:string;cuenta_origen:string|null;cuenta_destino:string|null;valor:number;
+type Mov={id:string;fecha:string;tipo:'traslado'|'prestamo'|'devolucion'|'saldo_inicial'|'gasto_compartido';origen:string;destino:string;cuenta_origen:string|null;cuenta_destino:string|null;valor:number;
  descripcion:string|null;comprobante_path:string|null;comprobantes_extra?:string[]|null;anulado:boolean;motivo_anulacion:string|null};
 type Deuda={deudor:string;acreedor:string;saldo:number};
 type MovSocio={id:string;fecha:string;tipo:'prestamo'|'devolucion'|'saldo_inicial';socio:string;sede:string;cuenta:string|null;valor:number;descripcion:string|null;
@@ -25,7 +25,7 @@ type Socios={movimientos:MovSocio[];saldos:{socio:string;sede:string;saldo:numbe
 const CORTE='2026-10-30';
 const CATEGORIAS=['Nómina y prestaciones','Arriendo','Servicios públicos','Internet y telefonía','Publicidad y redes','Transporte y envíos','Compras e insumos',
  'Mantenimiento y arreglos','Honorarios (contador, abogado)','Software y suscripciones','Impuestos','Gastos bancarios','Seguros','Papelería y aseo','Otro gasto'];
-const TIPOS:Record<Mov['tipo'],string>={traslado:'Traslado',prestamo:'Préstamo',devolucion:'Devolución de préstamo',saldo_inicial:'Saldo inicial al 30/10'};
+const TIPOS:Record<Mov['tipo'],string>={traslado:'Traslado',prestamo:'Préstamo',devolucion:'Devolución o pago de deuda',saldo_inicial:'Saldo inicial al 30/10',gasto_compartido:'Parte de gasto compartido'};
 const TIPOS_SOCIO:Record<MovSocio['tipo'],string>={prestamo:'Préstamo del socio',devolucion:'Devolución al socio',saldo_inicial:'Saldo inicial al 30/10'};
 const input='border border-gray-200 rounded-xl px-3 py-2 text-sm w-full bg-white';
 const cop=(n:number)=>`$${Math.round(n).toLocaleString('es-CO')}`;
@@ -68,6 +68,9 @@ function Gastos(){
  const [gastos,setGastos]=useState<Gasto[]|null>(null),[movs,setMovs]=useState<Mov[]>([]),[deudas,setDeudas]=useState<Deuda[]>([]),[finanzas,setFinanzas]=useState(false);
  const [sedes,setSedes]=useState<Sede[]>([]),[cuentas,setCuentas]=useState<CashAccount[]>([]),[error,setError]=useState('');
  const [editar,setEditar]=useState<Gasto|null>(null);
+ // From Pagos fijos › «Registrar en Gastos»: the form opens filled in and the expense pays that installment.
+ const [pagoFijo,setPagoFijo]=useState<PagoFijoPrefill|null>(null);
+ useEffect(()=>{const q=new URLSearchParams(window.location.search);const id=q.get('pago_fijo');if(id)queueMicrotask(()=>setPagoFijo({id,sede_id:q.get('sede')||'',categoria:q.get('categoria')||'',valor:q.get('valor')||'',beneficiario:q.get('proveedor')||'',descripcion:q.get('concepto')||''}));},[]);
  const [nuevo,setNuevo]=useState(false),[nuevoMov,setNuevoMov]=useState(false),[saldoSedes,setSaldoSedes]=useState(false),[socios,setSocios]=useState<Socios|null>(null),[nuevoSocio,setNuevoSocio]=useState<'mov'|'saldo'|null>(null);
  const load=useCallback(async()=>{
   const [{data:g,error:e},{data:s},{data:k},{data:m,error:em},{data:ps}]=await Promise.all([supabase.rpc('gastos_listar',{p_desde:desde,p_hasta:hasta}),supabase.rpc('gastos_sedes'),
@@ -149,7 +152,7 @@ function Gastos(){
     {deudas.length?deudas.map(d=><p key={d.deudor+d.acreedor} className="text-sm"><b>{d.deudor}</b> le debe a <b>{d.acreedor}</b>: <b className="text-red-600">{cop(d.saldo)}</b></p>):<p className="text-sm text-gray-400">Ninguna sede le debe a otra.</p>}</div>
    <div className="bg-white rounded-2xl border p-4">{!movs.length?<p className="text-sm text-gray-400">No hay movimientos entre sedes en estas fechas.</p>:movs.map(m=><div key={m.id} className={`flex flex-wrap justify-between gap-2 py-2 border-b last:border-0 ${m.anulado?'opacity-50 line-through':''}`}>
     <div><p className="font-black text-sm text-gray-900">{TIPOS[m.tipo]} · {cop(m.valor)} <span className="text-xs font-bold text-gray-400">· {fecha(m.fecha)}</span></p>
-     <p className="text-xs text-gray-500">{m.tipo==='saldo_inicial'?`${m.destino} le debía a ${m.origen}`:`${m.origen} (${m.cuenta_origen}) → ${m.destino} (${m.cuenta_destino})`}{m.descripcion?` · ${m.descripcion}`:''}{m.anulado&&m.motivo_anulacion?` · anulado: ${m.motivo_anulacion}`:''}</p></div>
+     <p className="text-xs text-gray-500">{m.tipo==='saldo_inicial'?`${m.destino} le debía a ${m.origen}`:m.tipo==='gasto_compartido'?`${m.destino} le debe a ${m.origen}`:`${m.origen} (${m.cuenta_origen}) → ${m.destino} (${m.cuenta_destino})`}{m.descripcion?` · ${m.descripcion}`:''}{m.anulado&&m.motivo_anulacion?` · anulado: ${m.motivo_anulacion}`:''}</p></div>
     <div className="flex gap-2">{m.comprobante_path&&<button type="button" onClick={()=>void verComprobante(m.comprobante_path!)} className="px-3 py-1.5 rounded-xl border text-xs font-black text-gray-600">Comprobante</button>}{(m.comprobantes_extra||[]).map((c,i)=><button key={c} type="button" onClick={()=>void verComprobante(c)} className="px-3 py-1.5 rounded-xl border text-xs font-black text-gray-600">Comprobante {i+2}</button>)}
      {!m.anulado&&<button type="button" onClick={()=>void anular('entre_sedes_anular',m.id)} className="px-3 py-1.5 rounded-xl border text-xs font-black text-red-600">Anular</button>}</div></div>)}</div></>}
   {tab==='resultados'&&<EstadoResultados desde={desde} hasta={hasta} finanzas={finanzas}/>}
@@ -165,7 +168,7 @@ function Gastos(){
   {saldoSedes&&<FormSaldoSedes sedes={sedes} onClose={()=>setSaldoSedes(false)} onDone={()=>{setSaldoSedes(false);void load();}}/>}
   {nuevoSocio&&<FormSocio modo={nuevoSocio} sedes={sedes} cuentas={cuentas} onClose={()=>setNuevoSocio(null)} onDone={()=>{setNuevoSocio(null);void load();}}/>}
   {editar&&<FormEditarGasto g={editar} sedes={sedes} cuentas={cuentas} enSiigo={!!siigoG[editar.id]&&siigoG[editar.id].estado!=='anulado'} onClose={()=>setEditar(null)} onDone={()=>{setEditar(null);void load();}}/>}
-  {nuevo&&<FormGasto sedes={sedes} cuentas={cuentas} finanzas={finanzas} onClose={()=>setNuevo(false)} onDone={()=>{setNuevo(false);void load();}}/>}
+  {(nuevo||!!pagoFijo)&&<FormGasto sedes={sedes} cuentas={cuentas} finanzas={finanzas} pagoFijo={pagoFijo} onClose={()=>{setNuevo(false);setPagoFijo(null);}} onDone={()=>{setNuevo(false);setPagoFijo(null);void load();}}/>}
   {nuevoMov&&<FormMovimiento cuentas={cuentas} onClose={()=>setNuevoMov(false)} onDone={()=>{setNuevoMov(false);void load();}}/>}
  </div>;
 }
@@ -178,8 +181,14 @@ function Modal({titulo,children,onClose}:{titulo:string;children:React.ReactNode
  </div>;
 }
 
-function FormGasto({sedes,cuentas,finanzas,onClose,onDone}:{sedes:Sede[];cuentas:CashAccount[];finanzas:boolean;onClose:()=>void;onDone:()=>void}){
- const [f,setF]=useState({clase:'gasto',sede_id:sedes.length===1&&!finanzas?sedes[0].id:'',categoria:CATEGORIAS[0],fecha:hoyBogota(),valor:'',medio:'Transferencia',cuenta_id:'',beneficiario:'',descripcion:''});
+type PagoFijoPrefill={id:string;sede_id:string;categoria:string;valor:string;beneficiario:string;descripcion:string};
+const FRECUENCIAS:[string,string][]=[['mensual','Mensual'],['bimestral','Cada 2 meses'],['trimestral','Cada 3 meses'],['semestral','Cada 6 meses'],['anual','Anual']];
+function FormGasto({sedes,cuentas,finanzas,onClose,onDone,pagoFijo}:{sedes:Sede[];cuentas:CashAccount[];finanzas:boolean;onClose:()=>void;onDone:()=>void;pagoFijo?:PagoFijoPrefill|null}){
+ const [f,setF]=useState({clase:'gasto',sede_id:pagoFijo?.sede_id||(sedes.length===1&&!finanzas?sedes[0].id:''),categoria:pagoFijo?.categoria||CATEGORIAS[0],fecha:hoyBogota(),valor:pagoFijo?.valor?String(Math.round(Number(pagoFijo.valor))):'',medio:'Transferencia',cuenta_id:'',beneficiario:pagoFijo?.beneficiario||'',descripcion:pagoFijo?.descripcion||''});
+ // Shared among stores (owner's order, 22/12/2026): the paying store keeps the expense, the others owe it their part in Entre sedes.
+ const [compartido,setCompartido]=useState(false),[reparto,setReparto]=useState<Record<string,string>>({}),[fijo,setFijo]=useState('');
+ const iguales=(ids:string[])=>{const n=ids.length,t=Number(f.valor)||0,base=n?Math.floor(t/n):0;setReparto(Object.fromEntries(ids.map((id,i)=>[id,String(i===0?t-base*(n-1):base)])));};
+ const sumaReparto=Object.values(reparto).reduce((a,v)=>a+(Number(v)||0),0),repartoOk=!compartido||(Object.keys(reparto).length>=2&&sumaReparto===Number(f.valor));
  const [archivos,setArchivos]=useState<File[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const archivo=archivos[0]||null;
  // Suppliers registered in the ERP (name and service) to pick from; another name can still be typed.
@@ -196,8 +205,12 @@ function FormGasto({sedes,cuentas,finanzas,onClose,onDone}:{sedes:Sede[];cuentas
    const cuenta=f.medio==='Efectivo'?null:f.cuenta_id||null;
    // Several receipts allowed (owner's order, 10/12/2026): the first is the main one, the rest go in comprobantes_extra.
    const rutas:string[]=[];for(const x of archivos)rutas.push(await subir(x,{sede_id:f.sede_id||null,cuenta_id:cuenta,medio:f.medio}));
-   const {data:gid,error:e}=await supabase.rpc('gastos_registrar',{p:{...f,sede_id:f.sede_id||null,cuenta_id:cuenta,valor:Number(f.valor),comprobante_path:rutas[0],comprobantes_extra:rutas.slice(1)}});
-   if(e)throw e;const pf=await ofrecerPagoFijo({gasto:gid as string});if(pf)window.alert(pf);setBusy(false);onDone();return true;
+   const {data:gid,error:e}=await supabase.rpc('gastos_registrar',{p:{...f,sede_id:f.sede_id||null,cuenta_id:cuenta,valor:Number(f.valor),comprobante_path:rutas[0],comprobantes_extra:rutas.slice(1),
+    ...(compartido?{reparto:Object.entries(reparto).map(([sede_id,v])=>({sede_id,valor:Number(v)||0}))}:{}),...(fijo&&!pagoFijo?{fijo:{frecuencia:fijo}}:{})}});
+   if(e)throw e;let pf='';
+   if(pagoFijo){const {error:ev}=await supabase.rpc('pagos_fijos_vincular',{p_cuota:pagoFijo.id,p_gasto:gid});pf=ev?`El gasto quedó registrado, pero no se pudo marcar el pago fijo: ${ev.message}`:'Pago fijo marcado como pagado con este gasto.';}
+   else if(!fijo)pf=await ofrecerPagoFijo({gasto:gid as string});
+   else pf='Gasto fijo creado en Pagos fijos: este mes queda pagado y los próximos vencimientos aparecen en el calendario.';if(pf)window.alert(pf);setBusy(false);onDone();return true;
   }catch(e){const m=motivo(e,'No se pudo registrar el gasto.');setError(m);setCerrado(/ya está cerrada/i.test(m));}
   setBusy(false);return false;
  };
@@ -226,6 +239,14 @@ function FormGasto({sedes,cuentas,finanzas,onClose,onDone}:{sedes:Sede[];cuentas
    {f.medio!=='Efectivo'&&opciones.length>0&&<label className="text-xs font-bold text-gray-600">¿De qué cuenta salió?<select className={input} value={f.cuenta_id} onChange={e=>setF({...f,cuenta_id:e.target.value})}><option value="">{pideCuenta?'Elige la cuenta':'Sin cuenta'}</option>{opciones.map(o=><option key={o.id} value={o.id}>{accountLabel(o)} ({o.sede||'todas las sedes'})</option>)}</select></label>}
    <label className="text-xs font-bold text-gray-600">A quién se pagó<input className={input} maxLength={120} list="gastos-proveedores" value={f.beneficiario} onChange={e=>setF({...f,beneficiario:e.target.value})} placeholder="Elige un proveedor o escribe el nombre"/><datalist id="gastos-proveedores">{proveedores.map(p=><option key={p.nombre} value={p.nombre}>{p.tipo_servicio||'Proveedor'}</option>)}</datalist></label>
    <label className="text-xs font-bold text-gray-600 sm:col-span-2">Descripción<input className={input} maxLength={500} value={f.descripcion} onChange={e=>setF({...f,descripcion:e.target.value})} placeholder="Ej.: pago honorarios contador noviembre"/></label>
+   {f.clase==='gasto'&&f.sede_id&&sedes.length>1&&<div className="sm:col-span-2 rounded-xl border border-gray-200 p-3 space-y-2">
+    <label className="text-xs font-bold text-gray-600 flex items-center gap-2"><input type="checkbox" checked={compartido} onChange={e=>{setCompartido(e.target.checked);if(e.target.checked)iguales(sedes.map(s=>s.id));else setReparto({});}}/>¿Lo asumen varias sedes? (la sede elegida arriba es la que pagó)</label>
+    {compartido&&<><div className="grid sm:grid-cols-2 gap-2">{sedes.map(s=><label key={s.id} className="text-xs font-bold text-gray-600 flex items-center gap-2"><input type="checkbox" checked={s.id in reparto} onChange={e=>{const ids=e.target.checked?[...Object.keys(reparto),s.id]:Object.keys(reparto).filter(x=>x!==s.id);iguales(ids);}}/>{s.nombre}{s.id===f.sede_id?' (pagó)':''}{s.id in reparto&&<MoneyInput className={input} inputMode="numeric" value={reparto[s.id]} onChange={e=>setReparto({...reparto,[s.id]:e.target.value.replace(/\D/g,'')})}/>}</label>)}</div>
+     <div className="flex flex-wrap items-center gap-2 text-xs"><button type="button" className="px-3 py-1 rounded-lg border font-black" onClick={()=>iguales(Object.keys(reparto))}>Repartir en partes iguales</button><span className={repartoOk?'text-emerald-700 font-bold':'text-red-600 font-bold'}>Suma {cop(sumaReparto)} de {cop(Number(f.valor)||0)}</span></div>
+     <p className="text-xs text-gray-500">El gasto queda una sola vez, en la sede que pagó, y solo ese se envía a Siigo. Las demás sedes quedan debiéndole su parte en Entre sedes; cuando paguen, se registra como «Devolución o pago de deuda».</p></>}
+   </div>}
+   {f.clase==='gasto'&&f.sede_id&&!pagoFijo&&<label className="text-xs font-bold text-gray-600">¿Es un gasto fijo o recurrente?<select className={input} value={fijo} onChange={e=>setFijo(e.target.value)}><option value="">No</option>{FRECUENCIAS.map(([k,v])=><option key={k} value={k}>Sí · {v}</option>)}</select></label>}
+   {pagoFijo&&<p className="sm:col-span-2 text-xs font-bold text-emerald-700">Este gasto paga el pago fijo «{pagoFijo.descripcion}»: al guardarlo queda marcado como pagado en Pagos fijos.</p>}
    <label className="text-xs font-bold text-gray-600 sm:col-span-2"><Comprobantes archivos={archivos} setArchivos={setArchivos}/></label>
   </div>
   {sinSede&&<p className="text-amber-700 text-xs font-bold">Un gasto en efectivo sale de la caja menor de una sede: elige la sede.</p>}
@@ -240,7 +261,7 @@ function FormGasto({sedes,cuentas,finanzas,onClose,onDone}:{sedes:Sede[];cuentas
    <p className="text-xs text-amber-800">Con la opción 1, al terminar vuelve a cerrar ese día en <a href="/dashboard/caja" target="_blank" rel="noopener" className="underline font-bold">Finanzas › Cierres de caja</a> (si fue por transferencia, el efectivo del día no cambia). Con la opción 2, el gasto queda con fecha de hoy y en la descripción se anota el día real.</p>
   </div>}
   {aviso&&<p className="text-emerald-700 text-xs font-bold">{aviso}</p>}
-  <div className="flex gap-2"><button type="button" disabled={busy||!archivo||!Number(f.valor)||f.descripcion.trim().length<3||(pideCuenta&&!f.cuenta_id)||sinSede||(!finanzas&&!f.sede_id)} onClick={()=>void guardar()} className="px-4 py-2 rounded-xl bg-rose-600 text-white text-sm font-black disabled:opacity-40">{busy?'Registrando…':'Registrar gasto'}</button>
+  <div className="flex gap-2"><button type="button" disabled={busy||!archivo||!Number(f.valor)||f.descripcion.trim().length<3||(pideCuenta&&!f.cuenta_id)||sinSede||(!finanzas&&!f.sede_id)||!repartoOk} onClick={()=>void guardar()} className="px-4 py-2 rounded-xl bg-rose-600 text-white text-sm font-black disabled:opacity-40">{busy?'Registrando…':'Registrar gasto'}</button>
    <button type="button" onClick={onClose} className="px-4 py-2 rounded-xl border text-sm font-black text-gray-600">Cancelar</button></div>
  </Modal>;
 }
@@ -304,7 +325,7 @@ function FormMovimiento({cuentas,onClose,onDone}:{cuentas:CashAccount[];onClose:
  return <Modal titulo="Movimiento entre sedes" onClose={onClose}>
   <p className="text-xs text-gray-500">Sale de la caja o cuenta de origen y entra a la de destino (queda en los Cierres de caja de ambas sedes). No cuenta como venta ni como gasto. Los préstamos quedan como deuda hasta que registres su devolución.</p>
   <div className="grid sm:grid-cols-2 gap-3">
-   <label className="text-xs font-bold text-gray-600">Tipo<select className={input} value={f.tipo} onChange={e=>setF({...f,tipo:e.target.value})}>{Object.entries(TIPOS).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
+   <label className="text-xs font-bold text-gray-600">Tipo<select className={input} value={f.tipo} onChange={e=>setF({...f,tipo:e.target.value})}>{Object.entries(TIPOS).filter(([k])=>k!=='gasto_compartido').map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
    <label className="text-xs font-bold text-gray-600">Fecha<input type="date" className={input} value={f.fecha} max={hoyBogota()} onChange={e=>setF({...f,fecha:e.target.value})}/></label>
    <label className="text-xs font-bold text-gray-600 sm:col-span-2">Sale de<select className={input} value={f.cuenta_origen} onChange={e=>setF({...f,cuenta_origen:e.target.value,cuenta_destino:''})}><option value="">Elige la caja o cuenta</option>{deSede.map(c=><option key={c.id} value={c.id}>{etiqueta(c)}</option>)}</select></label>
    <label className="text-xs font-bold text-gray-600 sm:col-span-2">Entra a<select className={input} value={f.cuenta_destino} onChange={e=>setF({...f,cuenta_destino:e.target.value})}><option value="">Elige la caja o cuenta</option>{destinos.map(c=><option key={c.id} value={c.id}>{etiqueta(c)}</option>)}</select></label>
