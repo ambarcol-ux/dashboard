@@ -518,6 +518,10 @@ const MANUAL_DATA = [
     sections: [
       { type: 'intro', title: '🎯 ¿Para qué sirve?', content: 'Lista los contratos que deben dinero, ordenados por la fecha de entrega del vestido, para cobrar a tiempo. Avisa a 7 y a 3 días de la entrega.' },
       { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **CUENTAS POR COBRAR** (bloque Finanzas y contabilidad), o la tarjeta «Pendiente por recaudar» del Dashboard.' },
+      { type: 'steps', title: '📥 Descargar el reporte (Excel o PDF)', items: [
+        '**Paso 1 · Filtrar:** elige el **Plazo**, la **Sede**, la **Asesora** o busca un contrato.',
+        '**Paso 2 · Descargar:** toca **Descargar ▾** (reemplaza el antiguo «Exportar Excel») y elige **Excel** o **PDF**. Trae los contratos de la lista con total, abonado, multas y por cobrar, el resumen por plazo y las ventas de vestidos a crédito.'
+      ] },
       { type: 'steps', title: '📝 Paso a paso', items: [
         '**Paso 1 · Ver el resumen:** arriba están las tarjetas **Vencido (ya pasó la entrega)**, **Se entrega en 3 días o menos**, **Se entrega en 4 a 7 días** y **Más adelante**. Toca una para ver solo esos contratos.',
         '**Paso 2 · Elegir el plazo:** en **Plazo** deja **Urgentes (7 días o vencidos)** o elige **Todos con saldo**.',
@@ -881,6 +885,7 @@ const MANUAL_DATA = [
       ] },
       { type: 'steps', title: '📝 Novedades contables', items: [
         '**Paso 1 · Abrir:** en la pestaña **Caja del día** (o en Inicio) abre el recuadro **Novedades contables**.',
+        '**Descargar:** en el recuadro toca **Descargar ▾** › **Excel** o **PDF** para bajar todas las novedades con su tipo, sede, detalle y responsable.',
         '**Paso 2 · Elegir el grupo:** toca un tipo de novedad. Cada uno muestra cuántas hay y su **Responsable** (sede, contabilidad o administración).',
         '**Paso 3 · Resolver:** toca **Ir a resolver**: te lleva al contrato o a la caja exacta.',
         '**Paso 4 · Lo hecho en Siigo:** si la corrección se hizo directamente en Siigo, toca **Ya lo hice en Siigo** para que salga de la lista. Si es una novedad ya analizada (diferencia de caja explicada, depósito o desistimiento antiguo, valor distinto reportado), administración o contabilidad tocan **Marcar revisada** y escriben qué se revisó.',
@@ -961,6 +966,10 @@ const MANUAL_DATA = [
     sections: [
       { type: 'intro', title: '🎯 ¿Para qué sirve?', content: 'Subes el extracto del banco de cada cuenta y el ERP lo cruza con lo que tiene registrado. Lo que está en el banco y no en el ERP, o al revés, queda a la vista para revisarlo. Lo usan contabilidad y administración, cada mes.' },
       { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **FINANZAS Y CONTABILIDAD › BANCOS Y CONCILIACIÓN**.' },
+      { type: 'steps', title: '📥 Descargar el reporte (Excel o PDF)', items: [
+        '**Paso 1 · Filtrar:** elige la **Cuenta**, **Desde** y **Hasta**, y en **Ver** si quieres solo lo sin cruzar o todo.',
+        '**Paso 2 · Descargar:** toca **Descargar ▾** y elige **Excel** o **PDF**. Trae el resumen del extracto, los movimientos del banco con su cruce y lo del ERP sin respaldo en el banco.'
+      ] },
       { type: 'steps', title: '📝 Cargar el extracto', items: [
         '**Paso 1 · Elegir la cuenta:** arriba elige la **Cuenta** y las fechas **Desde** y **Hasta**. Si no hay cuentas, créalas en Cierres de caja › Cuentas y caja menor.',
         '**Paso 2 · Descargar:** en la banca en línea descarga el extracto del mes en **CSV**. Si te lo da en Excel, ábrelo y guárdalo como CSV.',
@@ -1127,6 +1136,9 @@ const MANUAL_DATA = [
     sections: [
       { type: 'intro', title: '🎯 ¿Para qué sirve?', content: 'Reúne a los proveedores de servicios (fotografía, maquillaje, locaciones, etc.) con sus tarifas por sede. Las asesoras consultan el catálogo y asignan el servicio dentro del contrato; administración maneja los datos del proveedor y le paga los servicios realizados.' },
       { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **FINANZAS Y CONTABILIDAD** › **PRODUCTOS DE PROVEEDORES** (todas), **GESTIÓN DE PROVEEDORES** (administración y, para los proveedores de su sede, la asesora líder y el franquiciado) y **SALIDAS DE DINERO › Pagos a proveedores** (administración y, para los servicios de su sede, el franquiciado y la asesora líder; anular un pago es solo de administración).' },
+      { type: 'steps', title: '📥 Descargar el reporte (Excel o PDF)', items: [
+        '**Pagos a proveedores:** elige la **Sede** y el **Proveedor** y toca **Descargar ▾** › **Excel** o **PDF**. Trae los servicios por pagar y los pagos registrados con sus totales.'
+      ] },
       { type: 'steps', title: '📝 Crear un proveedor de mi sede (asesora líder o franquiciado)', items: [
         '**Paso 1 · Abrir:** entra a **GESTIÓN DE PROVEEDORES** y toca **Nuevo proveedor**.',
         '**Paso 2 · Datos:** escribe código, nombre, servicio, celular, correo, cédula o NIT y la cuenta bancaria.',

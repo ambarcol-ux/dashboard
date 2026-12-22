@@ -4,6 +4,8 @@ import Link from 'next/link';
 import {toast} from 'sonner';
 import {supabase} from '@/lib/supabase';
 import {useResponsableContable} from '@/lib/aprobador-contable';
+import DescargarReporte from '@/components/DescargarReporte';
+import {nombreArchivo,type Reporte} from '@/lib/reporte-descarga';
 
 type Novedad={clave:string;tipo:string;sede:string;sede_id:string;titulo:string;detalle:string;href:string;responsable:string;resoluble:boolean;fecha:string|null};
 
@@ -31,7 +33,12 @@ export default function NovedadesContables({sedeId=null}:{sedeId?:string|null}){
  const resolver=async(r:Novedad)=>{setBusy(r.clave);const {error}=await supabase.rpc('novedad_resolver',{p_clave:r.clave});setBusy('');
   if(error){toast.error(error.message);return;}toast.success('Marcada como resuelta.');void load();};
  return <section id="novedades-contables" aria-label="Novedades contables" className="bg-white rounded-2xl border border-amber-200 shadow-sm p-4 space-y-3">
-  <p className="text-[10px] font-black uppercase tracking-widest text-amber-700">Novedades contables · {rows.length} · toca para ir a resolver</p>
+  <div className="flex items-center gap-2"><p className="text-[10px] font-black uppercase tracking-widest text-amber-700">Novedades contables · {rows.length} · toca para ir a resolver</p>
+   <DescargarReporte className="ml-auto" reporte={():Reporte=>{const hoy=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Bogota'}).format(new Date());const sede=sedeId?rows[0]?.sede||'':'Todas las sedes';
+    return {titulo:'Novedades contables',sede,periodo:`Corte ${hoy.split('-').reverse().join('/')}`,archivo:nombreArchivo('novedades-contables',sede,hoy),
+     resumen:grupos.map(g=>[g.tipo,`${g.items.length}`] as [string,string]),
+     tablas:[{columnas:[{t:'Tipo',ancho:18},{t:'Sede',ancho:10},{t:'Fecha',ancho:9},{t:'Novedad',ancho:20},{t:'Detalle',ancho:40},{t:'Responsable',ancho:13}],
+      filas:rows.map(r=>[r.tipo,r.sede,r.fecha?r.fecha.slice(0,10).split('-').reverse().join('/'):'',r.titulo,r.detalle,r.responsable==='Contabilidad'?responsable(r.sede_id):r.responsable])}]};}}/></div>
   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
    {grupos.map(g=><button key={g.tipo} type="button" onClick={()=>setAbierto(abierto===g.tipo?null:g.tipo)}
     className={`flex items-center gap-3 rounded-2xl border px-4 py-3 text-left bg-amber-50 border-amber-200 text-amber-900 hover:shadow-md ${abierto===g.tipo?'ring-2 ring-amber-400':''}`}>
