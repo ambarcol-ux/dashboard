@@ -145,6 +145,8 @@ function EditMovement({target,onClose,onSaved}:{target:EditTarget;onClose:()=>vo
   {dated&&!target.ingreso&&<label>Descuento<MoneyInput inputMode="decimal" value={f.descuento} onChange={set('descuento')}/></label>}
   {dated&&<label>Fecha<input type="date" value={f.fecha} onChange={set('fecha')}/></label>}
   <label>Método<select value={f.metodo} onChange={e=>setF({...f,metodo:e.target.value,cuenta_id:''})}>{target.origen==='anterior'&&!['Efectivo','Transferencia','Tarjeta','Otro'].includes(f.metodo)&&<option value="">Elige el método…</option>}{['Efectivo','Transferencia','Tarjeta','Otro'].map(x=><option key={x}>{x}</option>)}</select></label>
+  {target.origen==='soporte'&&f.metodo&&f.metodo!=='Efectivo'&&<DepositAccountSelect sedeId={target.sedeId} medio={f.metodo} value={f.cuenta_id} onChange={v=>setF({...f,cuenta_id:v})}/>}
+  {target.origen==='soporte'&&<p style={{fontSize:12,color:'#6b7280'}}>Al guardar se corrige también lo pagado del contrato y el ingreso del depósito en la caja. Si es efectivo y ese día está cerrado, primero reábrelo en Cierres de caja.</p>}
   {target.origen==='anterior'&&f.metodo&&<><DepositAccountSelect sedeId={target.sedeId} medio={f.metodo} value={f.cuenta_id} onChange={v=>setF({...f,cuenta_id:v})}/><p style={{fontSize:12,color:'#6b7280'}}>Al guardar, la devolución queda en la caja de su fecha con este medio y cuenta (no se envía nada a Siigo). Si es efectivo y ese día está cerrado, primero reábrelo en Cierres de caja.</p></>}
   {dated&&!target.ingreso&&<label>Motivo del descuento<input value={f.motivo_descuento} onChange={set('motivo_descuento')}/></label>}
   {dated&&<label>Observaciones<input value={f.observaciones} onChange={set('observaciones')}/></label>}
