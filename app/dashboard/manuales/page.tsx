@@ -818,6 +818,12 @@ const MANUAL_DATA = [
     sections: [
       { type: 'intro', title: '🎯 ¿Para qué sirve?', content: 'Aquí queda todo el dinero que entra y sale de cada sede cada día, con su medio de pago, la cuenta donde quedó y su comprobante. Al final del día cuentas el efectivo por billetes y cierras la caja; así administración sabe dónde está cada peso.' },
       { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **FINANZAS Y CONTABILIDAD › CIERRES DE CAJA**. Arriba están las pestañas **Caja del día**, **¿Dónde está la plata?**, **Depósitos (aparte)**, **Cuadre con Siigo** y **Cuentas y caja menor** (esta última según tu rol).' },
+      { type: 'steps', title: '📥 Descargar el reporte (Excel o PDF)', items: [
+        '**Paso 1 · Filtrar:** elige la **Sede** y la **Fecha** (o **Todas las sedes** con **Desde** y **Hasta**) y toca **Actualizar**.',
+        '**Paso 2 · Descargar:** arriba a la derecha toca **Descargar ▾** y elige **Excel** o **PDF**.',
+        '**Qué trae:** de una sede, el resumen del día (saldo inicial, efectivo esperado, contado y diferencia), **¿Dónde quedó el dinero?** y todos los movimientos (los anulados con su motivo). De todas las sedes, el resumen por sede del periodo.',
+        '**Excel o PDF:** el Excel deja los valores como números para sumar y cruzar con Siigo; el PDF sale con encabezado de Ámbar, quién lo descargó y cuándo, listo para imprimir o enviar.'
+      ] },
       { type: 'steps', title: '📝 Pasar los abonos del ERP a la caja', items: [
         '**Paso 1 · Abrir el día:** en la pestaña **Caja del día** elige la **Sede** y la **Fecha** y toca **Actualizar**.',
         '**Paso 2 · Ver el estado:** la franja de arriba dice **Caja abierta** o **Caja cerrada** (quién la cerró, a qué hora, cuánto contó y la diferencia).',
@@ -1020,6 +1026,10 @@ const MANUAL_DATA = [
     sections: [
       { type: 'intro', title: '🎯 ¿Para qué sirve?', content: 'Registras los gastos de cada sede y de la administración con su comprobante, los retiros de utilidades, los traslados o préstamos entre sedes y los préstamos de los socios. Lo que sale de la caja o de una cuenta de una sede queda también en sus Cierres de caja. En **Estado de resultados** ves cuánto gana cada sede.' },
       { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **FINANZAS Y CONTABILIDAD › SALIDAS DE DINERO** › pestaña **Gastos, sedes y socios**. Pestañas **Gastos**, **Entre sedes** (contabilidad y administración), **Préstamos de socios** y **Estado de resultados**.' },
+      { type: 'steps', title: '📥 Descargar el reporte (Excel o PDF)', items: [
+        '**Paso 1 · Filtrar:** elige la pestaña (**Gastos**, **Entre sedes** o **Préstamos de socios**), las fechas **Desde** y **Hasta** y, en Gastos, la sede.',
+        '**Paso 2 · Descargar:** toca **Descargar ▾** y elige **Excel** o **PDF**. Baja exactamente lo que ves, con los totales por sede y por categoría.'
+      ] },
       { type: 'steps', title: '📝 Registrar un gasto', items: [
         '**Paso 1 · Abrir:** en la pestaña **Gastos** toca **+ Registrar gasto**.',
         '**Paso 2 · Tipo (contabilidad y administración):** elige **Gasto** o **Retiro de utilidades (socios)**.',

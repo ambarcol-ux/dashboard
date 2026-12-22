@@ -19,12 +19,38 @@ import SiigoConciliacion from '@/components/SiigoConciliacion';
 import AnulacionesPago from '@/components/AnulacionesPago';
 import {useAprobadorSedes} from '@/lib/aprobador-contable';
 import CashLimitsAdmin from '@/components/CashLimitsAdmin';
+import DescargarReporte from '@/components/DescargarReporte';
+import {nombreArchivo,sumaColumna,type Reporte} from '@/lib/reporte-descarga';
 import CajaPendientes from '@/components/CajaPendientes';
 import NovedadesContables from '@/components/NovedadesContables';
 
 type Profile={id:string;rol:string;sede_id:string|null};
 const ALL='todas';
 const DENOMINACIONES=[100000,50000,20000,10000,5000,2000,1000];
+/** «Descargar» of Cierres de caja: the selected day of one store, or the summary of all stores for the period. */
+function reporteCaja(sede:string,siteName:string,fecha:string,desde:string,day:CashDay|null,sites:CashSiteSummary[]):Reporte|null{
+ if(sede===ALL){
+  const filas=sites.map(r=>[r.sede,Number(r.ingresos),Number(r.egresos),Number(r.ingresos)-Number(r.egresos),Number(r.ingresos_efectivo),Number(r.egresos_efectivo),Number(r.saldo_actual),r.dias_cerrados,r.dias_con_movimientos_sin_cierre,Number(r.diferencia)]);
+  return {titulo:'Cierres de caja · Todas las sedes',periodo:`Del ${fecha2(desde)} al ${fecha2(fecha)}`,archivo:nombreArchivo('cierres-de-caja','todas',desde,fecha),
+   tablas:[{columnas:[{t:'Sede'},{t:'Ingresos',tipo:'dinero'},{t:'Egresos',tipo:'dinero'},{t:'Neto',tipo:'dinero'},{t:'Efectivo entró',tipo:'dinero'},{t:'Efectivo salió',tipo:'dinero'},{t:'Efectivo en caja (último cierre)',tipo:'dinero'},{t:'Días cerrados',tipo:'numero'},{t:'Días sin cerrar',tipo:'numero'},{t:'Diferencias',tipo:'dinero'}],
+    filas,totales:['Total',...[1,2,3,4,5,6,7,8,9].map(i=>sumaColumna(filas,i))]}]};
+ }
+ if(!day)return null;
+ const dep=Number(day.totales.depositos_efectivo||0),ie=Number(day.totales.ingresos_efectivo||0),ee=Number(day.totales.egresos_efectivo||0);
+ const esperado=day.cierre?Number(day.cierre.esperado):expectedCash(day.saldo_inicial,ie+dep,ee);
+ const activos=day.movimientos.filter(m=>!m.anulado_at);
+ const filas=day.movimientos.map(m=>[time(m.created_at),m.tipo==='ingreso'?'Ingreso':'Egreso',m.categoria,[m.numero_contrato,m.cliente,m.descripcion].filter(Boolean).join(' · '),m.medio,m.cuenta||'Sin cuenta',(m.tipo==='egreso'?-1:1)*Number(m.valor),m.usuario,m.anulado_at?`Anulado: ${m.motivo_anulacion||''}`:'']);
+ const porCuenta=(day.totales.por_cuenta||[]).map(c=>[c.cuenta,Number(c.ingresos),Number(c.egresos),Number(c.ingresos)-Number(c.egresos)]);
+ return {titulo:'Cierre de caja del día',sede:siteName,periodo:fecha2(day.fecha),archivo:nombreArchivo('caja',siteName,day.fecha),
+  nota:day.cierre?`Caja cerrada por ${day.cierre.cerrado_por_nombre} a las ${time(day.cierre.cerrado_at)}${day.cierre.observaciones?` · ${day.cierre.observaciones}`:''}`:'Caja abierta (sin cerrar).',
+  resumen:[['Saldo inicial en efectivo',Number(day.saldo_inicial)],['Ingresos en efectivo',ie],['Depósitos en efectivo (aparte)',dep],['Egresos en efectivo',ee],['Efectivo esperado en caja',esperado],
+   ...(day.cierre?[['Efectivo contado',Number(day.cierre.contado)] as [string,number],['Diferencia',Number(day.cierre.diferencia)] as [string,number]]:[]),
+   ['Ingresos (todos los medios)',Number(day.totales.ingresos)],['Egresos (todos los medios)',Number(day.totales.egresos)]],
+  tablas:[...(porCuenta.length?[{titulo:'¿Dónde quedó el dinero?',columnas:[{t:'Cuenta'},{t:'Entró',tipo:'dinero' as const},{t:'Salió',tipo:'dinero' as const},{t:'Neto',tipo:'dinero' as const}],filas:porCuenta,totales:['Total',sumaColumna(porCuenta,1),sumaColumna(porCuenta,2),sumaColumna(porCuenta,3)]}]:[]),
+   {titulo:`Movimientos del día (${activos.length})`,columnas:[{t:'Hora',ancho:8},{t:'Tipo',ancho:9},{t:'Categoría',ancho:16},{t:'Detalle',ancho:34},{t:'Medio',ancho:12},{t:'Cuenta',ancho:16},{t:'Valor',tipo:'dinero',ancho:13},{t:'Registró',ancho:14},{t:'Estado',ancho:14}],
+    filas,totales:['Neto','','','','','',activos.reduce((t,m)=>t+(m.tipo==='egreso'?-1:1)*Number(m.valor),0),'','']}]};
+}
+const fecha2=(d:string)=>d.split('-').reverse().join('/');
 const time=(iso:string)=>new Date(iso).toLocaleTimeString('es-CO',{timeZone:'America/Bogota',hour:'2-digit',minute:'2-digit'});
 const errorText=(e:unknown,fallback:string)=>e&&typeof e==='object'&&'message' in e&&typeof (e as {message:unknown}).message==='string'?(e as {message:string}).message:fallback;
 
@@ -146,6 +172,7 @@ export default function CashRegister({profile}:{profile:Profile}){
    {sede===ALL&&<label>Desde<input type="date" max={fecha} value={desde} onChange={e=>{if(e.target.value){setLoading(true);setDesde(e.target.value);}}}/></label>}
    <label>{sede===ALL?'Hasta':'Fecha'}<input type="date" max={today} value={fecha} onChange={e=>{if(e.target.value){setLoading(true);setNotice('');setFecha(e.target.value);if(e.target.value<desde)setDesde(e.target.value);}}}/></label>
    <button className={styles.button} onClick={refresh} disabled={loading}><RefreshCw size={14} style={{display:'inline',verticalAlign:'-2px'}}/> {loading?'Actualizando…':'Actualizar'}</button>
+   <DescargarReporte className="ml-auto" disabled={loading} reporte={()=>reporteCaja(sede,siteName,fecha,desde,day&&day.sede_id===sede&&day.fecha===fecha?day:null,sites)}/>
   </div>
   {error&&<p role="alert" className={styles.error}>{error}</p>}
   {notice&&<p role="status" className={styles.notice}>{notice}</p>}
