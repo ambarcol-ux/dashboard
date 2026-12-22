@@ -4,6 +4,7 @@ import {supabase} from '@/lib/supabase';
 import {money} from '@/lib/deposits';
 import type {CashSiteSummary} from '@/lib/cash';
 import styles from '@/app/dashboard/caja/caja.module.css';
+import SiigoSaldos from '@/components/SiigoSaldos';
 
 type Row={concepto:string;fecha:string;contrato:string|null;valor:number;medio:string|null;caja:string|null;siigo:string|null;siigo_estado:string|null;siigo_error:string|null;siigo_valor:number|null;aplica_siigo:boolean;nota:string|null};
 
@@ -11,6 +12,10 @@ type Row={concepto:string;fecha:string;contrato:string|null;valor:number;medio:s
  * place in the cash register and its Siigo document; what does not match is listed first. */
 export default function SiigoConciliacion({sites,sede:inicial,today}:{sites:CashSiteSummary[];sede:string;today:string}){
  const [sede,setSede]=useState(inicial||sites[0]?.sede_id||''),[desde,setDesde]=useState(()=>new Date(Date.parse(today+'T12:00:00Z')-6*86400000).toISOString().slice(0,10)),[hasta,setHasta]=useState(today);
+ const [vista,setVista]=useState<'movimientos'|'saldos'>('movimientos');
+ // «Saldos con Siigo» is for administración and contabilidad only.
+ const [finanzas,setFinanzas]=useState(false);
+ useEffect(()=>{void supabase.rpc('novedad_puede_revisar').then(({data})=>{setFinanzas(data===true);if(data===true&&new URLSearchParams(window.location.search).get('cruce'))setVista('saldos');});},[]);
  const [rows,setRows]=useState<Row[]>([]),[error,setError]=useState(''),[loading,setLoading]=useState(false),[solo,setSolo]=useState(true);
  useEffect(()=>{if(!sede)return;let live=true;
   void (async()=>{setLoading(true);const {data,error:e}=await supabase.rpc('siigo_conciliacion',{p_sede:sede,p_desde:desde,p_hasta:hasta});
@@ -22,6 +27,8 @@ export default function SiigoConciliacion({sites,sede:inicial,today}:{sites:Cash
  const ver=solo?novedades:rows;
  return <section className={styles.card}>
   <h2>Cuadre con Siigo</h2>
+  {finanzas&&<div className={styles.tabs} role="tablist">{([['movimientos','Movimientos del día'],['saldos','Saldos con Siigo']] as const).map(([k,l])=><button key={k} type="button" role="tab" aria-selected={vista===k} className={`${styles.tab} ${vista===k?styles.tabActive:''}`} onClick={()=>setVista(k)}>{l}</button>)}</div>}
+  {vista==='saldos'&&finanzas?<><div className={styles.toolbar} style={{marginBottom:12}}><label>Sede<select value={sede} onChange={e=>setSede(e.target.value)}>{sites.map(s=><option key={s.sede_id} value={s.sede_id}>{s.sede}</option>)}</select></label></div><SiigoSaldos sede={sede} sedeNombre={sites.find(s=>s.sede_id===sede)?.sede||''}/></>:<>
   <p className={styles.help}>Cada movimiento de dinero del ERP con su lugar en la caja y su documento en Siigo. Lo que no cuadra sale con la novedad.</p>
   <div className={styles.toolbar} style={{marginBottom:12}}>
    <label>Sede<select value={sede} onChange={e=>setSede(e.target.value)}>{sites.map(s=><option key={s.sede_id} value={s.sede_id}>{s.sede}</option>)}</select></label>
@@ -40,5 +47,6 @@ export default function SiigoConciliacion({sites,sede:inicial,today}:{sites:Cash
      <td>{r.siigo?`${r.siigo}${r.siigo_estado&&r.siigo_estado!=='enviado'?` (${r.siigo_estado})`:''}`:r.aplica_siigo?'Falta':'No aplica'}</td>
      <td>{r.nota?<span className={`${styles.badge} ${styles.badgeWarn}`}>{r.nota}</span>:'✓'}</td></tr>)}</tbody></table></div>}
   </>}
+ </>}
  </section>;
 }
