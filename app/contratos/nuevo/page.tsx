@@ -1362,7 +1362,8 @@ export default function NuevoContratoPage() {
       fecha_fotografia: prexv.fecha_fotografia || null,
       fecha_maquillaje: prexv.fecha_maquillaje || null,
       valor_total: verdaderoValorTotal,
-      anticipo: abonoInicial,
+      // No «anticipo» when editing (owner's order 23/12/2026): a form opened before new abonos overwrote the paid total.
+      // The paid total only changes with the abonos themselves or with «corregir_valores_iniciales_contrato» below.
       total_arreglos: totalArreglos,
       ...allyModePayload(aliadoModo, descuentoAliado),
       banco_deposito: formData.deposito_banco || null,
