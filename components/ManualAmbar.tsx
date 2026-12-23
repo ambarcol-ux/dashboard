@@ -263,7 +263,7 @@ export const PROTOCOLOS=[
    '**Paso 6 · Del ERP sin respaldo en el banco:** revisa la plata que el ERP dice que entró o salió y el banco no muestra.',
    '**Paso 7 · Cuenta de depósitos:** compara su saldo con **Depósitos que deberían estar en custodia**.']},
   {type:'steps',title:'📊 Estado de resultados (administración, contabilidad y sedes)',items:[
-   '**Paso 1 · Abrir:** entra a **Finanzas › Gastos, entre sedes y socios › Estado de resultados**.',
+   '**Paso 1 · Abrir:** entra a **Finanzas y contabilidad › Salidas de dinero › Estado de resultados**.',
    '**Paso 2 · Fechas:** elige el periodo (por defecto, el mes en curso).',
    '**Paso 3 · Leer por sede:** mira **Ingresos**, **Gastos**, **Utilidad** y **Margen**. Toca una sede para ver el detalle por concepto.',
    '**Paso 4 · Punto de equilibrio:** abajo ves cuánto debe recibir cada sede para cubrir sus costos fijos, cuánto lleva, si al ritmo actual lo logra este mes y cuántos contratos necesita. En **Datos** toca tu sede: lo que dice **✗ Falta** se carga en Nómina, Pagos fijos o Gastos con el botón que aparece ahí.',
