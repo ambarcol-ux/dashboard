@@ -267,6 +267,7 @@ function SiteDay({day,siteName,isAdmin,finanzas,canFix,canReopen,onDone,onError}
    {open?<><Unlock size={16}/> <strong>Caja abierta</strong> · {siteName} · {day.fecha}{!day.puede_operar&&' · Solo consulta'}</>
     :<><Lock size={16}/> <strong>Caja cerrada</strong> · {siteName} · {day.fecha} · por {day.cierre!.cerrado_por_nombre} a las {time(day.cierre!.cerrado_at)} · Contado {money(day.cierre!.contado)} · Diferencia <span className={styles.diff}>{money(day.cierre!.diferencia)}</span>{day.cierre!.observaciones&&` · ${day.cierre!.observaciones}`}</>}
   </div>
+  {!open&&Number(day.cierre!.diferencia)!==0&&<CuadreAyuda sede={day.sede_id} fecha={day.fecha} diferencia={Number(day.cierre!.diferencia)}/>}
   {/* Por revisar: a previous day was corrected after this closing, so this day now starts with a different cash balance. */}
   {!open&&Number(day.cierre!.saldo_inicial)!==Number(day.saldo_inicial)&&<p role="alert" className={styles.error}>Cierre por revisar: este día se cerró arrancando con {money(day.cierre!.saldo_inicial)} en efectivo, pero después se corrigió un día anterior y ahora arranca con {money(day.saldo_inicial)} (diferencia {money(Number(day.saldo_inicial)-Number(day.cierre!.saldo_inicial))}). Si el efectivo contado de este día sigue igual, reábrelo y vuelve a cerrarlo para que la diferencia quede registrada como novedad.</p>}
   <div className={styles.stats}>
@@ -389,6 +390,16 @@ function NewMovement({day,onDone}:{day:CashDay;onDone:(m:string)=>void}){
  </section>;
 }
 
+/** «¿Por qué no cuadra?» (owner's order, 23/12/2026): the ERP reads the day and says where the difference may come from and what to do (caja_diagnostico). */
+function CuadreAyuda({sede,fecha,diferencia}:{sede:string;fecha:string;diferencia:number}){
+ const [rows,setRows]=useState<{texto:string;paso:string}[]|null>(null),[busy,setBusy]=useState(false),[err,setErr]=useState('');
+ const ver=async()=>{setBusy(true);setErr('');const {data,error}=await supabase.rpc('caja_diagnostico',{p_sede:sede,p_fecha:fecha,p_diferencia:diferencia});setBusy(false);
+  if(error)setErr(error.message);else setRows((data||[]) as {texto:string;paso:string}[]);};
+ return <div className={styles.help}><button type="button" className={styles.button} onClick={()=>void ver()} disabled={busy}>{busy?'Revisando…':'¿Por qué no cuadra?'}</button>
+  {err&&<p className={styles.error}>{err}</p>}
+  {rows&&<ol style={{margin:'8px 0 0',paddingLeft:18,display:'grid',gap:6}}>{rows.map((r,i)=><li key={i}><strong>{r.texto}</strong><br/>{r.paso}</li>)}</ol>}</div>;
+}
+
 function CloseForm({day,esperado,pendingSupports,onDone}:{day:CashDay;esperado:number;pendingSupports:number;onDone:(m:string)=>void}){
  // Cash is counted bill by bill (mandatory): the counted total is their sum, so the report can be checked from far away.
  const [billetes,setBilletes]=useState<Record<string,string>>({}),[obs,setObs]=useState(''),[saving,setSaving]=useState(false),[error,setError]=useState(''),[foto,setFoto]=useState<File|null>(null),[tope,setTope]=useState<number|null>(null);
@@ -425,6 +436,7 @@ function CloseForm({day,esperado,pendingSupports,onDone}:{day:CashDay;esperado:n
     </div>
     <p className={styles.help}>Efectivo contado: <strong>{counted===null?'— completa todas las casillas':money(counted)}</strong></p></div>
    {diff!==null&&<p className={styles.help}>Diferencia: <span className={`${styles.diff} ${diff<0?styles.out:diff>0?styles.in:''}`}>{money(diff)}</span>{diff===0?' · Cuadra':diff<0?' · Falta dinero':' · Sobra dinero'}</p>}
+   {diff!==null&&diff!==0&&<CuadreAyuda key={diff} sede={day.sede_id} fecha={day.fecha} diferencia={diff}/>}
    <label>Observaciones{diff!==null&&diff!==0?' (obligatorias)':''}<textarea maxLength={1000} value={obs} onChange={e=>setObs(e.target.value)}/></label>
    <label>Foto de los billetes contados{diff!==null&&diff!==0?' (obligatoria: hay diferencia)':' (opcional)'}<input type="file" accept="image/*,application/pdf" capture="environment" onChange={e=>setFoto(e.target.files?.[0]||null)}/></label>
    {exceso>0&&<p className={styles.error}>El cajón empezó con {money(Number(day.saldo_inicial))}, más del tope de {money(tope||0)}. Antes de cerrar, consigna al banco al menos {money(exceso)} y regístralo como egreso «Consignación a banco» con su comprobante.</p>}

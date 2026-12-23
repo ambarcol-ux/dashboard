@@ -16,6 +16,9 @@ export default function NovedadesContables({sedeId=null}:{sedeId?:string|null}){
  const [rows,setRows]=useState<Novedad[]|null>(null),[abierto,setAbierto]=useState<string|null>(null),[busy,setBusy]=useState(''),[revisor,setRevisor]=useState(false);
  useEffect(()=>{void supabase.rpc('novedad_puede_revisar').then(({data})=>setRevisor(data===true));},[]);
  // Reviewed by administración / contabilidad with a note: explained cash differences, old deposits or withdrawals, value differences…
+ // «Cómo lo resuelvo»: each kind of alert opens its step-by-step in the manual (search already typed).
+ const COMO:Record<string,string>={abosin:'sin recibo',banco:'Bancos',borrador:'borrador',borrev:'borrador',crucesede:'Saldos con Siigo',depfin:'devolución de depósito',desdev:'desistimiento',desliq:'desistimiento',desnc:'Nota crédito',dif:'diferencia',doc:'Novedades contables',docerr:'Documento con error',medio:'medio de pago',sastcaja:'Adaptaciones',sincierre:'sin cerrar',sinfac:'sin factura',toma:'toma física',valfac:'valor distinto'};
+ const como=(clave:string)=>{const q=COMO[clave.split(':')[0]];return q?`/dashboard/manuales?q=${encodeURIComponent(q)}`:null;};
  const revisable=(clave:string)=>['dif','depfin','desliq','valfac','sinfac'].includes(clave.split(':')[0]);
  const revisar=async(r:Novedad)=>{const nota=window.prompt(`¿Qué se revisó de «${r.tipo} · ${r.titulo}»? (queda en el historial)`);if(nota===null)return;
   setBusy(r.clave);const {error}=await supabase.rpc('novedad_marcar_revisada',{p_clave:r.clave,p_nota:nota});setBusy('');
@@ -49,6 +52,7 @@ export default function NovedadesContables({sedeId=null}:{sedeId?:string|null}){
     <span className="font-black text-gray-800">{r.titulo}</span><span className="text-gray-500">{r.sede}</span>
     <span className="flex-1 min-w-[12rem] text-gray-600">{r.detalle}</span>
     <Link href={r.href} className="rounded-lg bg-amber-600 px-3 py-1.5 font-bold text-white">Ir a resolver</Link>
+    {como(r.clave)&&<Link href={como(r.clave)!} className="rounded-lg border border-amber-300 px-3 py-1.5 font-bold text-amber-800">Cómo lo resuelvo</Link>}
     {revisor&&revisable(r.clave)&&<button type="button" disabled={busy===r.clave} onClick={()=>void revisar(r)} className="rounded-lg border border-gray-300 px-3 py-1.5 font-bold text-gray-700 disabled:opacity-50">Marcar revisada</button>}
     {revisor&&r.clave.startsWith('docerr:')&&<button type="button" disabled={busy===r.clave} onClick={()=>void yaEnSiigo(r)} className="rounded-lg border border-gray-300 px-3 py-1.5 font-bold text-gray-700 disabled:opacity-50">Ya está en Siigo</button>}
     {r.resoluble&&<button type="button" disabled={busy===r.clave} onClick={()=>void resolver(r)} className="rounded-lg border border-amber-300 px-3 py-1.5 font-bold text-amber-800 disabled:opacity-50">Ya lo hice en Siigo</button>}

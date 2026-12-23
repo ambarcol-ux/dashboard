@@ -249,6 +249,8 @@ export const PROTOCOLOS=[
    '**Paso 5 · Facturas de Siigo por corregir:** el contrato cambió de valor, vestido, fechas o forma de pago después de facturar y Siigo no dejó editarla. Corrígela a mano en Siigo, verifica el saldo y toca **Ya lo hice en Siigo**.',
    '**Paso 6 · Lo hecho en Siigo:** cuando Contabilidad anula o ajusta algo directamente en Siigo, toca **Ya lo hice en Siigo** para que salga de la lista.',
    '**Paso 7 · Ya está en Siigo:** si un documento con error ya estaba registrado en Siigo, toca **Ya está en Siigo** y escribe su número (por ejemplo RC-1-246); no se vuelve a enviar.',
+   '**Paso 7b · Cómo lo resuelvo:** cada novedad trae **Cómo lo resuelvo** con su paso a paso del manual. Si falta algo en **Facturación por sede**, **Ir a resolver** abre esa sede y, al guardar, el ERP reintenta solo. Si Siigo está caído, el ERP reintenta solo durante 3 días.',
+   '**Paso 7c · Abono que ya está en Siigo:** en **Saldos con Siigo**, si Siigo tiene un pago que el ERP no, toca **Registrar abono de Siigo**: queda en el contrato con su número de Siigo y no se vuelve a enviar.',
    '**Paso 6b · Marcar revisada (administración o contabilidad):** una diferencia de caja explicada, un depósito o desistimiento antiguo ya resuelto por fuera, un valor distinto reportado o un contrato facturado antes de Siigo: toca **Marcar revisada** y escribe qué se revisó. Sale de la lista y queda en el historial. Las diferencias de caja de $1.000 o menos (monedas) no salen.',
    '**Abono sin recibo en Siigo:** el abono es de un contrato cuya factura se hizo a mano en Siigo y el ERP no la encontró (cédula o número de factura distinto). Contabilidad la vincula en **Facturación por sede › Facturas hechas a mano** (o la hace) y el recibo sale solo. Si la factura tiene el número escrito en el contrato, el ERP la vincula sola al llegar el abono.',
    '**Borradores:** la sede los firma o los cierra; los que están sin factura, sin abono, duplicados o con fecha imposible los revisa Contabilidad.']},
@@ -272,7 +274,7 @@ export const PROTOCOLOS=[
   {type:'steps',title:'📝 Cerrar la caja (todos los días)',items:[
    '**Paso 1 · Pendientes:** revisa el recuadro **Pendientes de la sede** y resuelve lo que diga.',
    '**Paso 2 · Contar:** cuenta el cajón y escribe **cuántos billetes hay de cada valor** y el valor de las monedas; el sistema suma.',
-   '**Paso 3 · Diferencia:** si hay diferencia, escribe el motivo y sube la **foto de los billetes**.',
+   '**Paso 3 · Diferencia:** si hay diferencia, toca **¿Por qué no cuadra?**: el ERP dice qué la puede explicar y qué hacer. Corrige y vuelve a contar. Si sigue, escribe el motivo y sube la **foto de los billetes**.',
    '**Paso 4 · Cerrar:** toca **Cerrar caja**.',
    '**Paso 5 · Consignar:** hoy **no hay tope de efectivo** en el cajón. Cuando consignes efectivo al banco, regístralo como **Consignación a banco**, eligiendo **el banco donde se consignó** y con el comprobante, para que el cajón cuadre.']},
   {type:'checklist',title:'✅ Lista de chequeo',items:['Abonos registrados en el contrato con soporte, en el momento','No escribí abonos a mano en la caja','Gastos con comprobante y su cuenta contable','Conteo por billetes al cerrar','Diferencias explicadas con foto','Consignación si pasé el tope de efectivo','Pendientes de la sede en cero']},

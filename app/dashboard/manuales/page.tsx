@@ -1,7 +1,7 @@
 'use client';
 
 import ManualVideos from '@/components/ManualVideos';
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { BookOpen, Search, Menu, X, ChevronRight, CheckCircle2, AlertTriangle, Lightbulb, Play, ArrowRight, LayoutDashboard, CalendarDays, ShoppingBag, HandCoins, Package, TrendingUp, Handshake, Clock, ShieldCheck, Store, Truck, Images, Gift, Wallet, Receipt, BarChart3, Mail, Settings, UserCircle, Sparkles, ClipboardList, Printer, ArrowLeft } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { PROTOCOLOS, IndicadorAmbar, PuntajeAmbar } from '@/components/ManualAmbar';
@@ -880,6 +880,7 @@ const MANUAL_DATA = [
         '**Paso 4 · Monedas:** escribe el total en **Monedas (valor total)**. El ERP suma el **Efectivo contado**.',
         '**Paso 5 · Diferencia:** mira si dice **Cuadra**, **Falta dinero** o **Sobra dinero**.',
         '**Paso 6 · Si hay diferencia:** escribe el motivo en **Observaciones** y sube la **Foto de los billetes contados**. Las dos son obligatorias.',
+        '**¿Por qué no cuadra?:** si hay diferencia, toca **¿Por qué no cuadra?**. El ERP revisa el día y te dice qué la puede explicar (un abono en efectivo sin pasar a caja, un abono o una devolución con otra fecha, un movimiento duplicado, uno por transferencia que fue en efectivo, una «Base de caja» que no entró) y qué hacer. Corrígelo y vuelve a contar. Si no encuentra nada, revisa salidas o entradas de efectivo sin registrar; si no aparecen, cierra con el conteo real y explícalo. En una caja ya cerrada con diferencia también sale el botón.',
         '**Paso 7 · Cerrar:** toca **Cerrar caja del día** y confirma. Lo contado queda como saldo inicial del día siguiente.'
       ] },
       { type: 'steps', title: '📝 Consignar el excedente del cajón', items: [
@@ -894,6 +895,7 @@ const MANUAL_DATA = [
         '**Depósitos (aparte):** los depósitos en garantía por sede y medio (**Recibidos**, **Devueltos**, **Retenido**, **Neto**). No entran a la caja ni a su cierre.',
         '**Cuadre con Siigo:** elige **Sede**, **Desde** y **Hasta**. Cada movimiento del ERP sale con su lugar en la **Caja** y su documento en **Siigo**; lo que no cuadra sale en **Novedad**.',
         '**Saldos con Siigo (contabilidad y administración):** en **Cuadre con Siigo** toca **Saldos con Siigo** y elige la **Sede**. Sale cada caso en que el saldo del ERP y el de Siigo no coinciden: **Saldo del contrato**, **Depósito (anticipo)** y **Documento de Siigo sin contrato**, con contrato, factura, clienta, saldo ERP, saldo Siigo, diferencia, **motivo** y **qué hacer** (ej.: abono sin recibo en Siigo, recibo repetido, valor del contrato distinto a la factura, depósito devuelto que sigue como anticipo en Siigo). Corrige en el sistema que indica la acción y toca **Marcar revisado** con una nota; si los valores vuelven a cambiar, el caso reaparece. Usa **Descargar** para el Excel o PDF. Lo registrado hoy puede salir como diferencia hasta mañana, porque Siigo se lee una vez al día (todas las facturas desde abril). Si el caso dice **«el recibo no está cruzado con la factura»**, el pago sí está en Siigo pero quedó como saldo a favor: la contadora lo cruza con la factura y la clienta queda en cero. En **Novedades contables** sale cuántos casos quedan por sede.',
+        '**Registrar abono de Siigo:** en un caso de **Saldo del contrato** donde Siigo tiene más pagos que el ERP, toca **Registrar abono de Siigo**. El ERP muestra el pago de Siigo (número, fecha, valor y forma de pago) y pregunta si lo registras; queda como abono del contrato con su número de Siigo y **no se vuelve a enviar**. Si avisa que ya hay otro abono por ese valor, revisa el comprobante antes de confirmar. La sede también puede hacerlo.',
         '**Cuentas y caja menor:** toca **Nueva cuenta**, elige la **Clase**, el **Banco o plataforma**, el **Tipo de cuenta**, el **Número de cuenta** o la **Llave (Bre-B)**, el **Titular** y la **Sede** (sin sede sirve para todas). Toca **Crear cuenta**. Con **Editar** y **Desactivar** la ajustas.',
         '**Solo contabilidad y administración:** en esa misma pestaña están **Topes de efectivo por sede** (tope del cajón y de depósitos en efectivo) e **Inicio de la caja por sede** (fecha y saldo de inicio, con motivo).',
         '**Días atrasados (contabilidad y administración):** la caja solo deja registrar movimientos de los últimos 31 días. Para poner al día una caja vieja, en **Inicio de la caja por sede** toca **Días atrasados** en la sede, escribe hasta qué fecha (máximo 60 días) y el motivo. Al terminar, déjalo vacío para volver a la regla de 31 días.',
@@ -905,6 +907,9 @@ const MANUAL_DATA = [
         '**Paso 3 · Resolver:** toca **Ir a resolver**: te lleva al contrato o a la caja exacta.',
         '**Paso 4 · Lo hecho en Siigo:** si la corrección se hizo directamente en Siigo, toca **Ya lo hice en Siigo** para que salga de la lista. Si es una novedad ya analizada (diferencia de caja explicada, depósito o desistimiento antiguo, valor distinto reportado), administración o contabilidad tocan **Marcar revisada** y escriben qué se revisó.',
         '**Ya está en Siigo:** si un **Documento con error en Siigo** falló porque ese recibo o factura ya estaba registrado allá, toca **Ya está en Siigo** y escribe su número (por ejemplo **RC-1-246**). El ERP lo guarda y no lo vuelve a enviar.',
+        '**Cómo lo resuelvo:** cada novedad trae **Cómo lo resuelvo**, que abre este manual con su paso a paso, y dice quién lo hace.',
+        '**Falta algo en Facturación por sede:** si el error dice que falta una cuenta, un producto o una forma de pago en **Facturación por sede**, **Ir a resolver** abre esa sede. Elige lo que falta y guarda: los documentos detenidos por eso se reintentan solos.',
+        '**Siigo caído:** si Siigo no responde (error 500 o sin conexión), el ERP sigue reintentando solo cada 30 minutos durante 3 días sin gastar intentos. No hay que tocar **Reintentar**.',
       ] },
       { type: 'steps', title: '📝 Quién puede hacer qué', items: [
         '**Asesoras:** agregar abonos a la caja, registrar movimientos y cerrar la caja de su sede.',
@@ -1760,6 +1765,8 @@ export default function ManualUsuarioPage() {
   };
   const [activeTab, setActiveTab] = useState(MANUAL_ALL[0].id);
   const [search, setSearch] = useState('');
+  // «Cómo lo resuelvo» (Novedades contables) opens the manual with ?q=… already searched.
+  useEffect(() => { const q = new URLSearchParams(window.location.search).get('q'); if (q) setTimeout(() => setSearch(q), 0); }, []);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   // «Imprimir este módulo»: the print version holds only the open module (PDF of one tutorial).
   const [soloModulo, setSoloModulo] = useState(false);
