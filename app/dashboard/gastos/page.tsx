@@ -55,15 +55,20 @@ const verComprobante=async(path:string)=>{try{const d=await api({accion:'ver',pa
 
 /** Finanzas › Gastos: expenses of each store and of the administration (with receipt; when paid from a store's cash or account they
  *  also go to its Cierres de caja), profit withdrawals, and transfers or loans between stores with what each store owes. */
+type Tab='gastos'|'sedes'|'socios'|'resultados';
+/** Tells the page whether the user sees finance tabs (Entre sedes) once it is known. */
+function AvisarFinanzas({finanzas,setFinanzasTop}:{finanzas:boolean;setFinanzasTop:(v:boolean)=>void}){useEffect(()=>{setFinanzasTop(finanzas);},[finanzas,setFinanzasTop]);return null;}
 export default function GastosPage(){
- return <SupplierShell activePage="gastos" crumb="Finanzas / Gastos" title="Gastos, entre sedes y socios" icon={<Receipt/>}
+ const [tab,setTabS]=useState<Tab>(()=>{const v=typeof window!=='undefined'?new URLSearchParams(window.location.search).get('v'):null;return v==='sedes'||v==='socios'||v==='resultados'?v:'gastos';}),[finanzas,setFinanzas]=useState(false);
+ const setTab=(v:string)=>{const t=(['gastos','sedes','socios','resultados'].includes(v)?v:'gastos') as Tab;setTabS(t);window.history.replaceState(null,'',t==='gastos'?'/dashboard/gastos':`/dashboard/gastos?v=${t}`);};
+ return <SupplierShell activePage="gastos" crumb="Finanzas / Salidas de dinero" title="Salidas de dinero" icon={<Receipt/>} subTab={tab} onSubTab={setTab} finanzas={finanzas}
   description="Registra los gastos de cada sede y de la administración con su comprobante, los retiros de utilidades, los traslados o préstamos entre sedes y los préstamos de los socios a las sedes. Lo que sale de la caja o la cuenta de una sede queda también en sus Cierres de caja.">
-  {()=><Gastos/>}
+  {()=><Gastos tab={tab} setFinanzasTop={setFinanzas}/>}
  </SupplierShell>;
 }
 
-function Gastos(){
- const [tab,setTab]=useState<'gastos'|'sedes'|'socios'|'resultados'>(()=>{const v=typeof window!=='undefined'?new URLSearchParams(window.location.search).get('v'):null;return v==='sedes'||v==='socios'||v==='resultados'?v:'gastos';}),[desde,setDesde]=useState(()=>`${hoyBogota().slice(0,7)}-01`),[hasta,setHasta]=useState(hoyBogota),[filtro,setFiltro]=useState('todas');
+function Gastos({tab,setFinanzasTop}:{tab:Tab;setFinanzasTop:(v:boolean)=>void}){
+ const [desde,setDesde]=useState(()=>`${hoyBogota().slice(0,7)}-01`),[hasta,setHasta]=useState(hoyBogota),[filtro,setFiltro]=useState('todas');
  const [siigoG,setSiigoG]=useState<Record<string,{tipo:string;estado:string;numero:string|null;error:string|null}>>({});
  const [gastos,setGastos]=useState<Gasto[]|null>(null),[movs,setMovs]=useState<Mov[]>([]),[deudas,setDeudas]=useState<Deuda[]>([]),[finanzas,setFinanzas]=useState(false);
  const [sedes,setSedes]=useState<Sede[]>([]),[cuentas,setCuentas]=useState<CashAccount[]>([]),[error,setError]=useState('');
@@ -119,9 +124,10 @@ function Gastos(){
   }
   return null;
  };
- const tabBtn=(k:typeof tab,l:string)=><button key={k} type="button" onClick={()=>setTab(k)} className={`px-4 py-2 rounded-xl text-sm font-black ${tab===k?'bg-rose-600 text-white':'border bg-white text-gray-600'}`}>{l}</button>;
  return <div className="space-y-4">
-  <div className="flex flex-wrap gap-2 items-center">{tabBtn('gastos','Gastos')}{finanzas&&tabBtn('sedes','Entre sedes')}{tabBtn('socios','Préstamos de socios')}{tabBtn('resultados','Estado de resultados')}
+  <AvisarFinanzas finanzas={finanzas} setFinanzasTop={setFinanzasTop}/>
+  {/* Toolbar: dates and filter on the left; download and the main action of this tab on the right. */}
+  <div className="flex flex-wrap gap-2 items-center bg-white border border-gray-100 rounded-2xl p-2">
    <label className="text-xs font-bold text-gray-600 flex items-center gap-1">Desde<input type="date" className="border border-gray-200 rounded-xl px-2 py-1.5 text-sm bg-white" value={desde} max={hasta} onChange={e=>e.target.value&&setDesde(e.target.value)}/></label>
    <label className="text-xs font-bold text-gray-600 flex items-center gap-1">Hasta<input type="date" className="border border-gray-200 rounded-xl px-2 py-1.5 text-sm bg-white" value={hasta} min={desde} onChange={e=>e.target.value&&setHasta(e.target.value)}/></label>
    {tab!=='resultados'&&<DescargarReporte conSoportes disabled={tab==='gastos'&&!gastos} reporte={reporte}/>}
@@ -141,7 +147,7 @@ function Gastos(){
     {!gastos?<p className="text-sm text-gray-400">Cargando…</p>:!visibles.length?<p className="text-sm text-gray-400">No hay gastos en estas fechas.</p>:visibles.map(g=><div key={g.id} className={`flex flex-wrap justify-between gap-2 py-2 border-b last:border-0 ${g.anulado?'opacity-50 line-through':''}`}>
      <div className="min-w-0"><p className="font-black text-sm text-gray-900">{g.clase==='retiro_utilidades'?'💜 ':''}{g.categoria} · {cop(g.valor)} <span className="text-xs font-bold text-gray-400">· {g.sede} · {fecha(g.fecha)}</span></p>
       <p className="text-xs text-gray-500">{g.descripcion}{g.beneficiario?` · ${g.beneficiario}`:''} · {g.medio}{g.cuenta?` · ${g.cuenta}`:''}{g.registrado_por?` · por ${g.registrado_por}`:''}{g.anulado&&g.motivo_anulacion?` · anulado: ${g.motivo_anulacion}`:''}</p></div>
-     <div className="flex gap-2"><button type="button" onClick={()=>void verComprobante(g.comprobante_path)} className="px-3 py-1.5 rounded-xl border text-xs font-black text-gray-600">Comprobante</button>
+     <div className="flex flex-wrap gap-2"><button type="button" onClick={()=>void verComprobante(g.comprobante_path)} className="px-3 py-1.5 rounded-xl border text-xs font-black text-gray-600">Comprobante</button>
       {(g.comprobantes_extra||[]).map((c,i)=><button key={c} type="button" onClick={()=>void verComprobante(c)} className="px-3 py-1.5 rounded-xl border text-xs font-black text-gray-600">Comprobante {i+2}</button>)}
       {!g.anulado&&<SiigoGasto gastoId={g.id} beneficiario={g.beneficiario} estado={siigoG[g.id]} onDone={()=>void load()}/>}
       {!g.anulado&&g.puede_editar&&<button type="button" onClick={()=>setEditar(g)} className="px-3 py-1.5 rounded-xl border text-xs font-black text-blue-700">Editar</button>}
@@ -153,7 +159,7 @@ function Gastos(){
    <div className="bg-white rounded-2xl border p-4">{!movs.length?<p className="text-sm text-gray-400">No hay movimientos entre sedes en estas fechas.</p>:movs.map(m=><div key={m.id} className={`flex flex-wrap justify-between gap-2 py-2 border-b last:border-0 ${m.anulado?'opacity-50 line-through':''}`}>
     <div><p className="font-black text-sm text-gray-900">{TIPOS[m.tipo]} · {cop(m.valor)} <span className="text-xs font-bold text-gray-400">· {fecha(m.fecha)}</span></p>
      <p className="text-xs text-gray-500">{m.tipo==='saldo_inicial'?`${m.destino} le debía a ${m.origen}`:m.tipo==='gasto_compartido'?`${m.destino} le debe a ${m.origen}`:`${m.origen} (${m.cuenta_origen}) → ${m.destino} (${m.cuenta_destino})`}{m.descripcion?` · ${m.descripcion}`:''}{m.anulado&&m.motivo_anulacion?` · anulado: ${m.motivo_anulacion}`:''}</p></div>
-    <div className="flex gap-2">{m.comprobante_path&&<button type="button" onClick={()=>void verComprobante(m.comprobante_path!)} className="px-3 py-1.5 rounded-xl border text-xs font-black text-gray-600">Comprobante</button>}{(m.comprobantes_extra||[]).map((c,i)=><button key={c} type="button" onClick={()=>void verComprobante(c)} className="px-3 py-1.5 rounded-xl border text-xs font-black text-gray-600">Comprobante {i+2}</button>)}
+    <div className="flex flex-wrap gap-2">{m.comprobante_path&&<button type="button" onClick={()=>void verComprobante(m.comprobante_path!)} className="px-3 py-1.5 rounded-xl border text-xs font-black text-gray-600">Comprobante</button>}{(m.comprobantes_extra||[]).map((c,i)=><button key={c} type="button" onClick={()=>void verComprobante(c)} className="px-3 py-1.5 rounded-xl border text-xs font-black text-gray-600">Comprobante {i+2}</button>)}
      {!m.anulado&&<button type="button" onClick={()=>void anular('entre_sedes_anular',m.id)} className="px-3 py-1.5 rounded-xl border text-xs font-black text-red-600">Anular</button>}</div></div>)}</div></>}
   {tab==='resultados'&&<EstadoResultados desde={desde} hasta={hasta} finanzas={finanzas}/>}
   {tab==='socios'&&<>
@@ -163,7 +169,7 @@ function Gastos(){
    <div className="bg-white rounded-2xl border p-4">{!socios?.movimientos.length?<p className="text-sm text-gray-400">Aún no hay préstamos de socios registrados.</p>:socios.movimientos.map(m=><div key={m.id} className={`flex flex-wrap justify-between gap-2 py-2 border-b last:border-0 ${m.anulado?'opacity-50 line-through':''}`}>
     <div><p className="font-black text-sm text-gray-900">{TIPOS_SOCIO[m.tipo]} · {cop(m.valor)} <span className="text-xs font-bold text-gray-400">· {fecha(m.fecha)}</span></p>
      <p className="text-xs text-gray-500">{m.socio} · {m.sede}{m.cuenta?` · ${m.cuenta}`:''}{m.descripcion?` · ${m.descripcion}`:''}{m.anulado&&m.motivo_anulacion?` · anulado: ${m.motivo_anulacion}`:''}</p></div>
-    <div className="flex gap-2">{m.comprobante_path&&<button type="button" onClick={()=>void verComprobante(m.comprobante_path!)} className="px-3 py-1.5 rounded-xl border text-xs font-black text-gray-600">Comprobante</button>}{(m.comprobantes_extra||[]).map((c,i)=><button key={c} type="button" onClick={()=>void verComprobante(c)} className="px-3 py-1.5 rounded-xl border text-xs font-black text-gray-600">Comprobante {i+2}</button>)}
+    <div className="flex flex-wrap gap-2">{m.comprobante_path&&<button type="button" onClick={()=>void verComprobante(m.comprobante_path!)} className="px-3 py-1.5 rounded-xl border text-xs font-black text-gray-600">Comprobante</button>}{(m.comprobantes_extra||[]).map((c,i)=><button key={c} type="button" onClick={()=>void verComprobante(c)} className="px-3 py-1.5 rounded-xl border text-xs font-black text-gray-600">Comprobante {i+2}</button>)}
      {!m.anulado&&socios.puede_registrar&&<button type="button" onClick={()=>void anular('prestamos_socios_anular',m.id)} className="px-3 py-1.5 rounded-xl border text-xs font-black text-red-600">Anular</button>}</div></div>)}</div></>}
   {saldoSedes&&<FormSaldoSedes sedes={sedes} onClose={()=>setSaldoSedes(false)} onDone={()=>{setSaldoSedes(false);void load();}}/>}
   {nuevoSocio&&<FormSocio modo={nuevoSocio} sedes={sedes} cuentas={cuentas} onClose={()=>setNuevoSocio(null)} onDone={()=>{setNuevoSocio(null);void load();}}/>}

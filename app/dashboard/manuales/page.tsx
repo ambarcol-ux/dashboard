@@ -23,7 +23,7 @@ const MANUAL_DATA = [
         '**Paso 3 · Ventas y CRM:** aquí están **CLIENTES** (la ficha de cada clienta), **CONTRATOS** (la lista de contratos del Dashboard), **VENTAS DE VESTIDOS**, **PRIMERAS VISITAS**, **WHATSAPP**, **PIPELINE**, **CALENDARIO CONTRATOS**, **PEDIDOS ESTRENE**, **METAS Y VENTAS**, **ALIADOS**, **PLAN AHORRO XV** y **CATÁLOGO DE VESTIDOS**.',
         '**Paso 4 · Marketing:** **ESTUDIO DE CONTENIDO**, **REDES SOCIALES**, **CORREO**, **PROMOCIONES**, **CAMPAÑAS** (WhatsApp) y **ANUNCIOS**.',
         '**Paso 5 · Inventario y operaciones:** **GESTIÓN DE INVENTARIO**, **AGENDA DE VESTIDOS**, **TRASLADOS** y **COMPRAS DE VESTIDOS**; luego **RETABLOS** y **TIPOS DE RETABLO** (retablos) y **ADAPTACIONES Y CONFECCIÓN**.',
-        '**Paso 6 · Finanzas:** **CUENTAS POR COBRAR**, **CIERRES DE CAJA**, **NOVEDADES CONTABLES** (abre las novedades de Cierres de caja), **BANCOS Y CONCILIACIÓN**, **SALIDAS DE DINERO** (arriba tiene pestañas: **Gastos, sedes y socios**, **Pagos fijos de sede** y **Pagos a proveedores**; ves solo las que tienes permitidas), **DEPÓSITOS Y DEVOLUCIONES** y los de proveedores (**PRODUCTOS DE PROVEEDORES** y **GESTIÓN DE PROVEEDORES**).',
+        '**Paso 6 · Finanzas:** **CUENTAS POR COBRAR**, **CIERRES DE CAJA**, **NOVEDADES CONTABLES** (abre las novedades de Cierres de caja), **BANCOS Y CONCILIACIÓN**, **SALIDAS DE DINERO** (una sola fila de pestañas que se desliza: **Gastos**, **Entre sedes**, **Préstamos de socios**, **Estado de resultados**, **Pagos fijos** y **Proveedores**; ves solo las que tienes permitidas. Debajo, una barra con las fechas, el filtro, **Descargar** y el botón principal de esa pestaña. En el celular los avisos flotantes se juntan en el botón **🔔 Avisos**), **DEPÓSITOS Y DEVOLUCIONES** y los de proveedores (**PRODUCTOS DE PROVEEDORES** y **GESTIÓN DE PROVEEDORES**).',
         '**Paso 7 · Equipo y configuración:** **CONTROL DE ASISTENCIA**, **NÓMINA**, **CONTRATOS LABORALES**, **VACACIONES E INCAPACIDADES** y **EQUIPO Y ACCESOS**; **CONFIGURACIÓN BASE**, **FACTURACIÓN POR SEDE**, **CLÁUSULAS DEL CONTRATO**, **INTEGRACIONES** e **HISTORIAL Y AUDITORÍA**.',
         '**Paso 8 · Abajo del menú:** **MANUAL DE USUARIO**, **MI PERFIL** y **CERRAR SESIÓN**.',
         '**Paso 9 · Lo que ves depende de tu rol:** cada persona ve solo los módulos de su rol y su sede. Si te falta uno que necesitas, pídelo a administración (se da en **EQUIPO Y ACCESOS**).'
@@ -1027,8 +1027,8 @@ const MANUAL_DATA = [
         '**Paso 3:** toca **Registrar gasto**. La cuota queda **pagada** con ese gasto. Desde Gastos lo envías a Siigo si corresponde.',
         '**Gasto fijo nuevo:** también se crea solo al registrar un gasto en **Gastos** con **¿Es un gasto fijo o recurrente?** en Sí.',
       ] },
-      { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **FINANZAS Y CONTABILIDAD › SALIDAS DE DINERO** › pestaña **Pagos fijos de sede**. Pestañas **Calendario de pagos** y **Conceptos**.' },
-      { type: 'warning', title: '🔗 Si lo pagaste desde Gastos o la caja', content: 'Si registras el pago en **Gastos, sedes y socios** o como egreso en **Cierres de caja**, el ERP pregunta **«¿Este es el pago de … que vence el …?»**. Toca **Aceptar** y ese pago fijo queda pagado con ese gasto y se apaga su alerta: **no lo registres otra vez** en Pagos fijos, o quedaría el gasto doble.' },
+      { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **FINANZAS Y CONTABILIDAD › SALIDAS DE DINERO** › pestaña **Pagos fijos**. Dentro: **Calendario de pagos** y **Conceptos**.' },
+      { type: 'warning', title: '🔗 Si lo pagaste desde Gastos o la caja', content: 'Si registras el pago en **Salidas de dinero › Gastos** o como egreso en **Cierres de caja**, el ERP pregunta **«¿Este es el pago de … que vence el …?»**. Toca **Aceptar** y ese pago fijo queda pagado con ese gasto y se apaga su alerta: **no lo registres otra vez** en Pagos fijos, o quedaría el gasto doble.' },
       { type: 'steps', title: '📝 Crear un pago fijo (concepto)', items: [
         '**Paso 1 · Abrir:** toca la pestaña **Conceptos** y luego **Nuevo concepto**.',
         '**Paso 2 · Sede y categoría:** elige la **Sede** y la **Categoría** (Arriendo, Servicios públicos, Internet y telefonía…).',
@@ -1062,7 +1062,7 @@ const MANUAL_DATA = [
     icon: <BarChart3 className="w-5 h-5" />,
     sections: [
       { type: 'intro', title: '🎯 ¿Para qué sirve?', content: 'Registras los gastos de cada sede y de la administración con su comprobante, los retiros de utilidades, los traslados o préstamos entre sedes y los préstamos de los socios. Lo que sale de la caja o de una cuenta de una sede queda también en sus Cierres de caja. En **Estado de resultados** ves cuánto gana cada sede.' },
-      { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **FINANZAS Y CONTABILIDAD › SALIDAS DE DINERO** › pestaña **Gastos, sedes y socios**. Pestañas **Gastos**, **Entre sedes** (contabilidad y administración), **Préstamos de socios** y **Estado de resultados**.' },
+      { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **FINANZAS Y CONTABILIDAD › SALIDAS DE DINERO** › pestañas **Gastos**, **Entre sedes** (contabilidad y administración), **Préstamos de socios** y **Estado de resultados**, en la misma fila que **Pagos fijos** y **Proveedores**.' },
       { type: 'steps', title: '📥 Descargar el reporte (Excel o PDF)', items: [
         '**Paso 1 · Filtrar:** elige la pestaña (**Gastos**, **Entre sedes** o **Préstamos de socios**), las fechas **Desde** y **Hasta** y, en Gastos, la sede.',
         '**Paso 2 · Descargar:** toca **Descargar ▾** y elige **Excel** o **PDF**. Baja exactamente lo que ves, con los totales por sede y por categoría.',
@@ -1166,7 +1166,7 @@ const MANUAL_DATA = [
     icon: <Truck className="w-5 h-5" />,
     sections: [
       { type: 'intro', title: '🎯 ¿Para qué sirve?', content: 'Reúne a los proveedores de servicios (fotografía, maquillaje, locaciones, etc.) con sus tarifas por sede. Las asesoras consultan el catálogo y asignan el servicio dentro del contrato; administración maneja los datos del proveedor y le paga los servicios realizados.' },
-      { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **FINANZAS Y CONTABILIDAD** › **PRODUCTOS DE PROVEEDORES** (todas), **GESTIÓN DE PROVEEDORES** (administración y, para los proveedores de su sede, la asesora líder y el franquiciado) y **SALIDAS DE DINERO › Pagos a proveedores** (administración y, para los servicios de su sede, el franquiciado y la asesora líder; anular un pago es solo de administración).' },
+      { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **FINANZAS Y CONTABILIDAD** › **PRODUCTOS DE PROVEEDORES** (todas), **GESTIÓN DE PROVEEDORES** (administración y, para los proveedores de su sede, la asesora líder y el franquiciado) y **SALIDAS DE DINERO › Proveedores** (administración y, para los servicios de su sede, el franquiciado y la asesora líder; anular un pago es solo de administración).' },
       { type: 'steps', title: '📥 Descargar el reporte (Excel o PDF)', items: [
         '**Pagos a proveedores:** elige la **Sede** y el **Proveedor** y toca **Descargar ▾** › **Excel** o **PDF**. Trae los servicios por pagar y los pagos registrados con sus totales.'
       ] },
@@ -1175,7 +1175,7 @@ const MANUAL_DATA = [
         '**Paso 2 · Datos:** escribe código, nombre, servicio, celular, correo, cédula o NIT y la cuenta bancaria.',
         '**Paso 3 · Sede:** marca tu sede (solo aparecen las tuyas) y guarda.',
         '**Paso 4 · Tarifas y documentos:** en la ficha del proveedor agrega sus **Tarifas** de tu sede y sube sus **Documentos** (condiciones, RUT, etc.).',
-        '**Ojo:** solo ves y editas los proveedores de tu sede. El franquiciado y la asesora líder también pagan en **SALIDAS DE DINERO › Pagos a proveedores** los servicios y arreglos realizados de su sede (la caja ya no deja escribir a mano pagos de sastrería, arreglos o lavandería) (anular un pago y el usuario del portal del proveedor son de administración). Si el pago es en **Efectivo**, la salida «Pago a proveedores» entra sola a la caja de ese día: no la escribas a mano.'
+        '**Ojo:** solo ves y editas los proveedores de tu sede. El franquiciado y la asesora líder también pagan en **SALIDAS DE DINERO › Proveedores** los servicios y arreglos realizados de su sede (la caja ya no deja escribir a mano pagos de sastrería, arreglos o lavandería) (anular un pago y el usuario del portal del proveedor son de administración). Si el pago es en **Efectivo**, la salida «Pago a proveedores» entra sola a la caja de ese día: no la escribas a mano.'
       ] },
       { type: 'steps', title: '📝 Consultar el catálogo (asesoras)', items: [
         '**Paso 1 · Abrir:** entra a **CATÁLOGO DE PROVEEDORES**.',
@@ -1206,7 +1206,7 @@ const MANUAL_DATA = [
         '**Paso 10 · Acceso al portal (opcional):** con el correo guardado, toca **Crear usuario** y comparte el usuario y la contraseña temporal con el proveedor.'
       ] },
       { type: 'steps', title: '📝 Pagar a un proveedor (administración)', items: [
-        '**Paso 1 · Abrir:** entra a **SALIDAS DE DINERO › Pagos a proveedores** y filtra por **Sede** o **Proveedor** si quieres.',
+        '**Paso 1 · Abrir:** entra a **SALIDAS DE DINERO › Proveedores** y filtra por **Sede** o **Proveedor** si quieres.',
         '**Paso 2 · Marcar:** en **Servicios por pagar** marca uno o varios servicios en estado «Realizado · pendiente» del mismo proveedor.',
         '**Paso 3 · Revisar:** en **Registrar pago** confirma el **Total a pagar** y los datos bancarios.',
         '**Paso 4 · Datos del pago:** escribe la **Fecha del pago**, el **Medio** y la **Referencia (número de transacción)**.',

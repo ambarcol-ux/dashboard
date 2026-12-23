@@ -26,8 +26,15 @@ export default function EstadoResultados({desde,hasta,finanzas=false}:{desde:str
    <div className="bg-white rounded-2xl border p-4"><p className="text-xs font-bold text-gray-500">Gastos</p><p className="text-2xl font-black text-red-600">{cop(tg)}</p></div>
    <div className="bg-white rounded-2xl border p-4"><p className="text-xs font-bold text-gray-500">Utilidad</p><p className={`text-2xl font-black ${ti-tg<0?'text-red-600':'text-gray-900'}`}>{cop(ti-tg)}</p><p className="text-xs text-gray-400">Margen {pct(ti-tg,ti)}</p></div>
   </div>
-  <div className="bg-white rounded-2xl border p-4 overflow-x-auto">
-   <table className="w-full text-sm"><thead><tr className="text-left text-xs text-gray-500"><th className="py-1">Sede</th><th className="text-right">Ingresos</th><th className="text-right">Gastos</th><th className="text-right">Utilidad</th><th className="text-right">Margen</th></tr></thead>
+  {/* Phones: one card per store; from sm up, the table. */}
+  <div className="sm:hidden space-y-2">{sedes.map(s=><button key={s.sede} type="button" onClick={()=>setAbierta(abierta===s.sede?null:s.sede)} className="w-full text-left bg-white rounded-2xl border p-3">
+   <p className="font-black flex justify-between">{s.sede}<span className="text-xs text-gray-400">{abierta===s.sede?'▲':'▼'}</span></p>
+   <p className="text-sm flex justify-between"><span className="text-gray-500">Ingresos</span><b className="text-emerald-700">{cop(s.ti)}</b></p>
+   <p className="text-sm flex justify-between"><span className="text-gray-500">Gastos</span><b className="text-red-600">{cop(s.tg)}</b></p>
+   <p className="text-sm flex justify-between"><span className="text-gray-500">Utilidad · margen</span><b className={s.ti-s.tg<0?'text-red-600':''}>{cop(s.ti-s.tg)} · {pct(s.ti-s.tg,s.ti)}</b></p></button>)}
+   {!sedes.length&&<p className="text-sm text-gray-400">Sin movimientos en el periodo.</p>}</div>
+  <div className="hidden sm:block bg-white rounded-2xl border p-4 overflow-x-auto">
+   <table className="w-full text-sm whitespace-nowrap [&_td]:px-2 [&_th]:px-2"><thead><tr className="text-left text-xs text-gray-500"><th className="py-1">Sede</th><th className="text-right">Ingresos</th><th className="text-right">Gastos</th><th className="text-right">Utilidad</th><th className="text-right">Margen</th></tr></thead>
     <tbody>{sedes.map(s=><tr key={s.sede} className="border-t cursor-pointer hover:bg-gray-50" onClick={()=>setAbierta(abierta===s.sede?null:s.sede)}>
      <td className="py-2 font-bold">{s.sede} <span className="text-xs text-gray-400">{abierta===s.sede?'▲':'▼'}</span></td><td className="text-right text-emerald-700">{cop(s.ti)}</td><td className="text-right text-red-600">{cop(s.tg)}</td>
      <td className={`text-right font-black ${s.ti-s.tg<0?'text-red-600':''}`}>{cop(s.ti-s.tg)}</td><td className="text-right">{pct(s.ti-s.tg,s.ti)}</td></tr>)}
