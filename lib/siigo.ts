@@ -331,7 +331,15 @@ export async function sendJob(db:SupabaseClient,c:SiigoCred,j:Job):Promise<Sent>
    let prod=k.producto_danos||'';
    if(!prod){const {data:cat}=await db.from('siigo_catalogos').select('datos').eq('sede_id',j.sede_id).eq('tipo','productos').maybeSingle();
     prod=String((((cat?.datos||[]) as Value[]).find(x=>/arregl/i.test(String(x.name||'')))||{}).code||'');}
-   if(!prod)throw new SiigoError('Falta el producto de «Ingreso por daños» (arreglos) en Facturación por sede.');
+   // Store without an «arreglo» service in Siigo (owner's order 23/12/2026): the ERP creates ARREGLO1 once, as it does with dress and concept products.
+   if(!prod){
+    const found=await siigo(c,'/v1/products?code=ARREGLO1');
+    if(!(found.results||[]).length){
+     if(!c.parametros.grupo_inventario)throw new SiigoError('Falta elegir el grupo de inventario de Siigo en Facturación por sede (lo hace administración).');
+     await siigo(c,'/v1/products',{method:'POST',body:{code:'ARREGLO1',name:'SERVICIO DE ARREGLO',account_group:c.parametros.grupo_inventario,type:'Service',stock_control:false,tax_classification:'Excluded'}});
+    }
+    prod='ARREGLO1';
+   }
    creditos.push({account:{code:k.ingreso_danos||'41700502',movement:'Credit'},customer:cust,product:{code:prod,quantity:1},description:`Ingreso por daños ${d.motivo_descuento?`· ${d.motivo_descuento} `:''}${obs}`.slice(0,100),value:retenido});
   }
   const r=await siigo(c,'/v1/journals',{method:'POST',body:{document:doc(c,'comprobante_devolucion','Devolución de depósitos'),date:fecha(d.fecha),observations:desc,items:[...debitos,...creditos]}});
