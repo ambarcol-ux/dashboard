@@ -871,7 +871,7 @@ const MANUAL_DATA = [
         '**El depósito que se recibió en la entrega quedó con otro valor o medio (ej.: dice pagado $500.000 y fueron $300.000 en efectivo):** en **Devoluciones de depósitos** abre el contrato, toca **Editar** en **Comprobante de ingreso anterior**, corrige el **Valor** y el **Método** (y la cuenta si no es efectivo), escribe el motivo y guarda. Se corrige solo lo pagado del contrato y el ingreso en la caja de ese día.',
         '**El depósito entró otro día (no el día de la entrega):** en ese mismo **Editar** del **Comprobante de ingreso anterior** cambia la **Fecha en que entró el depósito** y guarda; el ingreso pasa solo a la caja de ese día. Si es efectivo y alguno de los dos días está cerrado, primero **Reabrir caja de este día** y luego revisa el conteo de los días intermedios.',
         '**Una devolución quedó en efectivo y fue por transferencia (o al revés):** en **Devoluciones de depósitos**, abre el contrato y en la devolución toca **Editar**. Cambia el **Método**, la **Fecha** real y escribe el motivo. Si la caja del día original o del nuevo está cerrada y el cambio mueve efectivo, primero toca **Reabrir caja de este día** en **Cierres de caja** (lo puede hacer la asesora líder), guarda el cambio y vuelve a cerrar ese día con el conteo real. La transferencia queda en la cuenta de depósitos.',
-        '**El depósito fue por otro valor:** en **Devoluciones de depósitos** busca el contrato y toca **Modificar valor** y escribe el motivo; luego revisa en la caja de ese día que el movimiento del depósito tenga el valor nuevo.',
+        '**El depósito fue por otro valor:** en **Depósitos y devoluciones** busca el contrato, toca **Más ▾ › Modificar valor**, escribe el nuevo valor y el motivo en el mismo formulario y toca **Guardar**; luego revisa en la caja de ese día que el movimiento del depósito tenga el valor nuevo.',
         '**Abono con la fecha equivocada:** ábrelo desde el contrato y toca **Cambiar fecha**.',
         '**Solo escala a administración** si el ERP no te deja hacerlo con estos pasos; cuéntale qué intentaste y el mensaje que salió.'
       ] },
@@ -929,11 +929,11 @@ const MANUAL_DATA = [
     icon: <ShieldCheck className="w-5 h-5" />,
     sections: [
       { type: 'intro', title: '🎯 ¿Para qué sirve?', content: 'Cada contrato tiene un depósito de garantía. Aquí registras cada pago del depósito con su comprobante, apruebas la devolución cuando vuelve el vestido (completa o con descuento por daños) y Contabilidad paga las devoluciones por transferencia. El depósito no es venta: se lleva aparte de la caja.' },
-      { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **FINANZAS Y CONTABILIDAD › DEPÓSITOS Y DEVOLUCIONES**. Arriba ves **Depósitos registrados**, **Devuelto a clientes**, **Descuentos aplicados** y **Saldo por devolver**.' },
+      { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **FINANZAS Y CONTABILIDAD › DEPÓSITOS Y DEVOLUCIONES**. Arriba ves **Depósitos registrados**, **Devuelto a clientes**, **Descuentos aplicados** y **Saldo por devolver**. Arriba hay pestañas: **Contratos** (abre por defecto), **Solicitudes (N pendientes)**, **Movimientos del día**, **Desistimientos** y **Tabla de depósitos** (cuánto cobrar según el vestido, con calculadora). Los totales siguen la sede y la búsqueda que elijas.' },
       { type: 'steps', title: '📝 Registrar un pago de depósito', items: [
         '**Paso 1 · Buscar el contrato:** en la tabla de contratos escribe en **«Cliente, documento o contrato»** el nombre, la cédula o el número del contrato.',
-        '**Paso 2 · Filtrar (opcional):** usa **«Todas las sedes disponibles»** para ver tu sede y **«Todos los depósitos»** para ver un estado (ej.: «Pendiente de pago»).',
-        '**Paso 3 · Abrir:** en la columna **Gestión** toca **+ Pago de depósito**. Se abre **«Pago de depósito · falta $…»**.',
+        '**Paso 2 · Filtrar (opcional):** usa **«Todas las sedes disponibles»** para ver tu sede y toca un estado en las tarjetas de abajo (ej.: **Pendiente de pago · 12**) para ver solo esos.',
+        '**Paso 3 · Abrir:** en la columna **Gestión** toca **+ Pago de depósito** (si no lo ves, está en **Más ▾**). Se abre **«Pago de depósito · falta $…»**.',
         '**Si dice «Adjuntar comprobante»:** el contrato tiene un depósito anterior sin soporte. Súbelo primero y toca **Guardar comprobante sin sumar dinero**.',
         '**Paso 4 · Monto:** escribe el **Monto recibido (COP)**. No deja poner más de lo que falta.',
         '**Paso 5 · Fecha:** elige la **Fecha de recepción** (el día en que realmente recibiste el dinero).',
@@ -945,15 +945,15 @@ const MANUAL_DATA = [
         '**Paso 11 · Pagos por partes:** repite los pasos 3 a 10 por cada pago, cada uno con su comprobante.'
       ] },
       { type: 'steps', title: '📝 Consultar el historial de un contrato', items: [
-        '**Paso 1 · Abrir:** toca **Historial** en la fila del contrato.',
-        '**Paso 2 · Leer:** abajo sale **«Historial de depósitos y devoluciones»** con **Pactado**, **Pagado**, **Estado** y **Disponible**. Las filas **«Ingreso del depósito en Caja»** muestran cada parte del depósito registrada en Caja (por ejemplo un saldo en efectivo sin foto); son informativas y no suman de nuevo.',
+        '**Paso 1 · Abrir:** toca el número del contrato o **Historial** (en **Más ▾** si no está a la vista). Se abre en una ventana encima de la lista; **Cerrar** te deja en el mismo lugar.',
+        '**Paso 2 · Leer:** sale **«Historial de depósitos y devoluciones»** con **Pactado**, **Pagado**, **Estado** y **Disponible**. Las filas **«Ingreso del depósito en Caja»** muestran cada parte del depósito registrada en Caja (por ejemplo un saldo en efectivo sin foto); son informativas y no suman de nuevo.',
         '**Paso 3 · Filtrar fechas:** usa **Desde** y **Hasta**.',
         '**Paso 4 · Soporte:** toca **Ver comprobante** en cada movimiento.',
         '**Paso 5 · Contrato:** toca **Ver contrato completo** para abrir el contrato.'
       ] },
       { type: 'steps', title: '📝 Aprobar la devolución del depósito', items: [
         '**Paso 1 · Recibir el vestido:** primero registra en el contrato que el vestido volvió. Si no, el botón queda gris («Primero recibe el vestido en el contrato»).',
-        '**Paso 2 · Abrir:** busca el contrato y toca **Aprobar devolución**. Se abre **«Aprobar devolución del depósito»**.',
+        '**Paso 2 · Abrir:** busca el contrato y toca **Aprobar devolución** (es el botón principal cuando el vestido ya volvió). Se abre **«Aprobar devolución del depósito»**.',
         '**Paso 3 · Monto:** revisa el **Monto a devolver al cliente (COP)**; viene con el saldo disponible.',
         '**Paso 4 · Descuento (si hay daño o multa):** escribe el **Descuento aplicado (COP)** y el **Motivo del descuento**, y baja el monto a devolver en ese mismo valor.',
         '**Paso 5 · Fecha y método:** elige la fecha y el **Método**: **Efectivo** o **Transferencia**.',
@@ -963,7 +963,7 @@ const MANUAL_DATA = [
         '**Paso 9 · Guardar:** toca **Enviar solicitud a Contabilidad** (transferencia) o **Registrar devolución en efectivo**.'
       ] },
       { type: 'steps', title: '📝 Pagar una solicitud de devolución (Contabilidad)', items: [
-        '**Paso 1 · Bandeja:** baja a **Solicitudes e historial de devoluciones** y deja el filtro en **Pendientes de pago**.',
+        '**Paso 1 · Bandeja:** toca la pestaña **Solicitudes (N pendientes)** y deja el filtro en **Pendientes de pago**.',
         '**Paso 2 · Abrir:** toca **Ver solicitud**. Si dice «FALTA INFORMACIÓN DE CUENTA», toca **Editar datos de devolución** y complétalos.',
         '**Paso 3 · Tomar:** toca **Tomar solicitud e iniciar pago**. Queda **En proceso de pago** a tu nombre.',
         '**Paso 4 · Transferir:** haz la transferencia en el banco.',
@@ -972,8 +972,8 @@ const MANUAL_DATA = [
         '**Otras acciones:** **Retomar pago a mi nombre** (si otra persona la tenía en proceso), **Cancelar solicitud** (con motivo, mientras está pendiente) y **EXPORTAR PENDIENTES A EXCEL**.'
       ] },
       { type: 'steps', title: '📝 Movimientos del día y desistimientos', items: [
-        '**Movimientos del día:** elige la **Fecha** y ve los ingresos y devoluciones de ese día con su comprobante. Es solo consulta.',
-        '**Desistimientos · Paso 1:** en **Desistimientos** busca el contrato cancelado con abonos y toca **Liquidar**.',
+        '**Movimientos del día:** toca esa pestaña, elige la **Fecha** y ve los ingresos y devoluciones de ese día con su comprobante. Es solo consulta.',
+        '**Desistimientos · Paso 1:** en la pestaña **Desistimientos** busca el contrato cancelado con abonos y toca **Liquidar**.',
         '**Desistimientos · Paso 2:** toca **Registrar devolución**, elige **Fecha**, **Medio** y cuenta, y sube el **Comprobante (foto o PDF)**. Sale de la caja de la sede; no es gasto.'
       ] },
       { type: 'warning', title: '⚠️ ¡Ojo con esto!', content: '**Todo pago de depósito lleva comprobante y cuenta**, y no puede pasar de lo que falta. **Solo se aprueba la devolución con el vestido recibido** en el contrato y con la casilla de revisión marcada. **El descuento siempre lleva motivo.** La devolución por transferencia la paga Contabilidad con el comprobante de salida.' },
