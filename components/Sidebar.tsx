@@ -1,7 +1,7 @@
 'use client';
 
 import { usePermissions } from '@/lib/use-permissions';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import UpcomingVisitsAlert from '@/components/UpcomingVisitsAlert';
 import PersonAttentionAlert from '@/components/PersonAttentionAlert';
@@ -26,6 +26,16 @@ interface SidebarProps {
 // Deposit and balance reminders live in the Inicio alert strip (DashboardAlerts), not in the menu.
 export default function Sidebar({ user, handleLogout, activePage }: SidebarProps) {
   const [isOpen, setIsOpen] = useState(false);
+  // Phones: the bottom-left alerts fold into one button; it shows only while some alert is visible.
+  const [avisosAbiertos, setAvisosAbiertos] = useState(false), [hayAvisos, setHayAvisos] = useState(false);
+  const avisosRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = avisosRef.current; if (!el) return;
+    const revisar = () => setHayAvisos(el.childElementCount > 0);
+    const o = new MutationObserver(revisar); o.observe(el, { childList: true });
+    const t = setTimeout(revisar, 0);
+    return () => { o.disconnect(); clearTimeout(t); };
+  }, []);
   const accountingOnly = isAccountingProfile(user);
   // Same rules as the route guard: role defaults plus the administrator's manual changes.
   const permissions = usePermissions(user?.id ? String(user.id) : null);
@@ -330,7 +340,9 @@ export default function Sidebar({ user, handleLogout, activePage }: SidebarProps
       </aside>
       {canSee('primeras-citas') && <UpcomingVisitsAlert />}
       {/* Bottom-left alerts stacked together, without gaps when one is hidden (first child = lowest); on desktop they sit right of the sidebar so «Cerrar sesión» stays reachable. */}
-      <div className="fixed bottom-4 left-4 lg:left-[17rem] z-[90] w-[min(22rem,calc(100vw-2rem))] flex flex-col-reverse gap-2">
+      {/* Phones: the alerts fold into one small «🔔 Avisos» button so they never cover buttons; on desktop they stay open. */}
+      {hayAvisos && <button type="button" onClick={() => setAvisosAbiertos(v => !v)} aria-expanded={avisosAbiertos} className="lg:hidden fixed bottom-4 left-4 z-[91] px-3 py-2 rounded-full bg-gray-900 text-white text-xs font-black shadow-lg">{avisosAbiertos ? '✕ Cerrar avisos' : '🔔 Avisos'}</button>}
+      <div ref={avisosRef} className={`fixed bottom-16 lg:bottom-4 left-4 lg:left-[17rem] z-[90] w-[min(22rem,calc(100vw-2rem))] flex-col-reverse gap-2 ${avisosAbiertos ? 'flex' : 'hidden'} lg:flex`}>
         {canSee('whatsapp') && <PersonAttentionAlert />}
         {canSee('pagos_fijos') && <FixedPaymentsAlert />}
         {canSee('contratos_laborales') && <ContractsAlert />}

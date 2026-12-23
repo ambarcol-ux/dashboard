@@ -38,8 +38,10 @@ export default function PuntoEquilibrio({desde,hasta}:{desde:string;hasta:string
    const programado=RUBROS.filter(x=>x.k!=='variables').reduce((a,x)=>a+Number(b[x.k]||0),0)+Number(b.otros||0);
    const fijos=Math.max(r.fijosReal,programado*meses),margen=r.ti>0?Math.max(0.05,1-r.variables/r.ti):1,pe=fijos>0?fijos/margen:0;
    const faltan=RUBROS.filter(x=>!(Number(b[x.k])>0)&&!(x.k==='variables'&&r.variables>0));
+   // Without payroll or rent the break-even is not real: show «Incompleto» instead of a misleading %.
+   const incompleto=faltan.some(x=>x.k==='nomina'||x.k==='arriendo');
    const ritmo=r.ti/transcurridos,dia=pe>0&&ritmo>0?Math.ceil(pe/ritmo):null;
-   return {...r,nombre:b.nombre,b,programado,fijos,pe,faltan,proyeccion:enCurso?ritmo*diasMes:r.ti,dia,ticket:r.contratos?r.valorContratos/r.contratos:0};});
+   return {...r,nombre:b.nombre,b,programado,fijos,pe,faltan,incompleto,proyeccion:enCurso?ritmo*diasMes:r.ti,dia,ticket:r.contratos?r.valorContratos/r.contratos:0};});
  },[rows,base,meses,transcurridos,diasMes,enCurso]);
  if(rows===null)return <p className="text-sm text-gray-400">Cargando…</p>;
  const sedes=filas.filter(f=>f.id),admin=filas.find(f=>!f.id);
@@ -47,22 +49,29 @@ export default function PuntoEquilibrio({desde,hasta}:{desde:string;hasta:string
   <div className="flex items-baseline justify-between gap-2 flex-wrap"><p className="text-xs font-black text-gray-500 uppercase tracking-widest">⚖️ Punto de equilibrio por sede</p>
    <p className="text-[11px] text-gray-500">{enCurso?`Día ${transcurridos} de ${diasMes}`:`${desde} a ${hasta}`}</p></div>
   {error&&<p role="alert" className="text-red-600 text-sm font-bold">{error}</p>}
-  <div className="overflow-x-auto"><table className="w-full text-sm">
+  <div className="sm:hidden space-y-2">{sedes.map(f=>{const av=f.pe>0?Math.round(f.ti/f.pe*100):0,ok=f.pe>0&&f.proyeccion>=f.pe,abre=abierta===f.nombre;
+   return <div key={f.nombre} className="rounded-2xl border"><button type="button" onClick={()=>setAbierta(abre?null:f.nombre)} className="w-full text-left p-3 space-y-1">
+    <p className="font-black flex justify-between gap-2">{f.nombre}{f.incompleto?<span className="text-xs font-bold text-gray-500">Incompleto · faltan {f.faltan.length} ▼</span>:<span className={`text-sm ${av>=100?'text-emerald-700':'text-amber-700'}`}>{av} % ▼</span>}</p>
+    <p className="text-sm flex justify-between"><span className="text-gray-500">Costo fijo</span><b>{f.fijos>0?cop(f.fijos):'Vacío'}</b></p>
+    <p className="text-sm flex justify-between"><span className="text-gray-500">Debe recibir · lleva</span><b>{f.pe>0?cop(f.pe):'—'} · {cop(f.ti)}</b></p>
+    {!f.incompleto&&f.pe>0&&<p className={`text-sm font-bold ${ok?'text-emerald-700':'text-rose-600'}`}>{enCurso?(ok?`Lo logra${f.dia&&f.dia<=diasMes?` el día ${f.dia}`:''}`:`Al ritmo actual faltarían ${cop(f.pe-f.proyeccion)}`):(f.ti>=f.pe?`Superó por ${cop(f.ti-f.pe)}`:`Faltaron ${cop(f.pe-f.ti)}`)}</p>}</button>
+    {abre&&<div className="p-3 pt-0"><Detalle f={f}/></div>}</div>;})}</div>
+  <div className="hidden sm:block overflow-x-auto"><table className="w-full text-sm whitespace-nowrap [&_td]:px-2 [&_th]:px-2">
    <thead><tr className="text-left text-[11px] uppercase text-gray-500"><th className="py-1">Sede</th><th className="text-right">Costo fijo</th><th className="text-right">Debe recibir</th><th className="text-right">Lleva</th><th className="text-right">Avance</th><th className="text-right">{enCurso?'Al cierre (ritmo)':'Resultado'}</th><th className="text-right">Contratos</th><th className="pl-3">Datos</th></tr></thead>
    <tbody>{sedes.map(f=>{const av=f.pe>0?Math.round(f.ti/f.pe*100):0,ok=f.pe>0&&f.proyeccion>=f.pe,abre=abierta===f.nombre;
     return [<tr key={f.nombre} className="border-t cursor-pointer hover:bg-gray-50" onClick={()=>setAbierta(abre?null:f.nombre)}>
      <td className="py-2 font-black">{f.nombre} <span className="text-xs text-gray-400">{abre?'▲':'▼'}</span></td>
      <td className="text-right">{f.fijos>0?cop(f.fijos):<span className="text-rose-600 font-bold">Vacío</span>}</td>
      <td className="text-right font-black">{f.pe>0?cop(f.pe):'—'}</td><td className="text-right">{cop(f.ti)}</td>
-     <td className="text-right"><span className={`font-black ${f.pe<=0?'text-gray-400':av>=100?'text-emerald-700':'text-amber-700'}`}>{f.pe>0?`${av} %`:'—'}</span></td>
-     <td className={`text-right font-bold ${f.pe<=0?'text-gray-400':ok?'text-emerald-700':'text-rose-600'}`}>{f.pe<=0?'—':enCurso?(ok?`Lo logra${f.dia&&f.dia<=diasMes?` (día ${f.dia})`:''}`:`Faltarían ${cop(f.pe-f.proyeccion)}`):(f.ti>=f.pe?`Superó por ${cop(f.ti-f.pe)}`:`Faltaron ${cop(f.pe-f.ti)}`)}</td>
+     <td className="text-right"><span className={`font-black ${f.pe<=0||f.incompleto?'text-gray-400':av>=100?'text-emerald-700':'text-amber-700'}`}>{f.incompleto?'Incompleto':f.pe>0?`${av} %`:'—'}</span></td>
+     <td className={`text-right font-bold ${f.pe<=0||f.incompleto?'text-gray-400':ok?'text-emerald-700':'text-rose-600'}`}>{f.incompleto?'Faltan datos':f.pe<=0?'—':enCurso?(ok?`Lo logra${f.dia&&f.dia<=diasMes?` (día ${f.dia})`:''}`:`Faltarían ${cop(f.pe-f.proyeccion)}`):(f.ti>=f.pe?`Superó por ${cop(f.ti-f.pe)}`:`Faltaron ${cop(f.pe-f.ti)}`)}</td>
      <td className="text-right">{f.contratos} / {f.pe>0&&f.ticket>0?Math.ceil(f.pe/f.ticket):'—'}</td>
      <td className="pl-3 text-xs">{f.faltan.length?<span className="text-rose-600 font-bold">✗ Faltan {f.faltan.length}</span>:<span className="text-emerald-700 font-bold">✓ Completo</span>}</td></tr>,
      abre&&<tr key={`${f.nombre}-d`} className="bg-gray-50"><td colSpan={8} className="p-3"><Detalle f={f}/></td></tr>];})}</tbody>
   </table></div>
   {admin&&<div className="rounded-xl border p-3 text-sm"><p className="font-black">Administración (gastos comunes: contadora, software, personal central)</p>
    <p className="text-xs text-gray-600">{admin.programado>0||admin.fijosReal>0?`Costo fijo ${cop(Math.max(admin.fijosReal,admin.programado*meses))}: se suma a lo que deben cubrir entre todas las sedes.`:'Vacío: carga en Pagos fijos (sin sede) los gastos comunes.'}</p></div>}
-  <p className="text-[11px] text-gray-500">Costo fijo = el mayor entre lo ya pagado en el periodo y lo programado (Nómina y Pagos fijos). Debe recibir = costo fijo ÷ (1 − gastos variables ÷ ingresos). Lleva = lo que entró a caja y bancos por ventas (sin depósitos). Toca una sede para ver qué está cargado y qué falta. Mientras falten datos, el equilibrio sale más bajo de lo real.</p>
+  <p className="text-[11px] text-gray-500">Costo fijo = el mayor entre lo ya pagado en el periodo y lo programado (Nómina y Pagos fijos). Debe recibir = costo fijo ÷ (1 − gastos variables ÷ ingresos). Lleva = lo que entró a caja y bancos por ventas (sin depósitos). Toca una sede para ver qué está cargado y qué falta. Si a una sede le falta la nómina o el arriendo, sale «Incompleto» en vez del porcentaje, porque el resultado no sería real.</p>
  </div>;
 }
 
