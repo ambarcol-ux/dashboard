@@ -834,11 +834,11 @@ const MANUAL_DATA = [
       ] },
       { type: 'steps', title: '📝 Pasar los abonos del ERP a la caja', items: [
         '**Paso 1 · Abrir el día:** en la pestaña **Caja del día** elige la **Sede** y la **Fecha** y toca **Actualizar**.',
-        '**Paso 2 · Ver el estado:** la franja de arriba dice **Caja abierta** o **Caja cerrada** (quién la cerró, a qué hora, cuánto contó y la diferencia).',
+        '**Paso 2 · Ver el estado:** la tarjeta de arriba dice **Caja abierta** o **Caja cerrada**, muestra en grande el **Efectivo esperado en caja** y trae los botones **+ Movimiento** y **Cerrar caja** (te llevan al formulario). Si está cerrada, debajo: contado, diferencia y quién la cerró. Los ingresos y egresos de todos los medios están en **Todos los medios** (toca para abrir). Las pestañas de arriba se deslizan y, en el celular, cada movimiento del día sale como una tarjeta.',
         '**Paso 3 · Abonos del día:** baja al recuadro **Registrados hoy en el ERP**. Ahí están los pagos de contratos que aún no están en la caja. No los vuelvas a escribir a mano.',
         '**Paso 4 · Medio y cuenta:** en cada pago elige el **medio** (si no lo trae) y la **Cuenta** donde llegó el dinero.',
         '**Paso 5 · Agregar:** toca **Agregar a la caja**. Cada pago entra una sola vez.',
-        '**Paso 6 · Abonos de días anteriores:** si sale el aviso amarillo **«abonos de contratos sin pasar a caja»**, ábrelo y toca **Arreglar** en el primero. La guía te lleva: si el día está cerrado, lo reabres; agregas cada abono con su cuenta y vuelves a cerrar. Al terminar toca **Ir al siguiente**.',
+        '**Paso 6 · Abonos de días anteriores:** todos los avisos del día están juntos en el recuadro **⚠️ Pendientes (N)**: tócalo para abrirlo (si no hay nada sale **✅ Sin pendientes en la caja**). Si ahí sale **«abonos de contratos sin pasar a caja»**, ábrelo y toca **Arreglar** en el primero. La guía te lleva: si el día está cerrado, lo reabres; agregas cada abono con su cuenta y vuelves a cerrar. Al terminar toca **Ir al siguiente**.',
         '**Depósitos y devoluciones de días anteriores:** si sale el aviso amarillo **«depósitos o devoluciones sin pasar a caja»**, ábrelo. Si el día está abierto, toca **Pasar a la caja**; si está cerrado, toca **Ir al día**, reábrelo, vuelve al aviso y toca **Pasar a la caja**, y cierra otra vez. Administración y contabilidad pueden tocar **No va en la caja** (con motivo) cuando ese dinero ya estaba en el conteo del día. No se envía nada a Siigo.',
         '**Abono con la fecha equivocada:** abre el abono desde el contrato y toca **Cambiar fecha**. Se mueve con su registro en la caja; si un día está cerrado, primero se reabre. Si el recibo ya estaba en Siigo, a Contabilidad le llega la acción para cambiar la fecha allá.',
         '**Paso 7 · Ingresos sin soporte:** si aparece **«ingresos sin soporte»**, toca **+ Adjuntar** en cada uno y sube la foto o el PDF del comprobante. Sin eso no deja cerrar la caja.'
@@ -876,7 +876,7 @@ const MANUAL_DATA = [
         '**Solo escala a administración** si el ERP no te deja hacerlo con estos pasos; cuéntale qué intentaste y el mensaje que salió.'
       ] },
       { type: 'steps', title: '📝 Cerrar la caja del día', items: [
-        '**Paso 1 · Pendientes:** revisa el recuadro **Pendientes de la sede** y resuelve lo que diga (toca **Ir al** día que indique).',
+        '**Paso 1 · Pendientes:** abre **⚠️ Pendientes (N)** y revisa **Pendientes de la sede**; resuelve lo que diga (toca **Ir al** día que indique).',
         '**Paso 2 · Esperado:** en **Cerrar caja** mira el **Efectivo esperado**: saldo inicial + ingresos en efectivo − egresos en efectivo (incluye depósitos recibidos o devueltos en efectivo).',
         '**Paso 3 · Contar billetes:** en **Conteo por billetes (obligatorio)** escribe cuántos hay de cada valor (**Billetes de $100.000** hasta **$1.000**). Pon 0 donde no haya.',
         '**Paso 4 · Monedas:** escribe el total en **Monedas (valor total)**. El ERP suma el **Efectivo contado**.',

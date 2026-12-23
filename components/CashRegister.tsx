@@ -1,7 +1,7 @@
 'use client';
 import MoneyInput from '@/components/MoneyInput';
 import ConfigSelect from '@/components/ConfigSelect';
-import {useCallback,useEffect,useRef,useState} from 'react';
+import {useCallback,useEffect,useRef,useState,type ReactNode} from 'react';
 import {RefreshCw,Lock,Unlock,Paperclip} from 'lucide-react';
 import {supabase} from '@/lib/supabase';
 import {ofrecerPagoFijo} from '@/lib/pagos-fijos-vincular';
@@ -170,25 +170,39 @@ export default function CashRegister({profile}:{profile:Profile}){
  return <>
   {tabs}
   {/* Hidden when empty; the store leader sees her store's requests while she has temporary accounting powers (private.lider_contable). */}
+  <Pendientes abrir={!!ver||guia}>
   <AnulacionesPago/>
   <div className={styles.toolbar} style={{marginBottom:18}}>
    <label>Sede<select value={sede} onChange={e=>{setLoading(true);setNotice('');setSede(e.target.value);}}>{seesAll&&<option value={ALL}>Todas las sedes</option>}{sites.map(s=><option key={s.sede_id} value={s.sede_id}>{s.sede}</option>)}</select></label>
    {sede===ALL&&<label>Desde<input type="date" max={fecha} value={desde} onChange={e=>{if(e.target.value){setLoading(true);setDesde(e.target.value);}}}/></label>}
    <label>{sede===ALL?'Hasta':'Fecha'}<input type="date" max={today} value={fecha} onChange={e=>{if(e.target.value){setLoading(true);setNotice('');setFecha(e.target.value);if(e.target.value<desde)setDesde(e.target.value);}}}/></label>
-   <button className={styles.button} onClick={refresh} disabled={loading}><RefreshCw size={14} style={{display:'inline',verticalAlign:'-2px'}}/> {loading?'Actualizando…':'Actualizar'}</button>
-   <DescargarReporte className="ml-auto" conSoportes={sede!==ALL} disabled={loading} reporte={()=>reporteCaja(sede,siteName,fecha,desde,day&&day.sede_id===sede&&day.fecha===fecha?day:null,sites)}/>
+   <button className={`${styles.button} ml-auto`} onClick={refresh} disabled={loading}><RefreshCw size={14} style={{display:'inline',verticalAlign:'-2px'}}/> {loading?'Actualizando…':'Actualizar'}</button>
+   <DescargarReporte conSoportes={sede!==ALL} disabled={loading} reporte={()=>reporteCaja(sede,siteName,fecha,desde,day&&day.sede_id===sede&&day.fecha===fecha?day:null,sites)}/>
   </div>
   {error&&<p role="alert" className={styles.error}>{error}</p>}
   {notice&&<p role="status" className={styles.notice}>{notice}</p>}
-  {guia&&sede!==ALL&&day&&day.sede_id===sede&&day.fecha===fecha?<GuiaAbonos day={day} pending={pending} onNext={irAbono} onClose={()=>setGuia(false)}/>
-   :<PendingPayments abierto={ver==='abonos'} rows={sede===ALL?pending:pending.filter(p=>p.sede_id===sede)} onOpen={irAbono}/>}
+  {!(guia&&sede!==ALL&&day&&day.sede_id===sede&&day.fecha===fecha)&&<PendingPayments abierto={ver==='abonos'} rows={sede===ALL?pending:pending.filter(p=>p.sede_id===sede)} onOpen={irAbono}/>}
   <DepositsNotInCash sedeId={sede===ALL?null:sede||null} finanzas={finanzas} version={day?`${day.fecha}:${day.movimientos.length}:${day.cierre?1:0}`:''} onDone={done}
    onIr={(s,f)=>{setLoading(true);setNotice('');setSede(s);setFecha(f);if(f<desde)setDesde(f);}}/>
-  {sede!==ALL&&day&&<SiigoAlDia sedeId={day.sede_id} fecha={day.fecha}/>}
   <NovedadesContables sedeId={sede===ALL?null:sede||null}/>
   {sede!==ALL&&day&&<CajaPendientes sedeId={day.sede_id} version={`${day.fecha}:${day.movimientos.length}:${day.cierre?1:0}`} onIr={f=>{setLoading(true);setNotice('');setFecha(f);}}/>}
+  </Pendientes>
+  {sede!==ALL&&day&&<SiigoAlDia sedeId={day.sede_id} fecha={day.fecha}/>}
+  {guia&&sede!==ALL&&day&&day.sede_id===sede&&day.fecha===fecha&&<GuiaAbonos day={day} pending={pending} onNext={irAbono} onClose={()=>setGuia(false)}/>}
   {sede===ALL?<AllSites rows={sites} loading={loading} onPick={id=>{setLoading(true);setSede(id);}}/>:day?<SiteDay key={`${day.sede_id}:${day.fecha}`} day={day} siteName={siteName} isAdmin={isAdmin} finanzas={finanzas} canFix={puedeCorregir} canReopen={puedeReabrir} onDone={done} onError={setError}/>:!error&&<p className={styles.empty}>{loading?'Cargando caja…':'No tienes una sede asignada para manejar caja.'}</p>}
  </>;
+}
+
+/** All the day's warnings in one box («⚠️ Pendientes (N)»), so the cash register itself is near the top. Each warning keeps its own button to fix it.
+ *  Opens by itself when the page was opened from a link (?ver=… or #novedades-contables) or during the guided flow. Hidden when nothing is pending. */
+function Pendientes({abrir,children}:{abrir:boolean;children:ReactNode}){
+ const ref=useRef<HTMLDivElement>(null),[n,setN]=useState(0);
+ const [abierto,setAbierto]=useState(()=>abrir||(typeof window!=='undefined'&&window.location.hash==='#novedades-contables'));
+ useEffect(()=>{const el=ref.current;if(!el)return;const contar=()=>setN(el.childElementCount);const o=new MutationObserver(contar);o.observe(el,{childList:true});const t=setTimeout(contar,0);return()=>{o.disconnect();clearTimeout(t);};},[]);
+ return <>{n===0&&<p role="status" className={styles.notice}>✅ Sin pendientes en la caja.</p>}<details open={abierto||abrir} onToggle={e=>setAbierto((e.target as HTMLDetailsElement).open)} className={styles.card} style={{borderColor:'#f59e0b',background:'#fffbeb',display:n?undefined:'none'}}>
+  <summary style={{cursor:'pointer',fontWeight:900}}>⚠️ Pendientes ({n}) <span className={styles.help}>· toca para {abierto||abrir?'cerrar':'ver y arreglar'}</span></summary>
+  <div ref={ref} style={{display:'grid',gap:12,marginTop:12}}>{children}</div>
+ </details></>;
 }
 
 function AllSites({rows,loading,onPick}:{rows:CashSiteSummary[];loading:boolean;onPick:(id:string)=>void}){
@@ -263,9 +277,14 @@ function SiteDay({day,siteName,isAdmin,finanzas,canFix,canReopen,onDone,onError}
  const annul=async(m:CashMovement)=>{const motivo=window.prompt(`Motivo para anular "${m.categoria} ${money(m.valor)}" (mínimo 5 caracteres)`);if(motivo===null)return;const {error}=await supabase.rpc('anular_movimiento_caja',{p_id:m.id,p_motivo:motivo});if(error)onError(error.message);else onDone('Movimiento anulado. Queda visible tachado con su motivo.');};
  return <>
   {day.inicio&&day.fecha<day.inicio&&<div className={`${styles.banner} ${styles.closed}`}>La caja de {siteName} empieza el {day.inicio}: este día es anterior y no cuenta.</div>}
-  <div className={`${styles.banner} ${open?styles.open:styles.closed}`}>
-   {open?<><Unlock size={16}/> <strong>Caja abierta</strong> · {siteName} · {day.fecha}{!day.puede_operar&&' · Solo consulta'}</>
-    :<><Lock size={16}/> <strong>Caja cerrada</strong> · {siteName} · {day.fecha} · por {day.cierre!.cerrado_por_nombre} a las {time(day.cierre!.cerrado_at)} · Contado {money(day.cierre!.contado)} · Diferencia <span className={styles.diff}>{money(day.cierre!.diferencia)}</span>{day.cierre!.observaciones&&` · ${day.cierre!.observaciones}`}</>}
+  {/* Day status first: open or closed, the expected cash in big, and the two main actions at hand. */}
+  <div className={`${styles.banner} ${open?styles.open:styles.closed}`} style={{display:'grid',gap:6}}>
+   <div style={{display:'flex',flexWrap:'wrap',alignItems:'center',gap:8}}>{open?<Unlock size={16}/>:<Lock size={16}/>}<strong>{open?'Caja abierta':'Caja cerrada'}</strong><span>· {siteName} · {day.fecha}{open&&!day.puede_operar&&' · Solo consulta'}</span></div>
+   <div><span style={{fontSize:12,fontWeight:700}}>Efectivo esperado en caja</span><strong style={{display:'block',fontSize:28,fontWeight:900}}>{money(open?esperado:day.cierre!.esperado)}</strong></div>
+   {!open&&<div style={{display:'grid',gap:2,fontSize:13}}><span>Contado: <b>{money(day.cierre!.contado)}</b> · Diferencia: <span className={styles.diff}>{money(day.cierre!.diferencia)}</span></span>
+    <span>Cerró {day.cierre!.cerrado_por_nombre} a las {time(day.cierre!.cerrado_at)}</span>{day.cierre!.observaciones&&<span>{day.cierre!.observaciones}</span>}</div>}
+   {canWork&&<div className={styles.actions}><button type="button" className={styles.button} onClick={()=>document.getElementById('paso-movimiento')?.scrollIntoView({behavior:'smooth',block:'start'})}>+ Movimiento</button>
+    <button type="button" className={`${styles.button} ${styles.primary}`} onClick={()=>document.getElementById('paso-cerrar')?.scrollIntoView({behavior:'smooth',block:'start'})}>Cerrar caja</button></div>}
   </div>
   {!open&&Number(day.cierre!.diferencia)!==0&&<CuadreAyuda sede={day.sede_id} fecha={day.fecha} diferencia={Number(day.cierre!.diferencia)}/>}
   {/* Por revisar: a previous day was corrected after this closing, so this day now starts with a different cash balance. */}
@@ -274,12 +293,11 @@ function SiteDay({day,siteName,isAdmin,finanzas,canFix,canReopen,onDone,onError}
    <div><span>Saldo inicial en efectivo</span><strong>{money(day.saldo_inicial)}</strong></div>
    <div><span>Ingresos en efectivo</span><strong className={styles.in}>{money(ie)}</strong></div>
    <div><span>Egresos en efectivo</span><strong className={styles.out}>{money(ee)}</strong></div>
-   <div><span>Efectivo esperado en caja</span><strong>{money(open?esperado:day.cierre!.esperado)}</strong></div>
-   <div><span>Ingresos (todos los medios)</span><strong className={styles.in}>{money(day.totales.ingresos)}</strong></div>
-   <div><span>Egresos (todos los medios)</span><strong className={styles.out}>{money(day.totales.egresos)}</strong></div>
    {Number(day.totales.base||0)>0&&<div><span>Base agregada hoy</span><strong>{money(Number(day.totales.base))}</strong><span>Cuenta en el efectivo esperado, no como venta</span></div>}
    {day.soportes&&day.soportes.pagos>0&&<div><span>Soportes de pagos</span><strong className={missing.length?styles.out:styles.in}>{day.soportes.con_soporte} de {day.soportes.pagos}</strong>{missing.length>0&&<span>{missing.length} pendiente{missing.length===1?'':'s'}</span>}</div>}
   </div>
+  <details className={styles.card} style={{padding:'12px 16px'}}><summary style={{cursor:'pointer',fontWeight:800,fontSize:14}}>Todos los medios (efectivo, bancos y otros) · ingresos <span className={styles.in}>{money(day.totales.ingresos)}</span> · egresos <span className={styles.out}>{money(day.totales.egresos)}</span></summary>
+   <p className={styles.help} style={{marginTop:8}}>Por medio: {Object.entries(day.totales.por_medio||{}).map(([m,v])=>`${m} +${money(Number(v.ingresos||0))} / −${money(Number(v.egresos||0))}`).join(' · ')||'—'}</p></details>
   {porCuenta.length>0&&<section className={styles.card}><h2>¿Dónde quedó el dinero de este día?</h2>
    <div className={styles.tableScroll}><table className={styles.table}><thead><tr><th>Cuenta</th><th>Entró</th><th>Salió</th><th>Neto</th></tr></thead>
     <tbody>{porCuenta.map(c=><tr key={c.cuenta_id||'sin'}><td><strong>{c.tipo==='efectivo'?'💵':c.tipo?'🏦':'❔'} {c.cuenta}</strong>{!c.cuenta_id&&<small>{canFix?'Usa “Editar” para indicar a qué cuenta llegó.':'Pide a un administrador que indique la cuenta.'}</small>}</td>
@@ -288,20 +306,20 @@ function SiteDay({day,siteName,isAdmin,finanzas,canFix,canReopen,onDone,onError}
   </section>}
   {missing.length>0&&<MissingSupports day={day} missing={missing} canAttach={open&&(day.puede_operar||isAdmin)} onDone={onDone} onError={onError}/>}
   <section className={styles.card}><h2>Movimientos del día</h2><p>{active.length} movimiento{active.length===1?'':'s'} · Por medio: {Object.entries(day.totales.por_medio||{}).map(([m,v])=>`${m} +${money(Number(v.ingresos||0))} / −${money(Number(v.egresos||0))}`).join(' · ')||'sin movimientos'}</p>
-   <div className={styles.tableScroll}><table className={styles.table}><thead><tr><th>Hora</th><th>Tipo</th><th>Categoría / detalle</th><th>Medio</th><th>Cuenta</th><th>Valor</th><th>Registró</th><th>Comprobante / soporte</th>{(canWork||canEdit)&&<th></th>}</tr></thead>
+   <div className={styles.tableScroll}><table className={`${styles.table} ${styles.cardsMobile}`}><thead><tr><th>Hora</th><th>Tipo</th><th>Categoría / detalle</th><th>Medio</th><th>Cuenta</th><th>Valor</th><th>Registró</th><th>Comprobante / soporte</th>{(canWork||canEdit)&&<th></th>}</tr></thead>
     <tbody>{day.movimientos.map(m=><tr key={m.id} className={m.anulado_at?styles.annulled:''}>
-     <td>{time(m.created_at)}</td>
-     <td><span className={`${styles.badge} ${m.tipo==='ingreso'?styles.badgeIn:styles.badgeOut}`}>{m.tipo==='ingreso'?'Ingreso':'Egreso'}</span></td>
-     <td><strong>{m.categoria}</strong>{m.numero_contrato&&<small>{m.numero_contrato} · {m.cliente}</small>}{m.descripcion&&<small>{m.descripcion}</small>}{m.anulado_at&&<small>Anulado por {m.anulado_por}: {m.motivo_anulacion}</small>}{(m.ediciones||[]).map((e,i)=><small key={i} title={editSummary(e,money).join('\n')}>✎ Editado por {e.usuario} el {new Date(e.created_at).toLocaleString('es-CO',{timeZone:'America/Bogota',dateStyle:'short',timeStyle:'short'})}: {editSummary(e,money).join(' · ')} — {e.motivo}</small>)}{compras[m.id]&&(()=>{const c=compras[m.id];return <small style={{display:'block'}}>
+     <td data-label="Hora">{time(m.created_at)}</td>
+     <td data-label="Tipo"><span className={`${styles.badge} ${m.tipo==='ingreso'?styles.badgeIn:styles.badgeOut}`}>{m.tipo==='ingreso'?'Ingreso':'Egreso'}</span></td>
+     <td data-label="Detalle"><strong>{m.categoria}</strong>{m.numero_contrato&&<small>{m.numero_contrato} · {m.cliente}</small>}{m.descripcion&&<small>{m.descripcion}</small>}{m.anulado_at&&<small>Anulado por {m.anulado_por}: {m.motivo_anulacion}</small>}{(m.ediciones||[]).map((e,i)=><small key={i} title={editSummary(e,money).join('\n')}>✎ Editado por {e.usuario} el {new Date(e.created_at).toLocaleString('es-CO',{timeZone:'America/Bogota',dateStyle:'short',timeStyle:'short'})}: {editSummary(e,money).join(' · ')} — {e.motivo}</small>)}{compras[m.id]&&(()=>{const c=compras[m.id];return <small style={{display:'block'}}>
       <span className={`${styles.badge} ${c.estado==='error'?styles.badgeWarn:''}`}>{c.estado==='enviado'?`Siigo: enviado ${c.numero||''} ✓`:c.estado==='error'?'Siigo: error':c.retenido?'Siigo: retenido por contabilidad':'Siigo: en cola'}</span>
       {c.estado!=='enviado'&&c.error&&<span style={{display:'block'}}>{c.error}</span>}
       {c.estado!=='enviado'&&<span style={{display:'flex',gap:6,marginTop:4}}><button className={styles.button} onClick={()=>setCompra(m)}>Corregir</button>
        {finanzas&&<button className={styles.button} onClick={()=>void siigoAccion('siigo_compra_retener',{p_doc:c.id,p_retener:!c.retenido},c.retenido?'Liberado: se envía a Siigo.':'Retenido: no se envía hasta que lo liberes.')}>{c.retenido?'Liberar':'Retener'}</button>}
        <button className={`${styles.button} ${styles.danger}`} onClick={()=>{if(confirm('¿Quitar este gasto de la cola de Siigo?'))void siigoAccion('siigo_compra_quitar',{p_doc:c.id},'Quitado de la cola de Siigo.');}}>Quitar</button></span>}
      </small>;})()}</td>
-     <td>{m.medio}</td><td>{m.cuenta||<span className={`${styles.badge} ${styles.badgeWarn}`}>Sin cuenta</span>}</td><td className={m.tipo==='ingreso'?styles.in:styles.out}>{m.tipo==='ingreso'?'+':'−'}{money(m.valor)}</td><td>{m.usuario}</td>
-     <td>{m.origen==='pago'?<SupportCell soportes={m.soportes} historico={m.soporte_historico} onError={onError}/>:m.comprobante_path?<button className={styles.button} onClick={()=>void openReceipt(m.comprobante_path!)}><Paperclip size={12} style={{display:'inline'}}/> Ver</button>:'—'}</td>
-     {(canWork||canEdit)&&<td>{!m.anulado_at&&<div style={{display:'flex',gap:6}}>{canEdit&&<button className={styles.button} onClick={()=>setEditing(m)}>Editar</button>}{siigoOn&&m.tipo==='egreso'&&(compras[m.id]?null:<button className={styles.button} onClick={()=>setCompra(m)}>Siigo</button>)}{canWork&&<button className={`${styles.button} ${styles.danger}`} onClick={()=>void annul(m)}>Anular</button>}</div>}</td>}
+     <td data-label="Medio">{m.medio}</td><td data-label="Cuenta">{m.cuenta||<span className={`${styles.badge} ${styles.badgeWarn}`}>Sin cuenta</span>}</td><td data-label="Valor" className={m.tipo==='ingreso'?styles.in:styles.out}>{m.tipo==='ingreso'?'+':'−'}{money(m.valor)}</td><td data-label="Registró">{m.usuario}</td>
+     <td data-label="Soporte">{m.origen==='pago'?<SupportCell soportes={m.soportes} historico={m.soporte_historico} onError={onError}/>:m.comprobante_path?<button className={styles.button} onClick={()=>void openReceipt(m.comprobante_path!)}><Paperclip size={12} style={{display:'inline'}}/> Ver</button>:'—'}</td>
+     {(canWork||canEdit)&&<td data-label="">{!m.anulado_at&&<div style={{display:'flex',flexWrap:'wrap',gap:6}}>{canEdit&&<button className={styles.button} onClick={()=>setEditing(m)}>Editar</button>}{siigoOn&&m.tipo==='egreso'&&(compras[m.id]?null:<button className={styles.button} onClick={()=>setCompra(m)}>Siigo</button>)}{canWork&&<button className={`${styles.button} ${styles.danger}`} onClick={()=>void annul(m)}>Anular</button>}</div>}</td>}
     </tr>)}</tbody></table></div>
    {!day.movimientos.length&&<p className={styles.empty}>No hay movimientos registrados este día.</p>}
    {compra&&<SiigoCompra existente={(compras[compra.id]?.datos||null) as never} movimiento={{id:compra.id,sede_id:day.sede_id,valor:Number(compra.valor),descripcion:compra.descripcion,categoria:compra.categoria}} onClose={()=>setCompra(null)} onDone={m=>{setRecarga(x=>x+1);onDone(m);}}/>}
@@ -372,7 +390,7 @@ function NewMovement({day,onDone}:{day:CashDay;onDone:(m:string)=>void}){
    onDone(`${tipo==='ingreso'?'Ingreso':'Egreso'} registrado.${pf?' '+pf:''}`);
   }catch(err){setError(errorText(err,'No se pudo registrar.'));}finally{setSaving(false);}
  };
- return <section className={styles.card}><h2>Nuevo movimiento</h2><p>Ingresos y egresos de la sede. Los egresos requieren comprobante.</p>
+ return <section id="paso-movimiento" className={styles.card} style={{scrollMarginTop:80}}><h2>Nuevo movimiento</h2><p>Ingresos y egresos de la sede. Los egresos requieren comprobante.</p>
   <button type="button" className={styles.button} style={{marginBottom:12}} onClick={()=>{setTipo('ingreso');setCategoria(CASH_BASE);setMedio('Efectivo');setCuenta('');}}>+ Agregar base de caja</button>
   {categoria===CASH_BASE&&<p className={styles.help}>Base de caja: efectivo que se pone en la caja para trabajar el día, aunque no se sepa de dónde salió. No necesita soporte y no cuenta como venta.</p>}
   <form className={styles.form} onSubmit={submit}><fieldset disabled={saving} style={{border:0,padding:0,margin:0,display:'grid',gap:12}}>
