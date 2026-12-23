@@ -1104,7 +1104,7 @@ const MANUAL_DATA = [
         '**Paso 2 · Fechas:** elige **Desde** y **Hasta** (por defecto, el mes en curso).',
         '**Paso 3 · Totales:** mira **Ingresos**, **Gastos**, **Utilidad** y **Margen**.',
         '**Paso 4 · Por sede:** toca una sede para ver el detalle por concepto.',
-        '**Paso 5 · Punto de equilibrio:** mira **Gastos fijos**, **Equilibrio**, **Resultado** y **Contratos hechos / necesarios** de cada sede.',
+        '**Paso 5 · Punto de equilibrio por sede:** mira **Costo fijo**, **Debe recibir**, **Lleva**, **Avance** y **Al cierre (ritmo)**: si la sede lo logra este mes y qué día. **Datos** marca ✓ Completo o ✗ Faltan N: toca la sede y verás cada rubro (nómina, seguridad social, arriendo, servicios, internet, pauta, gastos del mes) con su valor o el botón para cargarlo donde corresponde (Nómina, Pagos fijos o Gastos). El costo fijo toma el mayor entre lo ya pagado y lo programado; se completa solo a medida que cada sede llena sus datos.',
         '**Paso 6 · Fuente (contabilidad y administración):** en **Fuente** cambia entre **ERP (caja y gastos)** y **Siigo (facturas y compras)**.',
         '**Paso 7 · Trazabilidad de ventas:** con la fuente Siigo ves por sede **Vendido**, **Abonos ERP**, **Facturado Siigo**, **Cobrado Siigo** y **Sin rastro**.',
         '**Qué no cuenta:** depósitos en garantía, base de caja, consignaciones, dinero entre sedes o socios ni retiros de utilidades. Lo retenido de un depósito por daños sí cuenta como ingreso.'
