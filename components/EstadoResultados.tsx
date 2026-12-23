@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useMemo,useState} from 'react';
 import {supabase} from '@/lib/supabase';
+import PuntoEquilibrio from '@/components/PuntoEquilibrio';
 
 type Linea={sede_id:string|null;sede:string;grupo:'ingreso'|'gasto'|'dato';concepto:string;valor:number;costo:'fijo'|'variable'|null};
 type Sede={sede:string;sede_id:string|null;ingresos:Linea[];gastos:Linea[];ti:number;tg:number;fijos:number;variables:number;contratos:number;valorContratos:number;inventario:number};
@@ -37,7 +38,7 @@ export default function EstadoResultados({desde,hasta,finanzas=false}:{desde:str
    <div><p className="text-xs font-black text-red-600 mb-1">Gastos · {s.sede}</p>{s.gastos.length?s.gastos.map(l=><p key={l.concepto} className="text-sm flex justify-between border-b py-1"><span>{l.concepto} <span className="text-[10px] font-bold text-gray-400 uppercase">{l.costo}</span></span><b>{cop(Number(l.valor))}</b></p>):<p className="text-sm text-amber-700 font-bold">No hay gastos registrados: la utilidad sale inflada.</p>}</div>
   </div>)}
   {fuente==='siigo'&&sedes.some(s=>s.inventario>0)&&<p className="text-xs text-gray-500">Compra de vestidos (inventario, no es gasto): {sedes.filter(s=>s.inventario>0).map(s=>`${s.sede} ${cop(s.inventario)}`).join(' · ')}</p>}
-  <Equilibrio sedes={sedes.filter(s=>s.sede_id)}/>
+  {fuente==='siigo'?<Equilibrio sedes={sedes.filter(s=>s.sede_id)}/>:<PuntoEquilibrio desde={desde} hasta={hasta}/>}
   {fuente==='siigo'&&<TrazaVentas desde={desde} hasta={hasta}/>}
   <p className="text-xs text-gray-500">Toca una sede para ver el detalle. Ingresos: pagos de contratos, ventas y demás ingresos de caja, más lo retenido de depósitos por daños (sin depósitos en garantía, base de caja ni dinero entre sedes o socios). Gastos: egresos de caja, gastos registrados, pagos fijos y pagos a proveedores (sin devoluciones de depósito, consignaciones al banco ni retiros de utilidades). Es lo registrado en el ERP: si una sede no carga sus gastos, su utilidad sale más alta de lo real.</p>
  </div>;

@@ -266,7 +266,7 @@ export const PROTOCOLOS=[
    '**Paso 1 · Abrir:** entra a **Finanzas › Gastos, entre sedes y socios › Estado de resultados**.',
    '**Paso 2 · Fechas:** elige el periodo (por defecto, el mes en curso).',
    '**Paso 3 · Leer por sede:** mira **Ingresos**, **Gastos**, **Utilidad** y **Margen**. Toca una sede para ver el detalle por concepto.',
-   '**Paso 4 · Punto de equilibrio:** abajo ves cuánto debe recibir cada sede para cubrir sus gastos fijos, si lo **supera** o cuánto le **falta**, y cuántos contratos necesita.',
+   '**Paso 4 · Punto de equilibrio:** abajo ves cuánto debe recibir cada sede para cubrir sus costos fijos, cuánto lleva, si al ritmo actual lo logra este mes y cuántos contratos necesita. En **Datos** toca tu sede: lo que dice **✗ Falta** se carga en Nómina, Pagos fijos o Gastos con el botón que aparece ahí.',
    '**Paso 5 · Fuente Siigo (administración y contabilidad):** cambia la **Fuente** a **Siigo (facturas y compras)** para ver lo facturado y las compras de Siigo desde abril.',
    '**Paso 6 · Trazabilidad de ventas:** con la fuente Siigo, abajo ves por sede lo vendido, los abonos del ERP, lo facturado y cobrado en Siigo y lo **sin rastro**. Toca la sede para revisar los contratos uno por uno.',
    '**Qué no cuenta:** depósitos en garantía, base de caja, consignaciones, dinero entre sedes o socios ni retiros de utilidades. Lo retenido de un depósito por daños sí cuenta como ingreso.',
