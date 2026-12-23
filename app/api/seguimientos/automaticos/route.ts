@@ -1,7 +1,8 @@
 import {createClient} from '@supabase/supabase-js';
 import {authorizedVisitWorker} from '@/lib/first-visit-worker-config';
 import {loadWhatsappSettings} from '@/lib/whatsapp-config';
-import {conversationFor,sendBestFollowup,sendExpertFollowup} from '@/lib/whatsapp-inbox';
+import {conversationFor,sendBestFollowup,sendClosingFollowup,sendExpertFollowup} from '@/lib/whatsapp-inbox';
+import {availabilityAnswer} from '@/lib/dress-availability';
 import {PROMO_FIELDS,promoForGreeting,type Promotion} from '@/lib/promotions';
 import {whatsappPhone} from '@/lib/first-visit-links';
 export const dynamic='force-dynamic';
@@ -35,8 +36,21 @@ export async function POST(request:Request){
    const quien=c.asesora_id||c.responsable_id;
    const {data:pf}=quien?await db.from('profiles').select('nombre').eq('id',quien).maybeSingle():{data:null};
    const asesora=String((pf as {nombre?:string}|null)?.nombre||'').trim().split(/\s+/)[0]||null;
-   const experto=await sendExpertFollowup(settings,phone,{nombre,asesora,sede,etapa:e.etapa,motivo:e.motivo,favoritos:c.favoritos||[],decide:c.quien_decide||null,fechaEvento:e.fecha_evento});
-   const {waId,texto}=experto||await sendBestFollowup(settings,phone,nombre,sede,promo),now=new Date().toISOString();
+   // Her first favorite still free on her event date (real availability): the strongest reason to write.
+   const fav=(c.favoritos||[])[0];
+   let favoritoLibre=false;
+   if(fav&&e.fecha_evento&&e.tipo!=='no_asistida'){
+    const {data:v}=await db.from('vestidos').select('id').eq('codigo',fav).eq('archivado',false).order('id').limit(5);
+    const lista=(v||[]) as {id:string}[],uno=lista.length===1?lista[0].id:null;
+    const r=uno?await availabilityAnswer(db as never,{fecha:e.fecha_evento,vestidoId:uno}).catch(()=>null):null;
+    favoritoLibre=!!r&&'disponible' in r&&r.disponible;
+   }
+   // Last stage: the closing message. Before that, the expert message; else the plain one. The promotion goes only to who did not come
+   // (with who came, the personal message answers better than the discount).
+   const ultima=e.total>=2&&e.etapa>=e.total;
+   const experto=(ultima?await sendClosingFollowup(settings,phone,nombre,sede):null)
+    ||await sendExpertFollowup(settings,phone,{nombre,asesora,sede,etapa:e.etapa,motivo:e.motivo,favoritos:c.favoritos||[],decide:c.quien_decide||null,fechaEvento:e.fecha_evento,tipo:e.tipo,total:e.total,favoritoLibre});
+   const {waId,texto}=experto||await sendBestFollowup(settings,phone,nombre,sede,e.tipo==='no_asistida'?promo:null),now=new Date().toISOString();
    // Mirrored in the inbox: when she answers, the AI knows why we wrote and continues the conversation.
    const conv=await conversationFor(db,phone,e.nombre);
    await db.from('whatsapp_mensajes').insert({conversacion_id:conv.id,wa_id:waId,direccion:'saliente',origen:'ia',tipo:'template',texto,estado:'sent',created_at:now});

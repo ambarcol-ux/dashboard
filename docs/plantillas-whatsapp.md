@@ -361,3 +361,14 @@ Hola {{1}} 💛 Ámbar Couture {{2}} registró tu pago de {{3}} en {{4}} para el
 Hola {{1}} 💛 Ámbar Couture {{2}} registró tu depósito en garantía de {{3}} en {{4}} para el contrato {{5}}. Se devuelve al terminar el alquiler según tu contrato. Si no reconoces este valor, responde este mensaje.
 Hola {{1}} 💛 Ámbar Couture {{2}} registró la devolución de tu depósito por {{3}} en {{4}} del contrato {{5}}. Si no la recibiste o el valor no es correcto, responde este mensaje.
 ```
+
+## Seguimiento: vestido libre para su fecha y mensaje de cierre (23/12/2026)
+Se crean desde Integraciones › WhatsApp › Crear plantillas. Mientras Meta no las apruebe, el seguimiento sigue con los mensajes actuales.
+`ambar_seg_disponible` (Marketing, botones Separarlo · Ver más vestidos · No, gracias). Solo sale si el ERP comprueba que su favorito sigue libre para su fecha:
+```
+Hola {{1}} 💛 Soy {{2}}, tu asesora de Ámbar Couture {{3}}. Revisé la agenda: el vestido {{4}} que te mediste sigue libre para el {{5}}. Cuando otra clienta lo separa para esa fecha ya no podemos guardártelo. ¿Te lo separo?
+```
+`ambar_seg_cierre` (Marketing, botones Sí, ayúdame · Ya lo resolví). Último intento de cada seguimiento:
+```
+Hola {{1}} 💛 Te escribimos de Ámbar Couture {{2}}. No queremos llenarte de mensajes 🙏 ¿Ya resolviste tu vestido o todavía te ayudamos a encontrarlo?
+```
