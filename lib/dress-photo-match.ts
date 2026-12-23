@@ -1,3 +1,4 @@
+import {todasLasFilas} from '@/lib/todas-las-filas';
 import Anthropic from '@anthropic-ai/sdk';
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {isPublicCatalogDress,type CatalogDress} from './catalog-public';
@@ -19,7 +20,7 @@ export const mainPhoto=(d:CatalogDress)=>[d.foto_frente,d.imagen_url,d.foto_espa
 /** Describes the photos of visible dresses that have no description yet (or whose photo changed). Returns how many were described. */
 export async function describeDressPhotos(db:SupabaseClient,limit=25){
  const [{data:dresses},{data:done}]=await Promise.all([
-  db.from('vestidos').select(COLS+',silueta,corpino,escote,mangas,detalles,tela').eq('archivado',false),
+  todasLasFilas(()=>db.from('vestidos').select(COLS+',silueta,corpino,escote,mangas,detalles,tela').eq('archivado',false).order('id')),
   db.from('vestidos_ia_fotos').select('vestido_id,foto_url,estilo_at'),
  ]);
  const have=new Map(((done||[]) as {vestido_id:string;foto_url:string;estilo_at:string|null}[]).map(r=>[r.vestido_id,r]));
@@ -53,7 +54,7 @@ const PICK={type:'object',additionalProperties:false,required:['candidatos'],pro
 export async function inventoryCandidates(db:SupabaseClient,photos:Anthropic.ContentBlockParam[]):Promise<Anthropic.ContentBlockParam[]>{
  if(!photos.length)return [];
  const [{data:dresses},{data:desc},{data:sites},{data:types}]=await Promise.all([
-  db.from('vestidos').select(COLS).eq('archivado',false),
+  todasLasFilas(()=>db.from('vestidos').select(COLS).eq('archivado',false).order('id')),
   db.from('vestidos_ia_fotos').select('vestido_id,foto_url,descripcion'),
   db.from('sedes').select('id,nombre'),
   db.from('clasificaciones_vestido').select('id,nombre'),

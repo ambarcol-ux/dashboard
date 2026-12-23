@@ -14,13 +14,15 @@ import {usePermissions} from '@/lib/use-permissions';
 import FirstVisitContactEdit from '@/components/FirstVisitContactEdit';
 import FirstVisitOrigin from '@/components/FirstVisitOrigin';
 import {emptyConfig,fieldState,loadModuleConfig,minChars} from '@/lib/module-config';
+import {todasLasFilas} from '@/lib/todas-las-filas';
 
 type SegInfo={proximo?:string;ultimo?:string;hechos:number;asignado?:string|null};
 const todayCO=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Bogota'}).format(new Date());
 /** Next follow-up, last registration, registered count and assignee of each visit. */
 async function loadSegInfo(ids:string[]):Promise<Record<string,SegInfo>>{
  const out:Record<string,SegInfo>={};if(!ids.length)return out;
- const {data}=await supabase.from('primeras_citas_seguimientos').select('cita_id,fecha,realizado_at,resultado,anulado_at,asignado_a').in('cita_id',ids);
+ // In groups of visits and pages of 1000 rows: a single read is cut at 1000 rows and hid pending follow-ups (23/12/2026).
+ const data:unknown[]=[];for(let i=0;i<ids.length;i+=150){const r=await todasLasFilas(()=>supabase.from('primeras_citas_seguimientos').select('cita_id,fecha,realizado_at,resultado,anulado_at,asignado_a').in('cita_id',ids.slice(i,i+150)).order('id'));data.push(...r.data);}
  for(const s of (data||[]) as {cita_id:string;fecha:string;realizado_at:string|null;resultado:string|null;anulado_at:string|null;asignado_a:string|null}[]){const o=(out[s.cita_id]||={hechos:0});
   if(!s.realizado_at&&!s.anulado_at){if(!o.proximo||s.fecha<o.proximo){o.proximo=s.fecha;o.asignado=s.asignado_a;}}
   if(s.realizado_at){o.hechos++;const d=s.realizado_at.slice(0,10);if(!o.ultimo||d>o.ultimo.slice(0,10))o.ultimo=`${d} · ${s.resultado||'Realizado'}`;}

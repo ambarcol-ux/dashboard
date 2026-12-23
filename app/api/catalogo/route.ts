@@ -1,3 +1,4 @@
+import {todasLasFilas} from '@/lib/todas-las-filas';
 import {createHmac} from 'node:crypto';
 import {isPublicCatalogDress} from '@/lib/catalog-public';
 import {publicServerClient,publicReply,UUID_RE} from '@/lib/public-db';
@@ -25,11 +26,12 @@ export async function GET(request:Request){
     c=n||(await db.from('catalogos_publicos').select('titulo,clasificacion_id,categoria,sede_id,activo,sin_precios').eq('ruta',ruta).maybeSingle()).data;}
   }
   if(!c||!c.activo)return publicReply({error:'Este catálogo ya no está disponible.'},404);
-  let q=db.from('vestidos').select('codigo,nombre,talla,color,precio_sugerido,precio_venta,para_alquiler,categoria,estado,foto_frente,foto_espalda,foto_detalle,imagen_url,clasificaciones_vestido(nombre)').eq('archivado',false).order('precio_sugerido');
-  if(c.clasificacion_id)q=q.eq('clasificacion_id',c.clasificacion_id);
-  if(c.categoria)q=q.eq('categoria',c.categoria);
-  if(c.sede_id)q=q.eq('sede_actual_id',c.sede_id);
-  const {data,error}=await q;
+  const {data,error}=await todasLasFilas(()=>{
+   let q=db.from('vestidos').select('codigo,nombre,talla,color,precio_sugerido,precio_venta,para_alquiler,categoria,estado,foto_frente,foto_espalda,foto_detalle,imagen_url,clasificaciones_vestido(nombre)').eq('archivado',false).order('precio_sugerido');
+   if(c.clasificacion_id)q=q.eq('clasificacion_id',c.clasificacion_id);
+   if(c.categoria)q=q.eq('categoria',c.categoria);
+   if(c.sede_id)q=q.eq('sede_actual_id',c.sede_id);
+   return q.order('id');});
   if(error)return publicReply({error:'El servicio no está disponible.'},503);
   // Only dresses ready to rent: with photo, rental price and marked for rent (see lib/catalog-public).
   // The internal description is not sent to customers (only code, type, size, color, rental and sale price, and photos).

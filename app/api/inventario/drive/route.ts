@@ -1,3 +1,4 @@
+import {todasLasFilas} from '@/lib/todas-las-filas';
 import {createClient} from '@supabase/supabase-js';
 import sharp from 'sharp';
 import {miniPath} from '@/lib/dress-photos';
@@ -34,7 +35,7 @@ export async function POST(request:Request){
  }
 
  const files=(Array.isArray(body.archivos)?body.archivos:[]).slice(0,BATCH).filter(f=>/^[A-Za-z0-9_-]{10,}$/.test(String(f?.id)));
- const {data:dresses,error:de}=await db.from('vestidos').select('id,codigo,nombre,color,precio_sugerido,foto_frente,foto_espalda,foto_detalle,sede_actual_id,clasificacion_id,categoria').eq('archivado',false);
+ const {data:dresses,error:de}=await todasLasFilas(()=>db.from('vestidos').select('id,codigo,nombre,color,precio_sugerido,foto_frente,foto_espalda,foto_detalle,sede_actual_id,clasificacion_id,categoria').eq('archivado',false).order('id'));
  if(de)return reply({error:'No se pudo leer el inventario.'},500);
  // Only the dresses of the chosen sede (required) and, if given, type and category receive photos: never across sedes.
  const sede=/^[0-9a-f-]{36}$/i.test(String(body.sede||''))?String(body.sede):'';

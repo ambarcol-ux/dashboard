@@ -1,4 +1,5 @@
 'use client';
+import {todasLasFilas} from '@/lib/todas-las-filas';
 import {useEffect,useMemo,useState} from 'react';
 import {supabase} from '@/lib/supabase';
 import {toExcelCsv} from '@/lib/inventory';
@@ -33,8 +34,8 @@ export default function InventoryRotation(){
  const [rows,setRows]=useState<Row[]|null>(null),[error,setError]=useState(''),[filtro,setFiltro]=useState<Filtro>('nunca'),[sede,setSede]=useState(''),[tipo,setTipo]=useState(''),[q,setQ]=useState('');
  // Cost and return of each dress (rotacion_vestidos_retorno): what its contracts produced against what it cost.
  const [ret,setRet]=useState<Record<string,{costo:number|null;ingresos:number;retorno:number|null}>>({});
- useEffect(()=>{let vivo=true;void supabase.rpc('rotacion_vestidos_retorno').then(({data})=>{if(vivo)setRet(Object.fromEntries(((data||[]) as {id:string;costo:number|null;ingresos:number;retorno:number|null}[]).map(x=>[x.id,x])));});return()=>{vivo=false;};},[]);
- useEffect(()=>{let vivo=true;void supabase.rpc('rotacion_vestidos').then(({data,error:e})=>{if(!vivo)return;if(e)setError(e.message);else setRows((data||[]) as Row[]);});return()=>{vivo=false;};},[]);
+ useEffect(()=>{let vivo=true;void todasLasFilas(()=>supabase.rpc('rotacion_vestidos_retorno').order('id')).then(({data})=>{if(vivo)setRet(Object.fromEntries(((data||[]) as {id:string;costo:number|null;ingresos:number;retorno:number|null}[]).map(x=>[x.id,x])));});return()=>{vivo=false;};},[]);
+ useEffect(()=>{let vivo=true;void todasLasFilas(()=>supabase.rpc('rotacion_vestidos').order('id')).then(({data,error:e})=>{if(!vivo)return;if(e)setError(e.message);else setRows((data||[]) as Row[]);});return()=>{vivo=false;};},[]);
  const lista=useMemo(()=>rows||[],[rows]);
  // Demand per store and type: rentals per dress. Used to suggest transfers from stores where a type does not move.
  const demanda=useMemo(()=>{

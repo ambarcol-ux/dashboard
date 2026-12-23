@@ -1,4 +1,5 @@
 'use client';
+import {todasLasFilas} from '@/lib/todas-las-filas';
 import DressThumb from '@/components/DressThumb';
 import { createPortal } from 'react-dom';
 import { downloadCatalogPdf } from '@/lib/dress-catalog-pdf';
@@ -279,10 +280,10 @@ export default function InventoryPage() {
 
     // 2. FETCH VESTIDOS
     try {
-      const { data, error } = await supabase
+      const { data, error } = await todasLasFilas(() => supabase
         .from('vestidos')
         .select('id, codigo, nombre, talla, color, sede_principal_id, sede_actual_id, estado, precio_sugerido, precio_venta, costo_compra, para_alquiler, para_venta, stock_total, clasificacion_id, categoria, archivado, archivado_at, motivo_archivo, qr_token, imagen_url, foto_frente, foto_espalda, foto_detalle, silueta, corpino, escote, mangas, detalles, tela')
-        .order('codigo', { ascending: true });
+        .order('codigo', { ascending: true }).order('id'));
       
       if (error) {
         console.error('Error Vestidos detallado:', JSON.stringify(error, null, 2));

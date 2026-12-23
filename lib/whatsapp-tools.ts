@@ -1,3 +1,4 @@
+import {todasLasFilas} from '@/lib/todas-las-filas';
 import type Anthropic from '@anthropic-ai/sdk';
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {availabilityAnswer} from './dress-availability';
@@ -39,7 +40,7 @@ export async function runWhatsappTool(db:SupabaseClient,sites:{id:string;nombre:
   if(!list.length)return 'No hay vestidos visibles con esos filtros en esa sede.';
   // Same blocking rules as the contract form, applied to the event date.
   const [wanted]=generateBlockedRanges([{id:'consulta',numero_contrato:'',cliente_nombre:'',estado:'',tipo_evento:'Evento',fecha_evento:String(input.fecha)}]);
-  const {data:items}=await db.from('contrato_items_vestidos').select('vestido_id,contratos!inner(id,numero_contrato,cliente_nombre,estado,tipo_evento,fecha_evento,fecha_pre_xv,fechas_bloqueo_especial,bloqueo_especial_fecha,bloqueo_especial_vestido_id)').in('vestido_id',list.map(d=>d.id)).not('contratos.estado','in',CANCELLED);
+  const {data:items}=await todasLasFilas(()=>db.from('contrato_items_vestidos').select('vestido_id,contratos!inner(id,numero_contrato,cliente_nombre,estado,tipo_evento,fecha_evento,fecha_pre_xv,fechas_bloqueo_especial,bloqueo_especial_fecha,bloqueo_especial_vestido_id)').in('vestido_id',list.map(d=>d.id)).not('contratos.estado','in',CANCELLED).order('id'));
   const free=list.filter(d=>generateBlockedRanges((items||[]).filter(i=>i.vestido_id===d.id)).filter(b=>rangesOverlap(b,wanted)).length<Math.max(1,Number(d.stock_total)||1));
   if(!free.length)return `Ninguno de los ${list.length} vestidos que cumplen está libre para el ${input.fecha}.`;
   return `Libres para el ${input.fecha} (${free.length} de ${list.length}):\n`+free.slice(0,8).map(d=>`${d.codigo} · ${d.categoria||'—'} · talla ${d.talla||'—'} · ${d.color||'—'} · $${Number(d.precio_sugerido).toLocaleString('es-CO')}`).join('\n');
