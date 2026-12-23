@@ -24,6 +24,13 @@ export default function SiigoSaldos({sede,sedeNombre}:{sede:string;sedeNombre:st
  const resumen=useMemo(()=>(Object.keys(GRUPOS) as Caso['grupo'][]).map(g=>{const xs=casos.filter(c=>c.grupo===g);return {g,n:xs.length,dif:xs.reduce((a,c)=>a+Math.abs(Number(c.dif)||0),0)};}),[casos]);
  const revisar=async(c:Caso)=>{const nota=window.prompt('¿Qué se revisó o corrigió? (mínimo 5 letras)');if(!nota)return;
   const {error:e}=await supabase.rpc('novedad_marcar_revisada',{p_clave:c.clave,p_nota:nota});if(e)window.alert(e.message);else setTick(x=>x+1);};
+ // «Registrar abono de Siigo»: a payment Siigo has and the ERP does not is registered with its date, value and number, without sending it again.
+ const registrar=async(c:Caso)=>{if(!c.contrato_id)return;const {data,error:e}=await supabase.rpc('siigo_pagos_sin_abono',{p_contrato:c.contrato_id});if(e){window.alert(e.message);return;}
+  const xs=(data||[]) as {numero:string;fecha:string;valor:number;forma:string;medio:string;posible_duplicado:boolean}[];
+  if(!xs.length){window.alert('Siigo no tiene pagos de más en este contrato. Revisa el motivo del caso.');return;}
+  for(const x of xs){if(!window.confirm(`¿Registrar en ${c.contrato} el pago ${x.numero} del ${x.fecha.split('-').reverse().join('/')} por ${money(Number(x.valor))} (${x.forma}, ${x.medio})?\nNo se vuelve a enviar a Siigo.${x.posible_duplicado?'\n\nOjo: el contrato ya tiene otro abono por ese valor. Confírmalo con el comprobante antes de seguir.':''}`))continue;
+   const {error:re}=await supabase.rpc('siigo_registrar_abono_existente',{p_contrato:c.contrato_id,p_numero:x.numero});if(re){window.alert(re.message);return;}}
+  setTick(x=>x+1);};
  const reporte:Reporte={titulo:'Cruce de saldos ERP – Siigo',sede:sedeNombre,nota:'Copia de Siigo del día. Diferencia = saldo ERP − saldo Siigo.',
   resumen:resumen.map(r=>[GRUPOS[r.g],`${r.n} casos · ${money(r.dif)}`]),archivo:nombreArchivo('cruce-siigo',sedeNombre),
   tablas:[{columnas:[{t:'Tipo'},{t:'Contrato'},{t:'Factura'},{t:'Clienta'},{t:'Documento'},{t:'Saldo ERP',tipo:'dinero'},{t:'Saldo Siigo',tipo:'dinero'},{t:'Diferencia',tipo:'dinero'},{t:'Motivo',ancho:3},{t:'Acción recomendada',ancho:3}],
@@ -46,7 +53,7 @@ export default function SiigoSaldos({sede,sedeNombre}:{sede:string;sedeNombre:st
      <td>{c.cliente||'—'}<br/><small>{c.documento||''}</small></td>
      <td>{v(c.erp)}</td><td>{v(c.siigo)}</td><td className={styles.diff}>{v(c.dif)}</td>
      <td><b>{c.motivo}</b><br/><small>{c.accion}</small></td>
-     <td><button type="button" className={styles.tab} onClick={()=>void revisar(c)}>Marcar revisado</button></td>
+     <td>{c.grupo==='contrato'&&c.contrato_id&&Number(c.dif)>0&&<button type="button" className={styles.tab} onClick={()=>void registrar(c)}>Registrar abono de Siigo</button>}<button type="button" className={styles.tab} onClick={()=>void revisar(c)}>Marcar revisado</button></td>
     </tr>)}</tbody></table></div>}
   </>}
  </>;

@@ -20,6 +20,8 @@ const CITY:Record<string,{state_code:string;city_code:string}>={villavicencio:{s
 const tokens=new Map<string,{token:string;at:number}>();
 
 export class SiigoError extends Error{constructor(msg:string,public status=0,public body:unknown=null){super(msg);}}
+/** Siigo down (5xx, timeout or no connection): retried without spending attempts for 3 days. */
+const caidaSiigo=(e:unknown)=>e instanceof SiigoError?e.status>=500:e instanceof Error&&/timeout|aborted|fetch failed|ECONN|socket/i.test(`${e.name} ${e.message}`);
 const errorText=(d:Value)=>{const e=(d?.Errors||d?.errors||[]) as Value[];return e.length?e.map(x=>[x.Code,x.Message,x.Params?.join?.(', ')].filter(Boolean).join(': ')).join(' · '):String(d?.Message||d?.message||'')};
 
 export async function siigoToken(c:SiigoCred){
@@ -512,7 +514,7 @@ export async function processSiigoQueue(db:SupabaseClient,limite=50){
    if(r.esperar)out.esperando++;else out.enviados++;
   }catch(e){
    out.errores++;
-   await db.rpc('siigo_resultado_servidor',{p_id:j.id,p_ok:false,p_siigo_id:null,p_numero:null,p_error:e instanceof Error?e.message:'Error al enviar a Siigo',p_respuesta:e instanceof SiigoError&&e.body?{error:e.body}:null,p_esperar:false});
+   await db.rpc('siigo_resultado_servidor',{p_id:j.id,p_ok:false,p_siigo_id:null,p_numero:null,p_error:caidaSiigo(e)?`Siigo caído: ${e instanceof Error?e.message:'sin respuesta'}`:e instanceof Error?e.message:'Error al enviar a Siigo',p_respuesta:e instanceof SiigoError&&e.body?{error:e.body}:null,p_esperar:false});
   }
  }
  if(sinTiempo.length)await db.from('siigo_documentos').update({tomado_at:null}).in('id',sinTiempo);
