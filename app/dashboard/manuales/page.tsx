@@ -989,22 +989,22 @@ const MANUAL_DATA = [
       { type: 'intro', title: '🎯 ¿Para qué sirve?', content: 'Subes el extracto del banco de cada cuenta y el ERP lo cruza con lo que tiene registrado. Lo que está en el banco y no en el ERP, o al revés, queda a la vista para revisarlo. Lo usan contabilidad y administración, cada mes.' },
       { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **FINANZAS Y CONTABILIDAD › BANCOS Y CONCILIACIÓN**.' },
       { type: 'steps', title: '📥 Descargar el reporte (Excel o PDF)', items: [
-        '**Paso 1 · Filtrar:** elige la **Cuenta**, **Desde** y **Hasta**, y en **Ver** si quieres solo lo sin cruzar o todo.',
+        '**Paso 1 · Filtrar:** toca la tarjeta de la **cuenta**, elige **Desde** y **Hasta**, y en **Movimientos del banco** toca **Sin cruzar** o **Todos**.',
         '**Paso 2 · Descargar:** toca **Descargar ▾** y elige **Excel** o **PDF**. Trae el resumen del extracto, los movimientos del banco con su cruce y lo del ERP sin respaldo en el banco.'
       ] },
       { type: 'steps', title: '📝 Cargar el extracto', items: [
-        '**Paso 1 · Elegir la cuenta:** arriba elige la **Cuenta** y las fechas **Desde** y **Hasta**. Si no hay cuentas, créalas en Cierres de caja › Cuentas y caja menor.',
+        '**Paso 1 · Elegir la cuenta:** arriba hay una tarjeta por cuenta con lo **sin cruzar**, lo **sin respaldo** y **Último extracto hasta…** (en rojo si tiene más de 7 días o no hay). Toca la cuenta y elige **Desde** y **Hasta**. Si no hay cuentas, créalas en Cierres de caja › Cuentas y caja menor.',
         '**Paso 2 · Descargar:** en la banca en línea descarga el extracto del mes en **CSV**. Si te lo da en Excel, ábrelo y guárdalo como CSV.',
-        '**Paso 3 · Subir:** en **Cargar extracto** toca el botón de archivo y elige el CSV.',
+        '**Paso 3 · Subir:** toca **⬆️ Subir extracto de esta cuenta**, luego el botón de archivo, y elige el CSV.',
         '**Paso 4 · Fila de títulos:** revisa que **Fila de títulos** sea la fila con los nombres de las columnas.',
         '**Paso 5 · Columnas:** confirma **Fecha**, **Descripción**, **Referencia** y el valor: **Valor (con signo)** si viene en una sola columna, o **Entradas** y **Salidas** si vienen separadas. **Saldo** es opcional.',
         '**Paso 6 · Revisar:** lee el ejemplo que muestra el ERP («Se reconocen N movimientos…»).',
         '**Paso 7 · Cargar:** toca **Cargar N movimientos**. El ERP cruza solos los que tienen el mismo valor y hasta 4 días de diferencia. Si subes el mismo periodo otra vez, lo repetido no se duplica.'
       ] },
       { type: 'steps', title: '📝 Revisar lo que no cruzó', items: [
-        '**Paso 1 · Resumen:** mira **Entró según el banco**, **Salió según el banco**, **Saldo del extracto**, **Del banco sin cruzar** y **Del ERP sin respaldo en el banco**.',
-        '**Paso 2 · Movimientos del banco:** en **Ver** deja **Solo sin cruzar** (o **Todos**).',
-        '**Paso 3 · Cruzar a mano:** toca **Cruzar** y elige en la lista el movimiento del ERP que corresponde.',
+        '**Paso 1 · Resumen:** en **Por hacer** mira **Del banco sin cruzar** y **Del ERP sin respaldo en el banco**; en **Plata del periodo**, lo que entró, salió y el saldo del extracto.',
+        '**Paso 2 · Movimientos del banco:** toca **Sin cruzar (N)** o **Todos**. En el celular cada movimiento sale como tarjeta.',
+        '**Paso 3 · Cruzar a mano:** toca **Cruzar** (dice **Cruzar ✓** si hay uno con el mismo valor) y elige en la lista: arriba salen los de **✓ mismo valor** y la fecha más cercana.',
         '**Paso 4 · Ignorar:** si no es del ERP (ej.: comisión bancaria), toca **Ignorar**, escribe el motivo y toca **Ignorar** otra vez.',
         '**Paso 5 · Deshacer:** si te equivocaste, toca **Deshacer** en ese movimiento.',
         '**Paso 6 · Del ERP sin respaldo:** revisa la tabla **Del ERP sin respaldo en el banco**: lo que el ERP dice que entró o salió de esa cuenta y el banco no muestra.',

@@ -255,7 +255,7 @@ export const PROTOCOLOS=[
    '**Abono sin recibo en Siigo:** el abono es de un contrato cuya factura se hizo a mano en Siigo y el ERP no la encontró (cédula o número de factura distinto). Contabilidad la vincula en **Facturación por sede › Facturas hechas a mano** (o la hace) y el recibo sale solo. Si la factura tiene el número escrito en el contrato, el ERP la vincula sola al llegar el abono.',
    '**Borradores:** la sede los firma o los cierra; los que están sin factura, sin abono, duplicados o con fecha imposible los revisa Contabilidad.']},
   {type:'steps',title:'🏦 Conciliación bancaria (contabilidad, cada mes)',items:[
-   '**Paso 1 · Abrir:** entra a **Finanzas › Bancos y conciliación** y elige la cuenta.',
+   '**Paso 1 · Abrir:** entra a **Finanzas › Bancos y conciliación** y toca la tarjeta de la cuenta (cada una muestra lo pendiente y la fecha del último extracto).',
    '**Paso 2 · Extracto:** descarga el extracto del mes en la banca en línea en **CSV** y súbelo.',
    '**Paso 3 · Columnas:** confirma cuáles son las columnas de fecha, descripción y valor.',
    '**Paso 4 · Cruce automático:** el ERP cruza solo cada movimiento del banco con el del ERP (mismo valor, hasta 4 días de diferencia).',
