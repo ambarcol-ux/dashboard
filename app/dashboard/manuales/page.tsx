@@ -908,6 +908,7 @@ const MANUAL_DATA = [
         '**Paso 2 · Elegir el grupo:** toca un tipo de novedad. Cada uno muestra cuántas hay y su **Responsable** (sede, contabilidad o administración).',
         '**Paso 3 · Resolver:** toca **Ir a resolver**: te lleva al contrato o a la caja exacta.',
         '**Paso 4 · Lo hecho en Siigo:** si la corrección se hizo directamente en Siigo, toca **Ya lo hice en Siigo** para que salga de la lista. Si es una novedad ya analizada (diferencia de caja explicada, depósito o desistimiento antiguo, valor distinto reportado), administración o contabilidad tocan **Marcar revisada** y escriben qué se revisó.',
+        '**Reintentar:** en un **Documento con error en Siigo**, cuando la causa ya está corregida, toca **Reintentar** en la misma novedad; el ERP lo vuelve a enviar en unos minutos. No hace falta entrar a Configuración.',
         '**Ya está en Siigo:** si un **Documento con error en Siigo** falló porque ese recibo o factura ya estaba registrado allá, toca **Ya está en Siigo** y escribe su número (por ejemplo **RC-1-246**). El ERP lo guarda y no lo vuelve a enviar.',
         '**Cómo lo resuelvo:** cada novedad trae **Cómo lo resuelvo**, que abre este manual con su paso a paso, y dice quién lo hace.',
         '**Falta algo en Facturación por sede:** si el error dice que falta una cuenta, un producto o una forma de pago en **Facturación por sede**, **Ir a resolver** abre esa sede. Elige lo que falta y guarda: los documentos detenidos por eso se reintentan solos.',
