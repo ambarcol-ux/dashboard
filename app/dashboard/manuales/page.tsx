@@ -521,20 +521,20 @@ const MANUAL_DATA = [
       { type: 'intro', title: '🎯 ¿Para qué sirve?', content: 'Lista los contratos que deben dinero, ordenados por la fecha de entrega del vestido, para cobrar a tiempo. Avisa a 7 y a 3 días de la entrega.' },
       { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **CUENTAS POR COBRAR** (bloque Finanzas y contabilidad), o la tarjeta «Pendiente por recaudar» del Dashboard.' },
       { type: 'steps', title: '📥 Descargar el reporte (Excel o PDF)', items: [
-        '**Paso 1 · Filtrar:** elige el **Plazo**, la **Sede**, la **Asesora** o busca un contrato.',
+        '**Paso 1 · Filtrar:** toca la tarjeta del plazo y elige la **Sede**, la **Asesora** o busca un contrato.',
         '**Paso 2 · Descargar:** toca **Descargar ▾** (reemplaza el antiguo «Exportar Excel») y elige **Excel** o **PDF**. Trae los contratos de la lista con total, abonado, multas y por cobrar, el resumen por plazo y las ventas de vestidos a crédito.'
       ] },
       { type: 'steps', title: '📝 Paso a paso', items: [
-        '**Paso 1 · Ver el resumen:** arriba están las tarjetas **Vencido (ya pasó la entrega)**, **Se entrega en 3 días o menos**, **Se entrega en 4 a 7 días** y **Más adelante**. Toca una para ver solo esos contratos.',
-        '**Paso 2 · Elegir el plazo:** en **Plazo** deja **Urgentes (7 días o vencidos)** o elige **Todos con saldo**.',
-        '**Paso 3 · Filtrar:** usa **Sede** y **Asesora**, o marca **Solo mis contratos**.',
-        '**Paso 4 · Buscar:** en **Buscar** escribe el número del contrato o el nombre de la clienta.',
-        '**Paso 5 · Cobrar:** contacta a la clienta y, cuando pague, toca **Registrar abono** en su fila.',
+        '**Paso 1 · Total:** arriba está el **Total por cobrar** (contratos más ventas de vestidos a crédito) y su desglose.',
+        '**Paso 2 · Elegir el plazo:** toca una tarjeta: **Todos con saldo**, **Urgentes (7 días o vencidos)**, **Ya entregados con saldo** (plata en riesgo, va primero), **Vencido**, **3 días**, **4 a 7 días** o **Más adelante**. La tarjeta que estás viendo queda marcada y la línea de la lista dice lo mismo.',
+        '**Paso 3 · Filtrar:** usa **Buscar**, **Sede** y **Asesora**, o marca **Solo míos**.',
+        '**Paso 4 · Cobrar:** toca **💬 Cobrar por WhatsApp** en el contrato: abre el chat de la clienta con el saldo, el contrato y la fecha de entrega ya escritos. Revisa y envía.',
+        '**Paso 5 · Registrar el pago:** cuando pague, toca **Registrar abono** en ese contrato. Las ventas a crédito salen abajo con **Ver venta / abono**.',
         '**Paso 6 · Actualizar:** toca **Actualizar** para ver los saldos al día.',
-        '**Paso 7 · Exportar (opcional):** toca **Exportar Excel** para descargar la lista filtrada.'
+        '**Paso 7 · Descargar (opcional):** toca **Descargar ▾** para el Excel o PDF de lo filtrado. En el celular cada contrato sale como una tarjeta.'
       ] },
       { type: 'warning', title: '⚠️ ¡Ojo con esto!', content: '**El vestido no se puede entregar mientras el contrato tenga saldo.** Cobra antes de la fecha de entrega.' },
-      { type: 'example', title: '💡 Ejemplo práctico', content: 'El lunes abres Cuentas por cobrar en «Urgentes»: 6 contratos se entregan esta semana con saldo. Le escribes a cada clienta y registras los abonos a medida que pagan.' }
+      { type: 'example', title: '💡 Ejemplo práctico', content: 'El lunes abres Cuentas por cobrar en «Urgentes»: 6 contratos se entregan esta semana con saldo. Tocas **💬 Cobrar por WhatsApp** en cada una y registras los abonos a medida que pagan.' }
     ]
   },
   {
