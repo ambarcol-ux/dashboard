@@ -272,7 +272,7 @@ export const PROTOCOLOS=[
    '**Qué no cuenta:** depósitos en garantía, base de caja, consignaciones, dinero entre sedes o socios ni retiros de utilidades. Lo retenido de un depósito por daños sí cuenta como ingreso.',
    '**Para que la utilidad sea real:** toda sede registra **todos sus gastos** (arriendo, nómina, servicios, insumos) en Gastos o en Cierres de caja con su comprobante.','**Si un gasto quedó mal:** contabilidad toca **Editar** en la lista de Gastos, corrige y escribe el motivo; el egreso de la caja se corrige solo. Si ya pasó a Siigo, solo cambian descripción, a quién se pagó y comprobantes.']},
   {type:'steps',title:'📝 Cerrar la caja (todos los días)',items:[
-   '**Paso 1 · Pendientes:** revisa el recuadro **Pendientes de la sede** y resuelve lo que diga.',
+   '**Paso 1 · Pendientes:** abre el recuadro **⚠️ Pendientes (N)** de Cierres de caja y resuelve lo que diga.',
    '**Paso 2 · Contar:** cuenta el cajón y escribe **cuántos billetes hay de cada valor** y el valor de las monedas; el sistema suma.',
    '**Paso 3 · Diferencia:** si hay diferencia, toca **¿Por qué no cuadra?**: el ERP dice qué la puede explicar y qué hacer. Corrige y vuelve a contar. Si sigue, escribe el motivo y sube la **foto de los billetes**.',
    '**Paso 4 · Cerrar:** toca **Cerrar caja**.',
