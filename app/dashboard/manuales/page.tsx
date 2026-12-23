@@ -175,7 +175,8 @@ const MANUAL_DATA = [
         '**Paso 5 · Anotar:** en **Registrar seguimiento** escribe la **Conclusión de lo hablado** y elige **Canal** y **Resultado** si aparecen.',
         '**Paso 6 · Guardar:** toca **Registrar seguimiento**.',
         '**Paso 7 · Cerrar el seguimiento:** si ya no hay que seguir, toca **Finalizar seguimiento**, elige el **Motivo de cierre** y toca **Finalizar**.',
-        '**Paso 8 · Reasignar (líderes y administración):** elige la **Sede**, marca las clientas, elige la asesora en **Reasignar a…** y toca **Reasignar N seleccionadas**.'
+        '**Paso 8 · Reasignar (líderes y administración):** elige la **Sede**, marca las clientas, elige la asesora en **Reasignar a…** y toca **Reasignar N seleccionadas**.',
+        '**Quién entra a la lista (automático):** la que vino y no alquiló tiene sus intentos normales. La que **no asistió** tiene **2 intentos** si nunca respondió un botón de WhatsApp, y **1** si ya ha faltado 2 veces o más. **No entra** la que canceló o tocó **No puedo** en el recordatorio. Si la clienta **agenda otra cita**, sus seguimientos anteriores se cierran solos. Así la lista queda con las clientas que sí se pueden recuperar.'
       ] },
       { type: 'steps', title: '📝 Cancelar una cita y poner el QR de llegada', items: [
         '**Paso 1 · Cancelar:** abre la cita con **Gestionar / historial** y toca **Cancelar cita**.',
