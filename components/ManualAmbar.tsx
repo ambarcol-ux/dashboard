@@ -248,6 +248,7 @@ export const PROTOCOLOS=[
    '**Paso 4 · Resolver:** toca **Ir a resolver**: te lleva al contrato o a la caja exacta.',
    '**Paso 5 · Facturas de Siigo por corregir:** el contrato cambió de valor, vestido, fechas o forma de pago después de facturar y Siigo no dejó editarla. Corrígela a mano en Siigo, verifica el saldo y toca **Ya lo hice en Siigo**.',
    '**Paso 6 · Lo hecho en Siigo:** cuando Contabilidad anula o ajusta algo directamente en Siigo, toca **Ya lo hice en Siigo** para que salga de la lista.',
+   '**Paso 6b · Reintentar:** en un **Documento con error en Siigo**, cuando ya corregiste la causa, toca **Reintentar** en la misma novedad: el ERP lo vuelve a enviar en unos minutos. Lo puede hacer la sede, el franquiciado o contabilidad.',
    '**Paso 7 · Ya está en Siigo:** si un documento con error ya estaba registrado en Siigo, toca **Ya está en Siigo** y escribe su número (por ejemplo RC-1-246); no se vuelve a enviar.',
    '**Paso 7b · Cómo lo resuelvo:** cada novedad trae **Cómo lo resuelvo** con su paso a paso del manual. Si falta algo en **Facturación por sede**, **Ir a resolver** abre esa sede y, al guardar, el ERP reintenta solo. Si Siigo está caído, el ERP reintenta solo durante 3 días.',
    '**Paso 7c · Abono que ya está en Siigo:** en **Saldos con Siigo**, si Siigo tiene un pago que el ERP no, toca **Registrar abono de Siigo**: queda en el contrato con su número de Siigo y no se vuelve a enviar.',
