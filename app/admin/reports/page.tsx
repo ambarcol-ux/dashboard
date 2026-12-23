@@ -7,17 +7,17 @@ import { descargarRecaudoExcel, descargarRecaudoPdf, type RecaudoInforme } from 
 import React, { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { Toaster, toast } from 'sonner';
-import { TrendingUp, RefreshCw, Loader2, DollarSign, Calendar } from 'lucide-react';
+import { RefreshCw, Loader2, DollarSign, Calendar } from 'lucide-react';
 import Sidebar from '@/components/Sidebar';
 import EventTypeByChannel from '@/components/EventTypeByChannel';
 import FunnelReport from '@/components/FunnelReport';
 import SalesBySite from '@/components/SalesBySite';
 import TableroCEO from '@/components/TableroCEO';
+import TopVestidos from '@/components/TopVestidos';
 
 export default function ReportsPage() {
   const readAccess = useVerifiedAccess();
   const [user, setUser] = useState<any>(null);
-  const [popularDresses, setPopularDresses] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [sedes, setSedes] = useState<any[]>([]);
   const [filters, setFilters] = useState({
@@ -112,25 +112,6 @@ export default function ReportsPage() {
         currentFilters.customEnd
       );
 
-      // 1. Ranking Query
-      let rankingQuery = supabase
-        .from('contrato_items_vestidos')
-        .select(`
-          vestido_id,
-          vestidos!inner(
-            codigo,
-            nombre,
-            sede_actual_id
-          ),
-          contratos!inner(id, sede_id, created_at)
-        `)
-        .gte('contratos.created_at', startDate)
-        .lte('contratos.created_at', endDate);
-
-      if (currentFilters.sede !== 'global') {
-        rankingQuery = rankingQuery.eq('contratos.sede_id', currentFilters.sede);
-      }
-
       // 2. Financial Queries
       let globalFinanceQuery = supabase
         .from('contratos')
@@ -159,47 +140,18 @@ export default function ReportsPage() {
       }
 
       // Load all in parallel
-      const [rankingRes, globalRes, monthlyRes, pendingRes, sedesRes] = await Promise.all([
-        rankingQuery,
+      const [globalRes, monthlyRes, pendingRes, sedesRes] = await Promise.all([
         globalFinanceQuery,
         monthlyFinanceQuery,
         pendingFinanceQuery,
         supabase.from('sedes').select('id, nombre')
       ]);
 
-      if (rankingRes.error) throw rankingRes.error;
       if (globalRes.error) throw globalRes.error;
       if (monthlyRes.error) throw monthlyRes.error;
       if (pendingRes.error) throw pendingRes.error;
       if (sedesRes.error) throw sedesRes.error;
 
-      // Process Ranking
-      const counts: Record<string, { codigo: string; nombre: string; total_alquileres: number; sede_nombre: string }> = {};
-      const sedesMap = new Map((sedesRes.data || []).map((s: any) => [s.id, s.nombre]));
-
-      (rankingRes.data || []).forEach((item: any) => {
-        const v = item.vestidos;
-        if (!v) return;
-        
-        const codigo = v.codigo;
-        const sede_nombre = sedesMap.get(v.sede_actual_id) || '';
-
-        if (!counts[codigo]) {
-          counts[codigo] = {
-            codigo,
-            nombre: v.nombre || '',
-            total_alquileres: 0,
-            sede_nombre
-          };
-        }
-        counts[codigo].total_alquileres += 1;
-      });
-
-      const sorted = Object.values(counts)
-        .sort((a, b) => b.total_alquileres - a.total_alquileres)
-        .slice(0, 10);
-
-      setPopularDresses(sorted);
 
       // Process Finance
       const totalFacturadoGlobal = (globalRes.data || []).reduce((acc, c) => acc + (Number(c.valor_total) || 0), 0);
@@ -398,63 +350,7 @@ export default function ReportsPage() {
              </div>
           </div>
 
-          {/* KPI VESTIDOS POPULARES */}
-          <div className="bg-white rounded-[2.5rem] p-10 shadow-2xl shadow-rose-100/20 border border-rose-50">
-            <div className="flex items-center gap-4 mb-10">
-              <div className="p-4 bg-rose-500 rounded-2xl text-white shadow-xl shadow-rose-200">
-                <TrendingUp className="w-8 h-8" />
-              </div>
-              <div>
-                <h2 className="text-2xl font-black text-gray-900 tracking-tight">Top 10 Vestidos más Rentados</h2>
-                <p className="text-gray-400 text-xs font-bold uppercase tracking-[0.2em] mt-1 font-sans">
-                  Ranking {filters.sede === 'global' ? 'Total' : `Sede ${formatSedeName(sedes.find(s => s.id === filters.sede)?.nombre)}`} ({filters.dateRange === 'custom' ? 'Personalizado' : 'Filtrado'})
-                </p>
-              </div>
-            </div>
-
-            {fetchingKPIs ? (
-              <div className="flex flex-col items-center justify-center py-20 gap-3 text-gray-400">
-                <Loader2 className="w-10 h-10 animate-spin text-rose-500" />
-                <p className="font-black text-[10px] uppercase tracking-[0.2em]">Recalculando ranking...</p>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6">
-                {popularDresses.map((v, idx) => (
-                  <div 
-                    key={v.codigo} 
-                    className="relative group p-8 bg-gray-50/50 rounded-[2rem] border border-gray-100 hover:border-rose-200 hover:bg-white transition-all hover:shadow-2xl hover:shadow-rose-100/50 overflow-hidden"
-                  >
-                    <div className="absolute top-0 right-0 w-24 h-24 bg-rose-500/5 rounded-full -translate-y-8 translate-x-8"></div>
-                    <div className="relative z-10 flex flex-col items-center text-center">
-                      <span className={`text-[10px] font-black px-4 py-1.5 rounded-full mb-4 shadow-sm ${
-                        idx === 0 ? 'bg-amber-400 text-white' : 
-                        idx === 1 ? 'bg-gray-300 text-white' : 
-                        idx === 2 ? 'bg-amber-600 text-white' : 
-                        'bg-rose-100 text-rose-600'
-                      }`}>
-                        #{idx + 1} EN RANKING
-                      </span>
-                      <h4 className="text-xl font-black text-gray-900 tracking-tighter truncate w-full leading-none">{v.codigo}</h4>
-                      
-                      {/* Badge Sede Origen */}
-                      <span className="mt-2 px-2.5 py-1 bg-gray-100 text-gray-600 rounded-full text-[9px] font-bold tracking-tight inline-flex items-center gap-1 shadow-sm border border-gray-200">
-                        📍 {formatSedeName(v.sede_nombre) || 'Sin Sede'}
-                      </span>
-
-                      <p className="text-[10px] text-gray-400 font-bold uppercase mt-3 tracking-widest">Alquileres Confirmados</p>
-                      <span className="text-4xl font-black text-rose-500 mt-2">{v.total_alquileres || 0}</span>
-                    </div>
-                  </div>
-                ))}
-
-                {popularDresses.length === 0 && (
-                  <div className="col-span-full py-20 text-center text-gray-400 font-bold">
-                    No hay datos suficientes para generar el ranking aún.
-                  </div>
-                )}
-              </div>
-            )}
-          </div>
+          <TopVestidos sede={filters.sede !== 'global' ? filters.sede : null} />
 
           <SalesBySite />
 
