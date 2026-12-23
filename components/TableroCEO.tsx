@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import {useCallback,useEffect,useMemo,useState} from 'react';
+import {useCallback,useEffect,useMemo,useState,type ReactNode} from 'react';
 import {supabase} from '@/lib/supabase';
 import {PuntajeAmbar} from '@/components/ManualAmbar';
 
@@ -19,12 +19,31 @@ function Card({titulo,valor,nota,tono='gray'}:{titulo:string;valor:string;nota?:
 }
 
 /** Ámbar Exitoso · Tablero CEO (Reportes y Estadísticas): where the money is, what the company has and owes, the month and where it goes. */
-export default function TableroCEO(){
+type Tono='green'|'amber'|'red'|'gray';
+const KPI=({t:ti,v,meta:mt,nota,tono}:{t:string;v:string;meta?:string;nota?:string;tono:Tono})=><div className={`rounded-2xl border p-3 ${tono==='green'?'bg-emerald-50 border-emerald-200':tono==='red'?'bg-rose-50 border-rose-200':tono==='amber'?'bg-amber-50 border-amber-200':'bg-white border-gray-100'}`}>
+  <div className="flex items-center justify-between gap-2"><p className="text-[10px] font-black uppercase tracking-wider text-gray-500">{ti}</p><span className="text-xs">{tono==='green'?'🟢':tono==='red'?'🔴':tono==='amber'?'🟡':''}</span></div>
+  <p className="text-xl font-black text-gray-900 leading-tight mt-1">{v}</p>{mt&&<p className="text-[11px] font-bold text-gray-600">{mt}</p>}{nota&&<p className="text-[11px] text-gray-500">{nota}</p>}</div>;
+const Bloque=({id,titulo,children}:{id:string;titulo:string;children:ReactNode})=><details id={id} className="group bg-white rounded-2xl border border-gray-100 scroll-mt-20"><summary className="cursor-pointer list-none p-4 font-black text-gray-800 flex justify-between items-center">{titulo}<span className="text-gray-400 group-open:rotate-180 transition-transform">▾</span></summary><div className="px-4 pb-4 space-y-4">{children}</div></details>;
+
+/** onFiltro: tells the page the month and store chosen here, so every report below uses the same filter. */
+export default function TableroCEO({onFiltro}:{onFiltro?:(sede:string|null,desde:string,hasta:string)=>void}={}){
  const [data,setData]=useState<Data|null>(null),[sede,setSede]=useState(''),[error,setError]=useState('');
  // Month shown: '' = this month (live); a past month shows it closed (sales, cash in/out and funnel of that month).
  const [mes,setMes]=useState('');
  const mesesOpc=useMemo(()=>{const h=new Date(Date.now()-5*3600000);return Array.from({length:12},(_,i)=>{const d=new Date(Date.UTC(h.getUTCFullYear(),h.getUTCMonth()-i-1,1));return {v:d.toISOString().slice(0,10),l:d.toLocaleDateString('es-CO',{month:'long',year:'numeric',timeZone:'UTC'})};});},[]);
  const [inv,setInv]=useState<Record<string,{costo:number;sin_costo:number}>>({}),[emb,setEmb]=useState<Embudo|null>(null);
+ const [metas,setMetas]=useState<Record<string,number>>({});
+ useEffect(()=>{
+  const hoyReal=new Date(Date.now()-5*3600000).toISOString().slice(0,10),ini=mes||`${hoyReal.slice(0,8)}01`;
+  const fin=mes?new Date(Date.UTC(+mes.slice(0,4),+mes.slice(5,7),0)).toISOString().slice(0,10):hoyReal;
+  onFiltro?.(sede||null,ini,fin<hoyReal?fin:hoyReal);
+  let vivo=true;
+  void supabase.from('metas').select('identificador_id,monto_meta').eq('tipo','sede').eq('anio',+ini.slice(0,4)).eq('mes',+ini.slice(5,7)).then(({data:m})=>{
+   if(vivo)setMetas(Object.fromEntries(((m||[]) as {identificador_id:string;monto_meta:number}[]).map(x=>[String(x.identificador_id),Number(x.monto_meta||0)])));
+  });
+  return()=>{vivo=false;};
+ // eslint-disable-next-line react-hooks/exhaustive-deps
+ },[mes,sede]);
  const load=useCallback(async()=>{
   const hoyReal=new Date(Date.now()-5*3600000).toISOString().slice(0,10),ini=mes||`${hoyReal.slice(0,8)}01`;
   const fin=mes?new Date(Date.UTC(+mes.slice(0,4),+mes.slice(5,7),0)).toISOString().slice(0,10):hoyReal,hoy=fin<hoyReal?fin:hoyReal;
@@ -47,61 +66,77 @@ export default function TableroCEO(){
  const proyeccion=avance>0?t.vendido/avance:0,ganancia=t.vendido-t.salio,equilibrio=Math.max(t.salio_ant,t.salio+t.fijos_pendientes);
  const meses=t.salio_ant>0?libre/t.salio_ant:null;
  const semaforo=(x:Sede)=>{const p=x.vendido/(avance||1),g=x.vendido-x.salio;return x.vendido_ant>0&&p>=x.vendido_ant*0.95&&g>0?'🟢':g<0||(x.vendido_ant>0&&p<x.vendido_ant*0.7)?'🔴':'🟡';};
- return <div className="space-y-6">
+ const meta=rows.reduce((a,x)=>a+(metas[x.id]||0),0),embS=(emb?.sedes||[]).filter(x=>!sede||x.id===sede);
+ const ads=embS.reduce((a,x)=>({g:a.g+Number(x.anuncios?.gasto||0),c:a.c+Number(x.anuncios?.citas||0)}),{g:0,c:0});
+ const conv=pct(t.contratos_mes,t.citas_mes),ticket=t.contratos_mes?t.vendido/t.contratos_mes:0;
+ const tonoMeta=(p:number,m:number):Tono=>m<=0?'gray':p>=m?'green':p>=m*0.85?'amber':'red';
+ // Exceptions first: only what needs a decision, worst first (max 5).
+ const alertas:{txt:string;href:string;peso:number}[]=[];
+ rows.forEach(x=>{const m=metas[x.id]||0,p=x.vendido/(avance||1);if(m>0&&p<m*0.85)alertas.push({peso:1-p/m,href:'#ceo-embudo',txt:`${x.nombre} va al ${pct(p,m)} % de su meta: proyecta ${cop(p)} de ${cop(m)}. Revisa su embudo y sus anuncios.`});
+  const c=pct(x.contratos_mes,x.citas_mes);if(x.citas_mes>=5&&c<25)alertas.push({peso:0.5,href:'/dashboard/calendario/analisis#mes-a-mes',txt:`${x.nombre} cierra solo el ${c} % de sus citas (${x.contratos_mes} de ${x.citas_mes}; meta 40 %). Revisa cómo atienden la primera visita.`});});
+ if(t.por_cobrar_vencido>0)alertas.push({peso:0.6,href:'/dashboard/cuentas-por-cobrar',txt:`Te deben ${cop(t.por_cobrar_vencido)} de eventos que ya pasaron. Cóbralo en Cuentas por cobrar.`});
+ if(meses!==null&&meses<1)alertas.push({peso:0.9,href:'#ceo-dinero',txt:`La plata libre (${cop(libre)}) alcanza para ${meses.toFixed(1)} meses de gastos. Frena gastos o acelera cobros.`});
+ if(ganancia<0)alertas.push({peso:0.8,href:'#ceo-dinero',txt:`Este mes sale más de lo que se vende: ${cop(ganancia)}.`});
+ embS.forEach(x=>{if(x.citas>=5&&pct(x.sin_dato,x.citas)>20)alertas.push({peso:0.2,href:'#ceo-embudo',txt:`${x.nombre}: ${pct(x.sin_dato,x.citas)} % de las citas sin origen. Sin ese dato no sabes qué anuncio funciona.`});});
+ const top=alertas.sort((a,b)=>b.peso-a.peso).slice(0,5);
+ return <div className="space-y-4">
   <div className="flex flex-wrap items-center justify-between gap-3">
-   <div><h2 className="text-2xl font-black text-gray-900">Tablero CEO</h2><p className="text-xs text-gray-500">{data.cerrado?`Mes cerrado · ${mesesOpc.find(o=>o.v===mes)?.l||''} · efectivo y bancos al último día del mes; por cobrar y depósitos son los de hoy`:`En tiempo real desde el ERP · día ${data.dia_mes} de ${data.dias_mes} del mes · se actualiza cada 5 minutos`}</p></div>
+   <div><h1 className="text-2xl font-black text-gray-900">Tablero CEO</h1><p className="text-xs text-gray-500">{data.cerrado?`Mes cerrado · ${mesesOpc.find(o=>o.v===mes)?.l||''}`:`En tiempo real · día ${data.dia_mes} de ${data.dias_mes} del mes`} · este filtro mueve todo el tablero</p></div>
    <div className="flex flex-wrap gap-2"><select aria-label="Mes" className="border rounded-xl px-3 py-2 text-sm font-bold bg-white" value={mes} onChange={e=>setMes(e.target.value)}><option value="">Este mes</option>{mesesOpc.map(o=><option key={o.v} value={o.v}>{o.l}</option>)}</select>
-   <select className="border rounded-xl px-3 py-2 text-sm font-bold bg-white" value={sede} onChange={e=>setSede(e.target.value)}><option value="">Todas las sedes</option>{data.sedes.map(x=><option key={x.id} value={x.id}>{x.nombre}</option>)}</select></div>
+   <select aria-label="Sede" className="border rounded-xl px-3 py-2 text-sm font-bold bg-white" value={sede} onChange={e=>setSede(e.target.value)}><option value="">Todas las sedes</option>{data.sedes.map(x=><option key={x.id} value={x.id}>{x.nombre}</option>)}</select></div>
   </div>
 
-  {!sede&&<section><h3 className="font-black text-gray-800 mb-2">Puntaje Ámbar por sede (últimos 30 días)</h3><PuntajeAmbar/></section>}
+  <section className={`rounded-2xl border p-4 ${top.length?'bg-rose-50 border-rose-200':'bg-emerald-50 border-emerald-200'}`}>
+   <h2 className="font-black text-gray-900 mb-2">{top.length?`Necesita tu decisión (${top.length})`:'✅ Todo en orden: nada se salió del plan'}</h2>
+   {top.length>0&&<ol className="space-y-2">{top.map((a,i)=><li key={i} className="flex items-start justify-between gap-3 text-sm"><span><b>{i+1}.</b> {a.txt}</span><Link href={a.href} className="shrink-0 rounded-lg bg-white border border-rose-200 px-2.5 py-1 text-[11px] font-black text-rose-700">Ver</Link></li>)}</ol>}
+  </section>
 
-  <section><h3 className="font-black text-gray-800 mb-2">1. Dónde está la plata</h3><div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-   <Card titulo="Efectivo en cajas" valor={cop(t.efectivo)} nota="Contado en el último cierre"/>
-   <Card titulo="Bancos" valor={cop(t.bancos)} nota="Según los movimientos del ERP"/>
-   <Card titulo="No es tuya todavía" valor={cop(ajena)} nota={`Depósitos ${cop(t.depositos)} · Plan Ahorro ${cop(t.plan_ahorro)} · Socios ${cop(t.socios)}`} tono="amber"/>
-   <Card titulo="Plata libre" valor={cop(libre)} nota={meses!==null?`Alcanza para ${meses.toFixed(1)} meses de gastos sin vender nada`:undefined} tono={libre>=0?'green':'red'}/>
+  <section><h2 className="font-black text-gray-800 mb-2">Scorecard del mes</h2><div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
+   <KPI t="Ventas vs meta" v={cop(t.vendido)} meta={meta>0?`Proyecta ${cop(proyeccion)} · ${pct(proyeccion,meta)} % de ${cop(meta)}`:`Proyecta ${cop(proyeccion)} · sin meta cargada`} nota={`Mes pasado: ${cop(t.vendido_ant)}`} tono={tonoMeta(proyeccion,meta)}/>
+   <KPI t="Contratos" v={String(t.contratos_mes)} meta={`de ${t.citas_mes} citas`} tono="gray"/>
+   <KPI t="Cierre de citas" v={`${conv} %`} meta="Meta 40 %" tono={!t.citas_mes?'gray':conv>=40?'green':conv>=30?'amber':'red'}/>
+   <KPI t="Ticket promedio" v={cop(ticket)} meta="Por contrato" tono="gray"/>
+   <KPI t="Plata libre" v={cop(libre)} meta={meses!==null?`Alcanza ${meses.toFixed(1)} meses de gastos`:undefined} tono={meses===null?'gray':meses>=2?'green':meses>=1?'amber':'red'}/>
+   <KPI t="Te deben vencido" v={cop(t.por_cobrar_vencido)} meta="Eventos que ya pasaron" tono={t.por_cobrar_vencido>0?'red':'green'}/>
+   <KPI t="Punto de equilibrio" v={`${pct(t.vendido,equilibrio)} %`} meta={`Ganancia aprox. ${cop(ganancia)}`} tono={t.vendido>=equilibrio?'green':'amber'}/>
+   <KPI t="Costo por cita (anuncios)" v={ads.c?cop(ads.g/ads.c):ads.g?'Sin citas':'—'} meta={ads.g?`${cop(ads.g)} en 7 días · ${ads.c} citas`:'Sin gasto registrado'} tono={!ads.g?'gray':!ads.c?'red':'gray'}/>
   </div></section>
 
-  <section><h3 className="font-black text-gray-800 mb-2">2. Lo que tienes y lo que debes</h3><div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-   <Card titulo="Tienes" valor={cop(tienes)} nota={`Plata ${cop(plata)} + te deben ${cop(t.por_cobrar)}`}/>
-   <Card titulo="Debes" valor={cop(debes)} nota={`Devolver/usar ${cop(ajena)}${prov?` · proveedores ${cop(prov)}`:''} · pagos fijos del mes ${cop(t.fijos_pendientes)}`}/>
-   <Card titulo="Lo que vale la empresa" valor={cop(tienes-debes+invCosto)} nota={`Tienes menos debes + inventario ${cop(invCosto)}`} tono={tienes-debes>=0?'green':'red'}/>
-   <Card titulo="Te deben vencido" valor={cop(t.por_cobrar_vencido)} nota="Saldos de eventos que ya pasaron" tono={t.por_cobrar_vencido>0?'red':'gray'}/>
-  </div></section>
+  {!sede&&<section><h2 className="font-black text-gray-800 mb-2">Sedes</h2><div className="overflow-x-auto bg-white rounded-2xl border"><table className="w-full text-sm">
+   <thead><tr className="text-left text-[11px] uppercase text-gray-500"><th className="p-2.5"></th><th className="p-2.5">Sede</th><th className="p-2.5">Vendido</th><th className="p-2.5">Proyección</th><th className="p-2.5">Meta</th><th className="p-2.5">Ganancia</th><th className="p-2.5">Vencido</th><th className="p-2.5">Citas → contratos</th></tr></thead>
+   <tbody>{rows.map(x=>{const p=x.vendido/(avance||1),m=metas[x.id]||0,tn=m>0?tonoMeta(p,m):null;return <tr key={x.id} className="border-t">
+    <td className="p-2.5">{tn?(tn==='green'?'🟢':tn==='amber'?'🟡':'🔴'):semaforo(x)}</td><td className="p-2.5 font-black">{x.nombre}</td><td className="p-2.5">{cop(x.vendido)}</td><td className="p-2.5">{cop(p)}</td>
+    <td className="p-2.5">{m>0?<span className="font-bold">{pct(p,m)} % <span className="font-normal text-gray-500">de {cop(m)}</span></span>:<Link href="/admin/metas" className="text-rose-600 font-bold">Cargar meta</Link>}</td>
+    <td className={`p-2.5 font-bold ${x.vendido-x.salio>=0?'text-emerald-700':'text-rose-700'}`}>{cop(x.vendido-x.salio)}</td><td className="p-2.5">{cop(x.por_cobrar_vencido)}</td><td className="p-2.5">{x.citas_mes} → {x.contratos_mes} ({pct(x.contratos_mes,x.citas_mes)} %)</td></tr>;})}</tbody>
+  </table></div><p className="text-[11px] text-gray-500 mt-1">🟢 proyecta su meta o más · 🟡 entre 85 % y 99 % · 🔴 menos del 85 %. Sin meta, compara con el mes pasado.</p></section>}
 
-  <section><h3 className="font-black text-gray-800 mb-2">3. Cómo va el mes</h3><div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-   <Card titulo="Vendido" valor={cop(t.vendido)} nota={`Mes pasado completo: ${cop(t.vendido_ant)} · ${t.contratos_mes} contratos`}/>
-   <Card titulo="Entró / salió de caja" valor={`${cop(t.entro)} / ${cop(t.salio)}`} nota="Sin depósitos, traslados ni préstamos"/>
-   <Card titulo="Ganancia del mes (aprox.)" valor={cop(ganancia)} nota="Vendido menos lo que salió" tono={ganancia>=0?'green':'red'}/>
-   <Card titulo="Punto de equilibrio" valor={`${pct(t.vendido,equilibrio)} %`} nota={`Necesitas vender ${cop(equilibrio)} para cubrir los gastos del mes`} tono={t.vendido>=equilibrio?'green':'amber'}/>
-  </div></section>
-
-  <section><h3 className="font-black text-gray-800 mb-2">4. Para dónde vas</h3><div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-   <Card titulo="Proyección de ventas del mes" valor={cop(proyeccion)} nota={t.vendido_ant>0?`${pct(proyeccion,t.vendido_ant)} % del mes pasado`:undefined} tono={proyeccion>=t.vendido_ant?'green':'amber'}/>
-   <Card titulo="Plata asegurada" valor={cop(t.asegurado)} nota={`Saldos por cobrar de ${t.contratos_futuros} contratos con evento futuro`}/>
-   <Card titulo="Citas → contratos" valor={`${t.citas_mes} → ${t.contratos_mes}`} nota={`${pct(t.contratos_mes,t.citas_mes)} % de conversión este mes (meta 40 %)`} tono={pct(t.contratos_mes,t.citas_mes)>=40?'green':'amber'}/><Link href="/dashboard/calendario/analisis#mes-a-mes" className="col-span-2 lg:col-span-4 text-xs font-black text-indigo-700 underline">Ver comparativo mes a mes por sede →</Link>
-   <Card titulo="Vestidos activos" valor={String(t.vestidos)} tono='gray'/>
-  </div></section>
-
-  {!sede&&<section><h3 className="font-black text-gray-800 mb-2">5. Semáforo por sede</h3><div className="overflow-x-auto bg-white rounded-2xl border"><table className="w-full text-sm">
-   <thead><tr className="text-left text-[11px] uppercase text-gray-500"><th className="p-3"></th><th className="p-3">Sede</th><th className="p-3">Vendido</th><th className="p-3">Proyección</th><th className="p-3">Mes pasado</th><th className="p-3">Ganancia aprox.</th><th className="p-3">Te deben vencido</th><th className="p-3">Citas → contratos</th></tr></thead>
-   <tbody>{rows.map(x=><tr key={x.id} className="border-t"><td className="p-3 text-lg">{semaforo(x)}</td><td className="p-3 font-black">{x.nombre}</td><td className="p-3">{cop(x.vendido)}</td><td className="p-3">{cop(x.vendido/(avance||1))}</td>
-    <td className="p-3 text-gray-500">{cop(x.vendido_ant)}</td><td className={`p-3 font-bold ${x.vendido-x.salio>=0?'text-emerald-700':'text-rose-700'}`}>{cop(x.vendido-x.salio)}</td><td className="p-3">{cop(x.por_cobrar_vencido)}</td><td className="p-3">{x.citas_mes} → {x.contratos_mes} ({pct(x.contratos_mes,x.citas_mes)} %)</td></tr>)}</tbody>
-  </table></div><p className="text-[11px] text-gray-500 mt-2">🟢 vende al ritmo del mes pasado o más y gana · 🟡 se está quedando atrás · 🔴 pierde plata o va por debajo del 70 % del mes pasado.</p></section>}
-
-  {emb&&<section><h3 className="font-black text-gray-800 mb-2">6. Embudo por sede ({mes?'mes elegido':'este mes'})</h3><div className="grid md:grid-cols-2 gap-3">
-   {emb.sedes.filter(x=>!sede||x.id===sede).map(x=>{const a=x.anuncios,canales=Object.entries(x.por_canal).sort((p,q)=>q[1]-p[1]);
+  <h2 className="font-black text-gray-800 pt-2">Detalle (toca para abrir)</h2>
+  <Bloque id="ceo-dinero" titulo="💰 Dinero: dónde está, lo que tienes y lo que debes">
+   <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+    <Card titulo="Efectivo en cajas" valor={cop(t.efectivo)} nota="Contado en el último cierre"/>
+    <Card titulo="Bancos" valor={cop(t.bancos)} nota="Según los movimientos del ERP"/>
+    <Card titulo="No es tuya todavía" valor={cop(ajena)} nota={`Depósitos ${cop(t.depositos)} · Plan Ahorro ${cop(t.plan_ahorro)} · Socios ${cop(t.socios)}`} tono="amber"/>
+    <Card titulo="Plata libre" valor={cop(libre)} tono={libre>=0?'green':'red'}/>
+    <Card titulo="Tienes" valor={cop(tienes)} nota={`Plata ${cop(plata)} + te deben ${cop(t.por_cobrar)}`}/>
+    <Card titulo="Debes" valor={cop(debes)} nota={`Devolver/usar ${cop(ajena)}${prov?` · proveedores ${cop(prov)}`:''} · pagos fijos del mes ${cop(t.fijos_pendientes)}`}/>
+    <Card titulo="Lo que vale la empresa" valor={cop(tienes-debes+invCosto)} nota={`Tienes menos debes + inventario ${cop(invCosto)}`} tono={tienes-debes>=0?'green':'red'}/>
+    <Card titulo="Plata asegurada" valor={cop(t.asegurado)} nota={`Saldos de ${t.contratos_futuros} contratos con evento futuro`}/>
+    <Card titulo="Entró / salió de caja" valor={`${cop(t.entro)} / ${cop(t.salio)}`} nota="Sin depósitos, traslados ni préstamos"/>
+    <Card titulo="Vestidos activos" valor={String(t.vestidos)}/>
+   </div>
+  </Bloque>
+  {!sede&&<Bloque id="ceo-puntaje" titulo="⭐ Puntaje Ámbar por sede (últimos 30 días)"><PuntajeAmbar/></Bloque>}
+  {emb&&<Bloque id="ceo-embudo" titulo={`📣 Embudo por sede (${mes?'mes elegido':'este mes'})`}><div className="grid md:grid-cols-2 gap-3">
+   {embS.map(x=>{const a=x.anuncios,canales=Object.entries(x.por_canal).sort((p,q)=>q[1]-p[1]);
     const paso=(l:string,v:number,base?:number)=><div className="flex justify-between text-sm border-b py-1"><span>{l}</span><b>{v}{base!==undefined?` · ${pct(v,base)} %`:''}</b></div>;
-    return <div key={x.id} className="bg-white rounded-2xl border p-4 space-y-2"><p className="font-black">{x.nombre}</p>
+    return <div key={x.id} className="rounded-2xl border p-4 space-y-2"><p className="font-black">{x.nombre}</p>
      {paso('Chats de WhatsApp',x.chats)}{paso('…de anuncios',x.chats_anuncio,x.chats)}{paso('Citas',x.citas,x.chats)}{paso('Asistieron',x.asistieron,x.citas)}{paso('Contrataron (de esas citas)',x.contratos_de_citas,x.asistieron)}
      <div className="flex justify-between text-sm border-b py-1"><span>Contratos del mes · ticket promedio</span><b>{x.contratos} · {cop(x.contratos?x.vendido/x.contratos:0)}</b></div>
      {a&&a.gasto>0&&<div className="flex justify-between text-sm border-b py-1"><span>Anuncios (últimos 7 días)</span><b>{cop(a.gasto)} · chat {cop(a.chats?a.gasto/a.chats:0)} · cita {a.citas?cop(a.gasto/a.citas):'sin citas'}</b></div>}
      <p className="text-xs text-gray-600"><b>De dónde llegan:</b> {canales.map(([k,n])=>`${k} ${n}`).join(' · ')||'—'}</p>
      {x.sin_dato>0&&<p className={`text-xs font-bold ${pct(x.sin_dato,x.citas)>20?'text-rose-700':'text-amber-700'}`}>{x.sin_dato} citas ({pct(x.sin_dato,x.citas)} %) sin origen: regístralo en Primeras visitas › Origen de la cita.</p>}
     </div>;})}
-  </div><p className="text-[11px] text-gray-500 mt-2">Embudo del 1 del mes a hoy. El gasto de anuncios sale del informe diario de anuncios ({emb.anuncios_desde||'—'} a {emb.anuncios_hasta||'—'}). Desde hoy la página de citas pregunta «¿Cómo nos conociste?».</p></section>}
-
+  </div><p className="text-[11px] text-gray-500">Embudo del 1 del mes a hoy. El gasto de anuncios sale del informe diario de anuncios ({emb.anuncios_desde||'—'} a {emb.anuncios_hasta||'—'}).</p></Bloque>}
   <p className="text-[11px] text-gray-500">Cifras del ERP en tiempo real. Bancos y ganancia son aproximados mientras todas las sedes registren cada movimiento en Cierres de caja; el valor del inventario suma el costo de los vestidos que lo tienen registrado. Siigo confirma lo contable.</p>
  </div>;
 }
