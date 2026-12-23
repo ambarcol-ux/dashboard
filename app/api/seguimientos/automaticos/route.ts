@@ -1,7 +1,8 @@
 import {createClient} from '@supabase/supabase-js';
 import {authorizedVisitWorker} from '@/lib/first-visit-worker-config';
 import {loadWhatsappSettings} from '@/lib/whatsapp-config';
-import {conversationFor,sendBestFollowup,sendClosingFollowup,sendExpertFollowup} from '@/lib/whatsapp-inbox';
+import {conversationFor,sendBestFollowup,sendChooseFavorites,sendClosingFollowup,sendExpertFollowup} from '@/lib/whatsapp-inbox';
+import {chooseFavoritesToken} from '@/lib/first-visit-links';
 import {availabilityAnswer} from '@/lib/dress-availability';
 import {PROMO_FIELDS,promoForGreeting,type Promotion} from '@/lib/promotions';
 import {whatsappPhone} from '@/lib/first-visit-links';
@@ -48,7 +49,11 @@ export async function POST(request:Request){
    // Last stage: the closing message. Before that, the expert message; else the plain one. The promotion goes only to who did not come
    // (with who came, the personal message answers better than the discount).
    const ultima=e.total>=2&&e.etapa>=e.total;
-   const experto=(ultima?await sendClosingFollowup(settings,phone,nombre,sede):null)
+   // First stage of who came, when we do not know her favorites: she marks them herself (same day, link valid 45 days).
+   const elegir=e.tipo==='asistida'&&e.etapa===1&&!(c.favoritos||[]).length&&!ultima;
+   const linkKey=process.env.FIRST_VISIT_LINK_SECRET||process.env.SUPABASE_SERVICE_ROLE_KEY||'';
+   const experto=(elegir&&linkKey?await sendChooseFavorites(settings,phone,nombre,sede,chooseFavoritesToken(e.cita_id,Date.now()+45*86400000,linkKey)):null)
+    ||(ultima?await sendClosingFollowup(settings,phone,nombre,sede):null)
     ||await sendExpertFollowup(settings,phone,{nombre,asesora,sede,etapa:e.etapa,motivo:e.motivo,favoritos:c.favoritos||[],decide:c.quien_decide||null,fechaEvento:e.fecha_evento,tipo:e.tipo,total:e.total,favoritoLibre});
    const {waId,texto}=experto||await sendBestFollowup(settings,phone,nombre,sede,e.tipo==='no_asistida'?promo:null),now=new Date().toISOString();
    // Mirrored in the inbox: when she answers, the AI knows why we wrote and continues the conversation.

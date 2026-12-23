@@ -372,3 +372,8 @@ Hola {{1}} 💛 Soy {{2}}, tu asesora de Ámbar Couture {{3}}. Revisé la agenda
 ```
 Hola {{1}} 💛 Te escribimos de Ámbar Couture {{2}}. No queremos llenarte de mensajes 🙏 ¿Ya resolviste tu vestido o todavía te ayudamos a encontrarlo?
 ```
+
+`ambar_seg_elige` (Marketing, botón de enlace «Marcar mis favoritos» a `https://erp.ambarcouture.com/elegir-favoritos?t={{1}}` y «Ahora no»). Primer mensaje, el mismo día de la visita, a quien vino y no alquiló cuando no se anotaron sus favoritos:
+```
+Hola {{1}} 💛 Gracias por venir hoy a Ámbar Couture {{2}}. Para que no se te olviden los vestidos que te mediste, toca el botón y marca tus favoritos: te avisamos si siguen libres para tu fecha.
+```

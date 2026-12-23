@@ -159,6 +159,21 @@ export function planExperto(e:SeguimientoExperto){
  if(semanas>=1&&semanas<=26&&!lista.some(([k])=>k==='fecha'))lista.push(['fecha',[String(semanas)]]);
  return lista[e.etapa-1]||null;
 }
+/** Same day as her visit, when we do not know which dresses she tried: link to mark her favorites herself (template ambar_seg_elige).
+ *  «Ahora no» uses crm_no (no more messages). null until Meta approves it. */
+export async function sendChooseFavorites(settings:{token:string;phoneNumberId:string;templateLang?:string},to:string,nombre:string,sede:string,token:string){
+ const version=process.env.META_GRAPH_VERSION||'v21.0',n=nombre.trim()||'hola';
+ const r=await fetch(`https://graph.facebook.com/${version}/${settings.phoneNumberId}/messages`,{method:'POST',headers:{Authorization:`Bearer ${settings.token}`,'Content-Type':'application/json'},
+  body:JSON.stringify({messaging_product:'whatsapp',to,type:'template',template:{name:'ambar_seg_elige',language:{code:settings.templateLang||'es_CO'},components:[
+   {type:'body',parameters:[n,lugar(sede)].map(text=>({type:'text',text}))},
+   {type:'button',sub_type:'url',index:'0',parameters:[{type:'text',text:token}]},
+   {type:'button',sub_type:'quick_reply',index:'1',parameters:[{type:'payload',payload:'crm_no'}]}]}}),signal:AbortSignal.timeout(15000)});
+ const d=await r.json().catch(()=>({})) as {messages?:{id:string}[];error?:{message?:string;code?:number}};
+ if(r.ok&&d.messages?.[0]?.id)return {waId:d.messages[0].id,texto:`Hola ${n} 💛 Gracias por venir hoy a Ámbar Couture ${lugar(sede)}. Para que no se te olviden los vestidos que te mediste, toca el botón y marca tus favoritos: te avisamos si siguen libres para tu fecha.\n[Marcar mis favoritos · Ahora no]`,tipo:'elige'};
+ const code=Number(d.error?.code);
+ if(code>=132000&&code<133000)return null;
+ throw Error(`WhatsApp no aceptó el mensaje: ${String(d.error?.message||r.status).slice(0,160)}`);
+}
 /** Last stage: the closing message («¿ya lo resolviste o todavía te ayudamos?»), the one that gets most answers; null until approved. */
 export async function sendClosingFollowup(settings:{token:string;phoneNumberId:string;templateLang?:string},to:string,nombre:string,sede:string){
  const n=nombre.trim()||'hola',waId=await sendOptionalTemplate(settings,to,'ambar_seg_cierre',[n,lugar(sede)],['crm_ver','crm_no']);

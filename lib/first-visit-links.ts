@@ -49,3 +49,12 @@ export function favoritesLink(origin:string,id:string,expires:number,key:string)
 export function verifyFavoritesLink(token:string,key:string,now=Date.now()){
  return key?verifyVisitLink(token,favKey(key),now):null;
 }
+
+/** The customer marks her own favorite dresses after her visit (link in the follow-up, 45 days). */
+const chooseKey=(key:string)=>createHmac('sha256',key).update('first-visit-choose-favorites').digest('hex');
+export function chooseFavoritesToken(id:string,expires:number,key:string){
+ return signVisitLink(id,expires,chooseKey(key));
+}
+export function verifyChooseFavorites(token:string,key:string,now=Date.now()){
+ return key?verifyVisitLink(token,chooseKey(key),now):null;
+}
