@@ -605,7 +605,8 @@ const MANUAL_DATA = [
         '**Paso 8 · Precios:** escribe **6. Precio de alquiler** (obligatorio si es para alquiler) y **Precio de venta** (obligatorio si está marcado para venta).',
         '**Paso 9 · Sede:** en **7. Sede Base** elige la sede donde queda el vestido.',
         '**Paso 10 · Fotos:** en **8. Fotos** sube las tres: **Frente**, **Espalda** y **Detalle**.',
-        '**Paso 11 · Guardar:** revisa la lista de lo que falta (si hay algo, el botón no deja guardar) y toca **GUARDAR EN INVENTARIO**. La categoría se pone sola según la clasificación y el precio de alquiler.'
+        '**Paso 11 · Guardar:** revisa la lista de lo que falta (si hay algo, el botón no deja guardar) y toca **GUARDAR EN INVENTARIO**. La categoría se pone sola según la clasificación y el precio de alquiler.',
+        '**Marca de la ficha:** en la lista y en la cuadrícula, cada artículo muestra **✓ Completo** (verde) o **✗ Falta** (rojo) con lo que le falta: clasificación, nombre, talla, color, precio de alquiler o las fotos de frente, espalda y detalle. La marca cambia sola al llenar o borrar un dato. En gris sale lo **Recomendado** (estilo para la IA y precio de venta), que no bloquea.',
       ] },
       { type: 'steps', title: '📝 Buscar, revisar y editar', items: [
         '**Paso 1 · Buscar:** escribe en **Buscar por código, nombre o clasificación...** o filtra por sede, **Novedades**, clasificación y categoría.',

@@ -285,6 +285,7 @@ export const PROTOCOLOS=[
    '**Paso 2 · Datos:** escribe talla, color, tipo y precio de alquiler.',
    '**Paso 3 · Fotos:** sube las **3 fotos**: frente, espalda y detalle.',
    '**Paso 4 · Estilo y tela:** la IA los llena desde la foto de frente (silueta, corpiño, escote, mangas, detalles y tela). Revísalos y corrígelos si no coinciden: con eso la IA de WhatsApp recomienda vestidos.',
+   '**Paso 4b · Revisar la marca:** al lado de cada artículo sale **✓ Completo** (verde) o **✗ Falta** (rojo) con lo que le falta. Complétalo hasta que quede en ✓: con ✗ no se puede incluir en contratos. **Recomendado** (gris) es el estilo o el precio de venta: no bloquea, pero llénalo.',
    '**Paso 5 · Cambio de sede:** usa **Traslados**.',
    '**Paso 6 · Daño o venta:** actualiza su estado.',
    '**Paso 7 · Rotación:** en **Inventario › Rotación** ves cuánto ha producido cada vestido; filtra por sede y por tipo.',
