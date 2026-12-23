@@ -7,7 +7,7 @@ import { descargarRecaudoExcel, descargarRecaudoPdf, type RecaudoInforme } from 
 import React, { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { Toaster, toast } from 'sonner';
-import { RefreshCw, Loader2, DollarSign, Calendar } from 'lucide-react';
+import { Loader2, DollarSign } from 'lucide-react';
 import Sidebar from '@/components/Sidebar';
 import EventTypeByChannel from '@/components/EventTypeByChannel';
 import FunnelReport from '@/components/FunnelReport';
@@ -217,101 +217,10 @@ export default function ReportsPage() {
 
       <main className="flex-1 p-8 overflow-y-auto">
         <div className="max-w-7xl mx-auto space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-700">
-          <TableroCEO />
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6 bg-white p-6 rounded-2xl shadow-sm border border-rose-50">
-            <div>
-              <h1 className="text-3xl font-black text-gray-900 tracking-tight">Reportes y Estadísticas</h1>
-              <p className="text-rose-500 font-bold uppercase tracking-widest text-[10px] mt-1">Inteligencia de Negocio · Ambar Couture</p>
-            </div>
-            
-            <div className="flex flex-wrap items-center gap-4 w-full sm:w-auto">
-              {/* Selector de Sede */}
-              <div className="relative w-full sm:w-48">
-                <select
-                  value={filters.sede}
-                  onChange={(e) => setFilters({ ...filters, sede: e.target.value })}
-                  className="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl focus:ring-2 focus:ring-rose-200 font-bold text-gray-700 outline-none transition-all cursor-pointer shadow-sm hover:bg-gray-100/50"
-                >
-                  <option value="global">🌍 Sede Global</option>
-                  {sedes.map(s => (
-                    <option key={s.id} value={s.id}>
-                      📍 {formatSedeName(s.nombre)}
-                    </option>
-                  ))}
-                </select>
-              </div>
+          <TableroCEO onFiltro={(sede, desde, hasta) => setFilters(f => ({ ...f, sede: sede || 'global', dateRange: 'custom', customStart: desde, customEnd: hasta }))} />
 
-              {/* Selector de Periodo */}
-              <div className="relative w-full sm:w-48">
-                <select
-                  value={filters.dateRange}
-                  onChange={(e) => setFilters({ ...filters, dateRange: e.target.value })}
-                  className="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl focus:ring-2 focus:ring-rose-200 font-bold text-gray-700 outline-none transition-all cursor-pointer shadow-sm hover:bg-gray-100/50"
-                >
-                  <option value="this_month">📅 Mes Actual</option>
-                  <option value="last_month">📅 Mes Anterior</option>
-                  <option value="last_3_months">📅 Últimos 3 Meses</option>
-                  <option value="this_year">📅 Año Actual</option>
-                  <option value="custom">⚙️ Rango Personalizado</option>
-                </select>
-              </div>
-
-              {/* Rango Personalizado */}
-              {filters.dateRange === 'custom' && (
-                <div className="flex items-center gap-2 w-full sm:w-auto animate-in fade-in slide-in-from-right-4 duration-300">
-                  <input
-                    type="date"
-                    value={filters.customStart}
-                    onChange={(e) => setFilters({ ...filters, customStart: e.target.value })}
-                    className="px-4 py-3 bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-rose-200 font-bold text-gray-600 outline-none shadow-sm"
-                  />
-                  <span className="text-gray-400 font-bold">-</span>
-                  <input
-                    type="date"
-                    value={filters.customEnd}
-                    onChange={(e) => setFilters({ ...filters, customEnd: e.target.value })}
-                    className="px-4 py-3 bg-white border border-gray-200 rounded-xl focus:ring-2 focus:ring-rose-200 font-bold text-gray-600 outline-none shadow-sm"
-                  />
-                </div>
-              )}
-
-              <button 
-                onClick={() => fetchKPIs(filters)} 
-                className="flex items-center gap-2 px-4 py-3 bg-white border border-gray-200 rounded-xl text-gray-600 font-bold hover:bg-gray-50 transition-all shadow-sm shrink-0"
-              >
-                {fetchingKPIs ? <Loader2 className="w-4 h-4 animate-spin text-rose-500" /> : <RefreshCw className="w-4 h-4" />} REFRESCAR
-              </button>
-            </div>
-          </div>
-
-          {/* FINANCIAL STATS GRID (3 columns) */}
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
-             {/* Card 1: Facturado Total */}
-             <div className="bg-white p-6 rounded-[2rem] shadow-sm border border-gray-100 flex items-center gap-5 group hover:border-rose-200 transition-all">
-                <div className="p-4 bg-emerald-50 text-emerald-500 rounded-2xl group-hover:scale-110 transition-transform">
-                   <DollarSign className="w-6 h-6" />
-                </div>
-                <div>
-                   <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest leading-none mb-1">Facturado Total</p>
-                   <h3 className="text-2xl font-black text-gray-900 leading-none tracking-tighter">
-                     {fetchingKPIs ? '...' : `$${financeStats.facturadoTotal.toLocaleString('es-CO')}`}
-                   </h3>
-                </div>
-             </div>
-
-             {/* Card 2: Facturado del Mes */}
-             <div className="bg-white p-6 rounded-[2rem] shadow-sm border border-gray-100 flex items-center gap-5 group hover:border-rose-200 transition-all">
-                <div className="p-4 bg-emerald-50 text-emerald-500 rounded-2xl group-hover:scale-110 transition-transform">
-                   <Calendar className="w-6 h-6" />
-                </div>
-                <div>
-                   <p className="text-[10px] font-black text-gray-400 uppercase tracking-widest leading-none mb-1">Facturado del Mes</p>
-                   <h3 className="text-2xl font-black text-gray-900 leading-none tracking-tighter">
-                     {fetchingKPIs ? '...' : `$${financeStats.facturadoMes.toLocaleString('es-CO')}`}
-                   </h3>
-                </div>
-             </div>
-
+          <details className="group bg-white rounded-2xl border border-gray-100"><summary className="cursor-pointer list-none p-4 font-black text-gray-800 flex justify-between items-center">🧾 Recaudo del periodo y pendiente por cobrar (con informe PDF y Excel)<span className="text-gray-400 group-open:rotate-180 transition-transform">▾</span></summary><div className="px-4 pb-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
              {/* Recaudado real del periodo */}
              <div className="bg-white p-6 rounded-[2rem] shadow-sm border-2 border-emerald-200 flex items-center gap-5">
                 <div className="p-4 bg-emerald-600 rounded-2xl text-white">
@@ -348,26 +257,20 @@ export default function ReportsPage() {
                    </h3>
                 </div>
              </div>
-          </div>
-
-          <TopVestidos sede={filters.sede !== 'global' ? filters.sede : null} />
-
-          <SalesBySite />
-
-          <FunnelReport />
-
-          <EventTypeByChannel sede={filters.sede} {...getStartEndDates(filters.dateRange, filters.customStart, filters.customEnd)} />
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 text-center text-gray-300">
-             <div className="p-20 border-4 border-dashed border-gray-100 rounded-[3rem] flex flex-col items-center gap-4">
-                <div className="w-16 h-16 bg-gray-50 rounded-full"></div>
-                <p className="font-black uppercase tracking-widest text-xs">Próximamente: Gráficas de Ingresos</p>
-             </div>
-             <div className="p-20 border-4 border-dashed border-gray-100 rounded-[3rem] flex flex-col items-center gap-4">
-                <div className="w-16 h-16 bg-gray-50 rounded-full"></div>
-                <p className="font-black uppercase tracking-widest text-xs">Próximamente: Metas Mensuales</p>
-             </div>
-          </div>
+            </div>
+          </div></details>
+          <details className="group bg-white rounded-2xl border border-gray-100"><summary className="cursor-pointer list-none p-4 font-black text-gray-800 flex justify-between items-center">👗 Top 10 vestidos que más dinero producen<span className="text-gray-400 group-open:rotate-180 transition-transform">▾</span></summary><div className="px-4 pb-4">
+            <TopVestidos sede={filters.sede !== 'global' ? filters.sede : null} />
+          </div></details>
+          <details className="group bg-white rounded-2xl border border-gray-100"><summary className="cursor-pointer list-none p-4 font-black text-gray-800 flex justify-between items-center">📈 Contratos por sede, mes a mes<span className="text-gray-400 group-open:rotate-180 transition-transform">▾</span></summary><div className="px-4 pb-4">
+            <SalesBySite />
+          </div></details>
+          <details className="group bg-white rounded-2xl border border-gray-100"><summary className="cursor-pointer list-none p-4 font-black text-gray-800 flex justify-between items-center">🔎 Análisis semanal del embudo de citas<span className="text-gray-400 group-open:rotate-180 transition-transform">▾</span></summary><div className="px-4 pb-4">
+            <FunnelReport />
+          </div></details>
+          <details className="group bg-white rounded-2xl border border-gray-100"><summary className="cursor-pointer list-none p-4 font-black text-gray-800 flex justify-between items-center">🎉 Evento vs. Pre XV por canal<span className="text-gray-400 group-open:rotate-180 transition-transform">▾</span></summary><div className="px-4 pb-4">
+            <EventTypeByChannel sede={filters.sede} {...getStartEndDates(filters.dateRange, filters.customStart, filters.customEnd)} />
+          </div></details>
 
         </div>
       </main>
