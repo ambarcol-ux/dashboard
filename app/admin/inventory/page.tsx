@@ -4,7 +4,7 @@ import DressThumb from '@/components/DressThumb';
 import { createPortal } from 'react-dom';
 import { downloadCatalogPdf } from '@/lib/dress-catalog-pdf';
 import { codeCandidates, miniPath } from '@/lib/dress-photos';
-import { EXCEPCION_DIAS, diasParaPlazo, fichaBloquea, fichaFaltantes, plazoTexto } from '@/lib/dress-completeness';
+import { EXCEPCION_DIAS, diasParaPlazo, fichaBloquea, fichaFaltantes, plazoTexto, type FichaVestido } from '@/lib/dress-completeness';
 import {usePermissions} from '@/lib/use-permissions';
 import {canEditSavedRecords} from '@/lib/saved-record-editing';
 import {useVerifiedAccess} from '@/components/VerifiedAccessProvider';
@@ -37,6 +37,17 @@ const miles = (v: unknown) => { if (typeof v === 'number') return Number.isFinit
 
 /** Preview photo of a dress: front, else any loaded photo. */
 const fotoDe = (v: Record<string, unknown>) => (v.foto_frente || v.imagen_url || v.foto_espalda || v.foto_detalle || null) as string | null;
+
+/** ✓ Completo / ✗ Falta next to each item (owner's order, 23/12/2026): same rule as contracts (fichaFaltantes), updated as data is filled or removed.
+ *  Style (used by the AI) and sale price are shown in gray as recommended, without the red mark. */
+function FichaMarca({ v }: { v: FichaVestido & { silueta?: unknown; precio_venta?: unknown } }) {
+  const falta = fichaFaltantes(v);
+  const rec = [!v.silueta && 'estilo', v.precio_venta == null && 'precio de venta'].filter(Boolean) as string[];
+  return <div className="mt-1 text-[10px] font-black normal-case leading-tight tracking-normal">
+    {falta.length ? <span className="text-red-600">✗ Falta: <span className="font-bold">{falta.join(', ')}</span></span> : <span className="text-emerald-600">✓ Completo</span>}
+    {rec.length > 0 && <span className="block font-medium text-gray-400">Recomendado: {rec.join(', ')}</span>}
+  </div>;
+}
 
 export default function InventoryPage() {
   const readAccess = useVerifiedAccess();
@@ -972,6 +983,7 @@ export default function InventoryPage() {
                           </div>
                           <div className="min-w-0">
                             <div className="font-black text-gray-900 text-base tracking-tighter uppercase leading-none mb-1 break-all">{v.codigo}</div>
+                            {!v.archivado && <FichaMarca v={v} />}
                             {v.archivado && <div className="mb-1 text-[10px] text-gray-500 normal-case">Archivado{v.archivado_at ? ` el ${new Date(v.archivado_at).toLocaleDateString('es-CO')}` : ''}: <b>{v.motivo_archivo || 'sin motivo'}</b></div>}
                             {canEditDress(v) && !v.archivado && <button type="button" onClick={(e) => { e.stopPropagation(); setEditingDress(v); }} className="mb-1 text-[9px] font-black uppercase tracking-widest text-rose-500 hover:underline">Editar todo</button>}
                             <input 
@@ -1154,6 +1166,7 @@ export default function InventoryPage() {
                   <span className="text-[10px] font-black tracking-widest text-gray-300 uppercase">STOCK</span>
                 </div>
                 <h3 className="text-xl font-black text-gray-900 tracking-tighter uppercase mb-1">{v.codigo}</h3>
+                {!v.archivado && <div className="mb-2"><FichaMarca v={v} /></div>}
                 <p className="text-[10px] font-black text-rose-600 uppercase tracking-widest mb-6 italic">{clasificacionNombre(v.clasificacion_id) || 'Sin Clasificar'}{v.categoria ? ` · ${v.categoria}` : ''}{v.archivado ? ' · Archivado' : ''}</p>
                 <p className="text-sm font-bold text-gray-600 -mt-4 mb-2 break-words">{v.nombre || 'Sin descripción'}{v.talla || v.color ? ` · Talla ${v.talla || '—'} · ${v.color || '—'}` : ''}</p>
                 {canEditDress(v) && !v.archivado && <button type="button" onClick={(e) => { e.stopPropagation(); setEditingDress(v); }} className="mb-4 px-4 py-2 rounded-xl bg-rose-50 text-rose-600 text-[10px] font-black uppercase tracking-widest">Editar referencia y descripción</button>}
