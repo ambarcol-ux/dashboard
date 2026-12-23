@@ -1,3 +1,4 @@
+import {todasLasFilas} from '@/lib/todas-las-filas';
 import Anthropic from '@anthropic-ai/sdk';
 import type {SupabaseClient} from '@supabase/supabase-js';
 import {loadWhatsappSettings} from './whatsapp-config';
@@ -174,7 +175,7 @@ const ventaTxt=(d:CatalogDress&{precio_venta?:number|null})=>Number(d.precio_ven
 export async function loadCatalogLinks(db:SupabaseClient){
  const origin=(process.env.FIRST_VISIT_PUBLIC_ORIGIN||'https://erp.ambarcouture.com').replace(/\/$/,'');
  const [{data:dresses},{data:sites},{data:types}]=await Promise.all([
-  db.from('vestidos').select('codigo,categoria,talla,color,sede_actual_id,clasificacion_id,foto_frente,foto_espalda,foto_detalle,imagen_url,precio_sugerido,precio_venta,para_alquiler,estado,silueta,corpino,escote,mangas,detalles,tela').eq('archivado',false).order('precio_sugerido'),
+  todasLasFilas(()=>db.from('vestidos').select('codigo,categoria,talla,color,sede_actual_id,clasificacion_id,foto_frente,foto_espalda,foto_detalle,imagen_url,precio_sugerido,precio_venta,para_alquiler,estado,silueta,corpino,escote,mangas,detalles,tela').eq('archivado',false).order('precio_sugerido').order('id')),
   db.from('sedes').select('id,nombre').eq('activo',true).order('nombre'),
   db.from('clasificaciones_vestido').select('id,nombre').eq('activo',true).order('nombre'),
  ]);

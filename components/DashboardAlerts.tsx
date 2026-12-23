@@ -26,8 +26,10 @@ export default function DashboardAlerts({canSee,pendingDeposits,entregas,borrado
     sedeId?supabase.from('solicitudes_depositos').select('id,contratos!inner(sede_id)',{count:'exact',head:true}).in('estado',['pendiente','en_proceso','pagado']).eq('contratos.sede_id',sedeId):Promise.resolve(null)]);
    if(!live)return;
    if(!a.error&&a.data)setData(a.data as Server);
-   if(!s.error&&s.data){const al=((s.data.alertas||[]) as {sede:string|null;estado:string}[]).filter(x=>!sedeNombre||x.sede===sedeNombre);
-    setSeg(sedeNombre?{hoy:al.filter(x=>x.estado==='Hoy').length,vencidos:al.filter(x=>x.estado!=='Hoy').length}:{hoy:Number(s.data.hoy)||0,vencidos:Number(s.data.vencidos)||0});}
+   // Customers, like the Seguimientos tab: each one counts once, by her oldest pending follow-up (alertas come sorted by date).
+   if(!s.error&&s.data){const al=((s.data.alertas||[]) as {cita_id:string;sede:string|null;estado:string}[]).filter(x=>!sedeNombre||x.sede===sedeNombre);
+    const porClienta=new Map<string,string>();for(const x of al)if(!porClienta.has(x.cita_id))porClienta.set(x.cita_id,x.estado);
+    const est=[...porClienta.values()];setSeg({hoy:est.filter(e=>e==='Hoy').length,vencidos:est.filter(e=>e!=='Hoy').length});}
    setDepSede(dp&&!dp.error?dp.count||0:null);
    if(!f.error)setFuera(f.count||0);
   };
@@ -43,7 +45,7 @@ export default function DashboardAlerts({canSee,pendingDeposits,entregas,borrado
  const tiles:Tile[]=[
   {key:'dep',label:'Depósitos por devolver',count:(sedeId?depSede:pendingDeposits)||0,color:'bg-rose-50 border-rose-200 text-rose-700',panel:'depositos',href:'/dashboard/devoluciones-depositos#pendientes'},
   {key:'cob',label:cobros?.tres?`Saldos por cobrar (7 días) · ${cobros.tres} urgentes`:'Saldos por cobrar (7 días)',count:cobros?.total||0,color:'bg-amber-50 border-amber-200 text-amber-800',panel:'cobros',href:'/dashboard/cuentas-por-cobrar'},
-  {key:'seg',label:`Seguimientos · ${seg?.hoy||0} hoy · ${seg?.vencidos||0} vencidos`,count:(seg?.hoy||0)+(seg?.vencidos||0),color:'bg-yellow-50 border-yellow-300 text-yellow-800',panel:'primeras-citas',href:'/dashboard/primeras-citas?tab=seguimientos&estado=pendientes'},
+  {key:'seg',label:`Seguimientos · ${seg?.hoy||0} clientas hoy · ${seg?.vencidos||0} vencidas`,count:(seg?.hoy||0)+(seg?.vencidos||0),color:'bg-yellow-50 border-yellow-300 text-yellow-800',panel:'primeras-citas',href:'/dashboard/primeras-citas?tab=seguimientos&estado=pendientes'},
   {key:'pcf',label:tarde?'Citas por confirmar sin llamar · ya son las 4 p. m.':'Citas por confirmar (hoy y mañana): llámalas',count:d?.citas_por_confirmar||0,color:tarde?'bg-red-50 border-red-300 text-red-700':'bg-amber-50 border-amber-200 text-amber-700',panel:'primeras-citas',href:`/dashboard/primeras-citas?dia=${hoy}&hasta=${manana}&cita=por_confirmar`},
   {key:'sol',label:'Citas solicitadas hoy (nuevas)',count:d?.citas_solicitadas_hoy||0,color:'bg-rose-50 border-rose-200 text-rose-700',panel:'primeras-citas',href:`/dashboard/primeras-citas?solicitadas=${hoy}`},
   {key:'cit',label:'Primeras citas de hoy',count:d?.citas_hoy||0,color:'bg-amber-100 border-amber-300 text-amber-900',panel:'primeras-citas',href:`/dashboard/primeras-citas?dia=${hoy}`},

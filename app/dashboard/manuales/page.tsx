@@ -100,7 +100,7 @@ const MANUAL_DATA = [
       { type: 'steps', title: '📝 Cada mosaico y qué hacer', items: [
         '**Depósitos por devolver:** depósitos pendientes de devolver. 👉 Abre Depósitos y devoluciones.',
         '**Saldos por cobrar (7 días):** contratos que se entregan en 7 días o menos y todavía deben. 👉 Cobra antes de entregar.',
-        '**Seguimientos · N hoy · N vencidos:** clientas de primeras visitas a quienes toca escribir hoy o ya se pasó el día. 👉 Abre Primeras visitas › Seguimientos.',
+        '**Seguimientos · N clientas hoy · N vencidas:** clientas de primeras visitas a quienes toca escribir hoy o ya se pasó el día. Cada clienta cuenta una vez, igual que en la pestaña. 👉 Abre Primeras visitas › Seguimientos.',
         '**Citas por confirmar (hoy y mañana): llámalas:** citas de hoy y mañana sin confirmar ni llamar. 👉 Llama a cada clienta (primero las 🔥 calientes) y registra la llamada en su cita con **📞 Contestó y viene / No contestó / Pide otra hora / No viene**; la cita sale de la alerta. Después de las 4 p. m. la alerta se pone roja: **«sin llamar · ya son las 4 p. m.»**.',
         '**Citas solicitadas hoy (nuevas)** y **Primeras citas de hoy:** 👉 Abre Primeras visitas con esas citas.',
         '**Agenda de hoy (medidas, pruebas, entregas)** y **Agenda de mañana:** 👉 Abre el Calendario en ese día.',

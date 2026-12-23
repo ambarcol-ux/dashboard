@@ -1,5 +1,6 @@
 'use client';
 import { isRetiredDress } from '@/lib/inventory';
+import { todasLasFilas } from '@/lib/todas-las-filas';
 import { fichaBloquea, fichaFaltantes, plazoTexto } from '@/lib/dress-completeness';
 import PaymentSupportUpload from '@/components/PaymentSupportUpload';
 import { SUPPORT_BUCKET, type UploadedSupport } from '@/lib/payment-support';
@@ -660,14 +661,15 @@ export default function NuevoContratoPage() {
 
         if (requestedDates.length === 0) return;
 
-        let availabilityQuery = supabase
-          .from('contrato_items_vestidos')
-          .select('vestido_id, vestidos!inner(stock_total, estado), contratos!inner(id, numero_contrato, fecha_evento, fecha_pre_xv, fechas_bloqueo_especial, tipo_evento, tipo_entrega, estado, fecha_entrega_envio, fecha_disponibilidad_real)')
-          .not('contratos.estado', 'in', '("cancelado","rechazado","CANCELADO","RECHAZADO","borrador","BORRADOR")');
-
-        if (editingContractId) availabilityQuery = availabilityQuery.neq('contrato_id', editingContractId);
-
-        const { data, error } = await availabilityQuery;
+        // Every reservation, in pages of 1000: a single read is cut at 1000 rows and would hide reserved dresses.
+        const { data, error } = await todasLasFilas(() => {
+          let availabilityQuery = supabase
+            .from('contrato_items_vestidos')
+            .select('vestido_id, vestidos!inner(stock_total, estado), contratos!inner(id, numero_contrato, fecha_evento, fecha_pre_xv, fechas_bloqueo_especial, tipo_evento, tipo_entrega, estado, fecha_entrega_envio, fecha_disponibilidad_real)')
+            .not('contratos.estado', 'in', '("cancelado","rechazado","CANCELADO","RECHAZADO","borrador","BORRADOR")');
+          if (editingContractId) availabilityQuery = availabilityQuery.neq('contrato_id', editingContractId);
+          return availabilityQuery.order('id');
+        });
 
         if (error) {
           console.error('[CRASH] Error en checkAllAvailability:', error);

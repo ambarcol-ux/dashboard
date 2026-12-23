@@ -15,11 +15,13 @@ export default function FollowupSummary({mode}:{mode:'panel'|'full'}){
  const fecha=(d:string)=>d.split('-').reverse().join('/');
  if(mode==='panel'){
   if(!data.alertas.length)return null;
+  // One line per customer (her oldest pending follow-up), like the Seguimientos tab.
+  const unicas=data.alertas.filter((a,i,xs)=>xs.findIndex(x=>x.cita_id===a.cita_id)===i),hoy=unicas.filter(a=>a.estado==='Hoy').length;
   return <section className="bg-amber-50 border border-amber-200 rounded-2xl p-4 mb-6">
-   <div className="flex flex-wrap items-center justify-between gap-2"><p className="font-black text-amber-900">Seguimientos de primeras visitas: {data.hoy} para hoy · {data.vencidos} vencidos</p>
+   <div className="flex flex-wrap items-center justify-between gap-2"><p className="font-black text-amber-900">Seguimientos de primeras visitas: {hoy} clientas para hoy · {unicas.length-hoy} vencidas</p>
     <Link href="/dashboard/primeras-citas" className="text-xs font-black uppercase text-amber-800 underline">Ver seguimientos</Link></div>
-   <ul className="mt-2 space-y-1 text-sm text-amber-900">{data.alertas.slice(0,8).map(a=><li key={a.cita_id+a.fecha}><b>{a.estado}</b> · {a.cliente} · {fecha(a.fecha)} · {a.sede||'—'} · {a.asignada}</li>)}</ul>
-   {data.alertas.length>8&&<p className="text-xs text-amber-800 mt-1">Y {data.alertas.length-8} más.</p>}
+   <ul className="mt-2 space-y-1 text-sm text-amber-900">{unicas.slice(0,8).map(a=><li key={a.cita_id+a.fecha}><b>{a.estado}</b> · {a.cliente} · {fecha(a.fecha)} · {a.sede||'—'} · {a.asignada}</li>)}</ul>
+   {unicas.length>8&&<p className="text-xs text-amber-800 mt-1">Y {unicas.length-8} más.</p>}
   </section>;
  }
  const tile=(l:string,v:string|number)=><div className="bg-white border border-gray-100 rounded-2xl px-4 py-3 min-w-[9rem]"><p className="text-[10px] font-black uppercase tracking-widest text-gray-400">{l}</p><p className="text-2xl font-black text-gray-900">{v}</p></div>;

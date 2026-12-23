@@ -1,4 +1,5 @@
 'use client';
+import {todasLasFilas} from '@/lib/todas-las-filas';
 import DressThumb from '@/components/DressThumb';
 import {publicHiddenReasons,RETIRED_RE} from '@/lib/catalog-public';
 import {useEffect,useMemo,useState} from 'react';
@@ -34,7 +35,7 @@ function Catalog({profile}:{profile:ShellProfile}){
  // Sede-limited roles (e.g. store leader) only see their own sedes here (reuses sedes_inventario_editables).
  const [limite,setLimite]=useState<string[]|null>(null);
  useEffect(()=>{void Promise.all([
-  supabase.from('vestidos').select('id,codigo,nombre,talla,color,precio_sugerido,precio_venta,para_alquiler,para_venta,estado,categoria,clasificacion_id,sede_actual_id,foto_frente,foto_espalda,foto_detalle,imagen_url').eq('archivado',false).order('codigo'),
+  todasLasFilas(()=>supabase.from('vestidos').select('id,codigo,nombre,talla,color,precio_sugerido,precio_venta,para_alquiler,para_venta,estado,categoria,clasificacion_id,sede_actual_id,foto_frente,foto_espalda,foto_detalle,imagen_url').eq('archivado',false).order('codigo').order('id')),
   supabase.from('clasificaciones_vestido').select('id,nombre').eq('activo',true).order('orden'),supabase.from('sedes').select('id,nombre').eq('activo',true).order('nombre'),supabase.rpc('sedes_inventario_editables')]).then(([v,c,s,m])=>{
   if(v.error)setError('No se pudo cargar el catálogo.');
   setRows(((v.data||[]) as Dress[]).filter(d=>!NO_CATALOGO.includes(String(d.estado||'').toLowerCase())));setTipos(c.data||[]);
