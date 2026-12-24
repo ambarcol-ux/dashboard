@@ -68,10 +68,11 @@ async function allyWelcomeWhatsapp(id:string,nombre:string,codigo:string,sede:Al
  const open=c?.ultimo_entrante_at&&Date.now()-Date.parse(c.ultimo_entrante_at)<WINDOW_MS;
  const texto=allyWelcomeText(first,codigo)+(sede?`\n\nTu sede: Ámbar Couture ${sede.nombre}${sede.whatsapp?` · WhatsApp https://wa.me/${sede.whatsapp}`:''}`:'')+`\n\nTu catálogo con precios de aliado (ahí sacas el enlace sin precios para tus clientas): ${catalogo}`;
  // The template has a fixed text: with it, the inbox keeps only that part.
- const waId=open?await sendWhatsappText(settings,tel,texto):await sendAllyWelcome(settings,tel,first,codigo);
+ const plantilla=open?null:await sendAllyWelcome(settings,tel,first,codigo);
+ const waId=open?await sendWhatsappText(settings,tel,texto):plantilla!.waId;
  if(!waId)return false;
  const now=new Date().toISOString();
- await db.from('whatsapp_mensajes').insert({conversacion_id:conv.id,wa_id:waId,direccion:'saliente',origen:'erp',tipo:open?'text':'template',texto:open?texto:allyWelcomeText(first,codigo),estado:'sent',created_at:now});
+ await db.from('whatsapp_mensajes').insert({conversacion_id:conv.id,wa_id:waId,direccion:'saliente',origen:'erp',tipo:open?'text':'template',texto:open?texto:plantilla!.texto,estado:'sent',created_at:now});
  await db.from('whatsapp_conversaciones').update({ultimo_mensaje:texto.slice(0,200),ultimo_at:now,etiqueta:'aliado'}).eq('id',conv.id);
  return true;
 }
