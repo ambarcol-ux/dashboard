@@ -2,7 +2,7 @@ import {createClient} from '@supabase/supabase-js';
 import {allySlug} from '@/lib/ally-validation';
 import {publicServerClient,publicReply,UUID_RE} from '@/lib/public-db';
 import {loadWhatsappSettings} from '@/lib/whatsapp-config';
-import {sendWhatsappText,downloadWhatsappImage,sendWhatsappFollowup,followupText,conversationFor,WINDOW_MS} from '@/lib/whatsapp-inbox';
+import {sendWhatsappText,downloadWhatsappImage,sendBestFollowup,conversationFor,WINDOW_MS} from '@/lib/whatsapp-inbox';
 import {resolveAd,adsSpend,adsTokenReady,adsPortfolio,adsChange} from '@/lib/meta-ads';
 import {loadSocialSettings,sendSocialText,replyComment,privateReplyComment,chatFromPrivateReply,COMMENT_GONE} from '@/lib/social-inbox';
 import {attachmentBlocks,type Adjunto} from '@/lib/ai-attachments';
@@ -166,9 +166,10 @@ export async function POST(request:Request){
    const conv=await conversationFor(db,tel,cita?.cliente_nombre||null);
    const {data:sede}=await db.from('sedes').select('nombre').eq('id',conv.sede_id||cita?.sede_id||'00000000-0000-0000-0000-000000000000').maybeSingle();
    const nombre=String(conv.nombre||cita?.cliente_nombre||'').trim().split(/\s+/)[0]||'',lugar=sede?.nombre||'';
-   let waId:string;
-   try{waId=await sendWhatsappFollowup(settings,tel,nombre||'hola',lugar);}catch(e){return publicReply({error:e instanceof Error?e.message:'No se pudo enviar.'},502);}
-   const now=new Date().toISOString(),texto=followupText(nombre,lugar).replace(/\s+/g,' ');
+   // Best approved greeting (with buttons first): «ambar_seguimiento» alone was never created on the 301 account (owner's report 24/12/2026).
+   let waId:string,enviado:string;
+   try{({waId,texto:enviado}=await sendBestFollowup(settings,tel,nombre||'hola',lugar,null));}catch(e){return publicReply({error:e instanceof Error?e.message:'No se pudo enviar.'},502);}
+   const now=new Date().toISOString(),texto=enviado.replace(/\s+/g,' ');
    await db.from('whatsapp_mensajes').insert({conversacion_id:conv.id,wa_id:waId,direccion:'saliente',origen:'erp',tipo:'template',texto,estado:'sent',enviado_por:auth.user.id,created_at:now});
    // The person who wrote takes the chat: the AI stays paused here until it is reactivated (or the configured hours pass).
    await db.from('whatsapp_conversaciones').update({ultimo_mensaje:texto.slice(0,200),ultimo_at:now,ia_pausada:true,ia_pausada_at:now,ia_pausada_por:auth.user.id,...(!conv.sede_id&&cita?.sede_id?{sede_id:cita.sede_id}:{})}).eq('id',conv.id);
