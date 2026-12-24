@@ -71,7 +71,8 @@ export const PROTOCOLOS=[
    '**Paso 3 · Tomar la muestra:** revisa **5 contratos** del mes y **10 vestidos** del inventario.',
    '**Paso 4 · Calificar:** marca cada punto como «cumple» o «no cumple». Si no cumple, escribe qué encontraste y qué se debe corregir.',
    '**Paso 5 · Conclusiones:** escribe las conclusiones y los compromisos acordados con la líder de la sede.',
-   '**Paso 6 · Guardar o cerrar:** usa **Guardar borrador** si te falta algo; cuando estén todos los puntos, toca **Cerrar la auditoría**. El resultado queda en el historial y suma al Puntaje Ámbar.']}]),
+   '**Paso 6 · Guardar o cerrar:** usa **Guardar borrador** si te falta algo; cuando estén todos los puntos, toca **Cerrar la auditoría**. El resultado queda en el historial y suma al Puntaje Ámbar.',
+   '**Informe de la líder:** cada mes la líder sube a **Documentos de la marca** › **Operaciones y sedes** › **Estado de sedes y novedades locativas** su informe y las fotos de la tienda, con nombre «Sede · Mes», su sede y **Vence** al último día del mes siguiente. La auditoría lo usa como punto de partida.']}]),
  P('pa-academia','🎓 Academia Ámbar','Capacitación del equipo: cada protocolo termina con una evaluación; con todos aprobados, «Certificada Ámbar».',<GraduationCap className="w-5 h-5"/>,'academia',[
   {type:'intro',title:'🎯 Para qué',content:'Que todas atiendan, vendan y operen igual en cada sede. Cada persona lee el protocolo, presenta su evaluación al final y se aprueba con 80 % o más. Quien aprueba los 9 protocolos queda «Certificada Ámbar».'},
   {type:'steps',title:'📝 Cómo se hace',items:[
