@@ -274,7 +274,20 @@ Hola {{1}} 💛 Te escribimos de Ámbar Couture. ¿Pudiste revisar el programa d
 
 Se envía una vez, de lunes a sábado 10:35 a. m. y 4:35 p. m., a quien conversó como posible aliado hace 1 a 10 días y no se vinculó. Sin aprobación de Meta no sale nada.
 
-## Bienvenida al aliado — `ambar_aliado_bienvenida_v2`
+## Bienvenida al aliado — `ambar_aliado_bienvenida_v3` (vigente)
+
+Categoría **Utilidad** · Idioma **Español (COL)** · Sin botones. Es un aviso de aprobación sin invitación comercial ni emoji, porque Meta rechazó la v2 como Marketing (INCORRECT_CATEGORY) el 24/12/2026. Mientras Meta no la apruebe, el ERP intenta la v2.
+
+```
+Hola {{1}}, tu registro como aliado de Ámbar Couture fue aprobado. Tu código de aliado es {{2}} y te enviamos al correo los enlaces para registrar clientas y consultar la disponibilidad de vestidos.
+```
+
+| Variable | Ejemplo |
+|---|---|
+| {{1}} | Carolina |
+| {{2}} | ALI-FOT-0003 |
+
+## Bienvenida al aliado — `ambar_aliado_bienvenida_v2` (anterior)
 
 Categoría **Marketing** · Idioma **Español (COL)** · Sin botones. (Meta rechazó `ambar_aliado_bienvenida` y `ambar_aliado_aprobado` como Utilidad.)
 
