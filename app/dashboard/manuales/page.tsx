@@ -1400,6 +1400,14 @@ const MANUAL_DATA = [
         '**Paso 5 · Detalles:** escribe **Nombre**, **Descripción (opcional)**, elige **Sede** y, si aplica, **Vence (opcional)**.',
         '**Paso 6 · Guardar:** toca **Guardar**. Si el área tiene «La IA lee», la IA empieza a leerlo.'
       ] },
+      { type: 'steps', title: '📝 Informe mensual del estado de la sede y novedades locativas', items: [
+        '**Quién:** la líder de cada sede, cada mes (orden del dueño, 24/12/2026).',
+        '**Paso 1 · Abrir:** en **Documentos de la marca** entra a **Operaciones y sedes** › **Estado de sedes y novedades locativas**.',
+        '**Paso 2 · Subir:** toca **Subir documento** y elige a la vez el informe (Word o PDF) y las fotos de la sede.',
+        '**Paso 3 · Detalles:** en **Nombre** escribe sede y mes (por ejemplo, «Bogotá · Diciembre 2026»), elige tu **Sede** y en **Vence** pon el último día del mes siguiente. Así el ERP avisa si falta el informe nuevo.',
+        '**Paso 4 · Qué contar:** el estado de fachada, vitrinas, probadores, baños, iluminación, aire, pintura, mobiliario y aseo, y cada **novedad locativa** (daño, filtración, arreglo pendiente) con su foto, qué tan urgente es y desde cuándo está.',
+        '**Paso 5 · Novedad urgente:** si algo no puede esperar al informe del mes (agua, electricidad, seguridad), súbelo enseguida con su foto en la misma carpeta y avísale al dueño.'
+      ] },
       { type: 'steps', title: '📝 Actualizar un documento', items: [
         '**Paso 1 · Editar:** toca el lápiz para cambiar nombre, sede o vencimiento y toca **Guardar cambios**.',
         '**Paso 2 · Nueva versión:** toca el botón de subir de la fila y elige el archivo nuevo; la versión anterior queda en «Versiones».',
