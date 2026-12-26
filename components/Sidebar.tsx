@@ -340,9 +340,9 @@ export default function Sidebar({ user, handleLogout, activePage }: SidebarProps
       </aside>
       {canSee('primeras-citas') && <UpcomingVisitsAlert />}
       {/* Bottom-left alerts stacked together, without gaps when one is hidden (first child = lowest); on desktop they sit right of the sidebar so «Cerrar sesión» stays reachable. */}
-      {/* Phones: the alerts fold into one small «🔔 Avisos» button so they never cover buttons; on desktop they stay open. */}
-      {hayAvisos && <button type="button" onClick={() => setAvisosAbiertos(v => !v)} aria-expanded={avisosAbiertos} className="lg:hidden fixed bottom-4 left-4 z-[91] px-3 py-2 rounded-full bg-gray-900 text-white text-xs font-black shadow-lg">{avisosAbiertos ? '✕ Cerrar avisos' : '🔔 Avisos'}</button>}
-      <div ref={avisosRef} className={`fixed bottom-16 lg:bottom-4 left-4 lg:left-[17rem] z-[90] w-[min(22rem,calc(100vw-2rem))] flex-col-reverse gap-2 ${avisosAbiertos ? 'flex' : 'hidden'} lg:flex`}>
+      {/* The alerts fold into one small «🔔 Avisos» button (phones and desktop) so they never cover tables or buttons. */}
+      {hayAvisos && <button type="button" onClick={() => setAvisosAbiertos(v => !v)} aria-expanded={avisosAbiertos} className={`fixed bottom-4 left-4 lg:left-[17rem] z-[91] px-3 py-2 rounded-full bg-gray-900 text-white text-xs font-black shadow-lg ${avisosAbiertos ? '' : 'animate-pulse'}`}>{avisosAbiertos ? '✕ Cerrar avisos' : '🔔 Avisos'}</button>}
+      <div ref={avisosRef} className={`fixed bottom-16 left-4 lg:left-[17rem] z-[90] w-[min(22rem,calc(100vw-2rem))] flex-col-reverse gap-2 ${avisosAbiertos ? 'flex' : 'hidden'}`}>
         {canSee('whatsapp') && <PersonAttentionAlert />}
         {canSee('pagos_fijos') && <FixedPaymentsAlert />}
         {canSee('contratos_laborales') && <ContractsAlert />}
