@@ -194,7 +194,9 @@ export async function sendJob(db:SupabaseClient,c:SiigoCred,j:Job):Promise<Sent>
   const base=Math.max(0,Number(k.valor_total)-Number(k.descuento)-extras);
   if(!vs.length&&!conceptos.length)throw new SiigoError('El contrato no tiene vestidos con código de inventario.');
   const items:Value[]=[];let resto=base;const uso=String(est?.tipo_evento||'')==='PreXV'?'Alquiler Pre XV':'Alquiler';
-  if(base>0||!conceptos.length)for(const [i,v] of vs.entries()){const precio=i===vs.length-1?resto:Math.floor(base/vs.length);resto-=precio;
+  // Several dresses (XV + cambio…): each takes its own value from the contract, in proportion; without values, equal parts.
+  const pesos=vs.map(v=>Number(v.valor)||0),sumaPesos=pesos.reduce((a,b)=>a+b,0),porValor=vs.length>1&&pesos.every(p=>p>0);
+  if(base>0||!conceptos.length)for(const [i,v] of vs.entries()){const precio=i===vs.length-1?resto:porValor?Math.round(base*pesos[i]/sumaPesos):Math.floor(base/vs.length);resto-=precio;
    items.push({code:await ensureProduct(c,db,v,venta),description:`${uso} · ${v.codigo} ${v.nombre||''}${v.talla?` talla ${v.talla}`:''} · contrato ${k.numero}`.slice(0,500),quantity:1,price:precio});}
   for(const x of conceptos){const cp=x.concepto as Value;
    items.push({code:await ensureConcepto(c,db,cp),description:`${cp.nombre}${x.descripcion?` · ${x.descripcion}`:''} · contrato ${k.numero}`.slice(0,500),quantity:Number(x.cantidad),price:Number(x.valor_unitario)});}
