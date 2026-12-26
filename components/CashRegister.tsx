@@ -169,9 +169,7 @@ export default function CashRegister({profile}:{profile:Profile}){
  if(view==='cuentas')return <>{tabs}{seesAll&&<CashStartAdmin isAdmin={finanzas} today={today}/>}{seesAll&&<CashLimitsAdmin sites={sites}/>}<AccountsAdmin sites={sites} isAdmin={finanzas} canManage={puedeCuentas}/></>;
  return <>
   {tabs}
-  {/* Hidden when empty; the store leader sees her store's requests while she has temporary accounting powers (private.lider_contable). */}
-  <Pendientes abrir={!!ver||guia}>
-  <AnulacionesPago/>
+  {/* Sede and date always visible, outside «Pendientes» (it used to hide them and count as a pending item). */}
   <div className={styles.toolbar} style={{marginBottom:18}}>
    <label>Sede<select value={sede} onChange={e=>{setLoading(true);setNotice('');setSede(e.target.value);}}>{seesAll&&<option value={ALL}>Todas las sedes</option>}{sites.map(s=><option key={s.sede_id} value={s.sede_id}>{s.sede}</option>)}</select></label>
    {sede===ALL&&<label>Desde<input type="date" max={fecha} value={desde} onChange={e=>{if(e.target.value){setLoading(true);setDesde(e.target.value);}}}/></label>}
@@ -181,6 +179,9 @@ export default function CashRegister({profile}:{profile:Profile}){
   </div>
   {error&&<p role="alert" className={styles.error}>{error}</p>}
   {notice&&<p role="status" className={styles.notice}>{notice}</p>}
+  {/* Hidden when empty; the store leader sees her store's requests while she has temporary accounting powers (private.lider_contable). */}
+  <Pendientes abrir={!!ver||guia}>
+  <AnulacionesPago/>
   {!(guia&&sede!==ALL&&day&&day.sede_id===sede&&day.fecha===fecha)&&<PendingPayments abierto={ver==='abonos'} rows={sede===ALL?pending:pending.filter(p=>p.sede_id===sede)} onOpen={irAbono}/>}
   <DepositsNotInCash sedeId={sede===ALL?null:sede||null} finanzas={finanzas} version={day?`${day.fecha}:${day.movimientos.length}:${day.cierre?1:0}`:''} onDone={done}
    onIr={(s,f)=>{setLoading(true);setNotice('');setSede(s);setFecha(f);if(f<desde)setDesde(f);}}/>
