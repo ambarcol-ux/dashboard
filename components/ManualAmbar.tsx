@@ -287,6 +287,7 @@ export const PROTOCOLOS=[
    '**Paso 2 · Datos:** escribe talla, color, tipo y precio de alquiler.',
    '**Paso 3 · Fotos:** sube las **3 fotos**: frente, espalda y detalle.',
    '**Paso 4 · Estilo y tela:** la IA los llena desde la foto de frente (silueta, corpiño, escote, mangas, detalles y tela). Revísalos y corrígelos si no coinciden: con eso la IA de WhatsApp recomienda vestidos.',
+   '**Página web:** los catálogos de XV Años de **ambarcouture.com** (Villavicencio, Bogotá y Barranquilla) salen del ERP. Si cambias el precio, la foto o el color aquí, la página se actualiza sola en unos 10 a 20 minutos. El vestido aparece si es de XV Años, tiene foto y precio de alquiler, y está marcado para alquilar. **Revisa los ceros del precio:** lo ve la clienta. No se edita nada en WordPress.',
    '**Paso 4b · Revisar la marca:** al lado de cada artículo sale **✓ Completo** (verde) o **✗ Falta** (rojo) con lo que le falta. Complétalo hasta que quede en ✓: con ✗ no se puede incluir en contratos. **Recomendado** (gris) es el estilo o el precio de venta: no bloquea, pero llénalo.',
    '**Paso 5 · Cambio de sede:** usa **Traslados**.',
    '**Paso 6 · Daño o venta:** actualiza su estado.',
