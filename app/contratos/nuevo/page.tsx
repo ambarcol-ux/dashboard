@@ -192,8 +192,8 @@ export default function NuevoContratoPage() {
   });
 
   // Items Multi-Vestido
-  const [vestidos, setVestidos] = useState<{ vestido_id: string | null; referencia: string; tipo: string; observaciones: string }[]>([
-    { vestido_id: null, referencia: '', tipo: 'XV', observaciones: '' }
+  const [vestidos, setVestidos] = useState<{ vestido_id: string | null; referencia: string; tipo: string; observaciones: string; valor?: string }[]>([
+    { vestido_id: null, referencia: '', tipo: 'XV', observaciones: '', valor: '' }
   ]);
 
   const [bloqueoEspecial, setBloqueoEspecial] = useState<{
@@ -431,7 +431,7 @@ export default function NuevoContratoPage() {
           .select(`
             *,
             items:contrato_items_vestidos(
-              id, vestido_id, tipo_uso, tipo, observaciones,
+              id, vestido_id, tipo_uso, tipo, observaciones, valor,
               vestido:vestidos(id,codigo,nombre,estado,sede_actual_id)
             ),
             arreglos!arreglos_contrato_id_fkey(*)
@@ -516,7 +516,8 @@ export default function NuevoContratoPage() {
                 vestido_id: item.vestido_id || item.vestido?.id || null,
                 referencia: item.vestido?.codigo || '',
                 tipo: item.tipo_uso || item.tipo || 'XV',
-                observaciones: item.observaciones || ''
+                observaciones: item.observaciones || '',
+                valor: item.valor != null ? String(item.valor) : ''
               }))
             : [{
                 vestido_id: contract.vestido_id || null,
@@ -892,7 +893,18 @@ export default function NuevoContratoPage() {
     if (formData.tipo_evento !== 'Evento' || formData.fecha_fotografia) setFormData(prev => ({ ...prev, tipo_evento: 'Evento', fecha_fotografia: '' }));
     if (prexv.prexv_componentes?.length) setPrexv(prev => ({ ...prev, prexv_componentes: [] }));
   }, [sinPrexv, formData.tipo_evento, formData.fecha_fotografia, prexv.prexv_componentes]);
-  const addVestido = () => setVestidos([...vestidos, { vestido_id: null, referencia: '', tipo: 'XV', observaciones: '' }]);
+  const addVestido = () => setVestidos([...vestidos, { vestido_id: null, referencia: '', tipo: 'XV', observaciones: '', valor: '' }]);
+  // Value of each dress when there are several (XV + cambio…): Siigo invoices each one with its own value instead of equal parts.
+  const valorDe = (v?: { valor?: string }) => parseFloat(String(v?.valor ?? '').replace(/[^0-9.-]+/g, '')) || 0;
+  const valoresVestidosError = () => {
+    if (vestidos.length < 2) return null;
+    const vals = vestidos.map(valorDe);
+    if (isEditMode && vals.every(x => x === 0)) return null;
+    if (vals.some(x => x <= 0)) return 'Escribe el valor de cada vestido (por ejemplo el de XV y el de cambio): así sale cada uno en la factura de Siigo.';
+    const suma = vals.reduce((a, b) => a + b, 0);
+    if (suma !== valorAlquilerNum) return `Los valores de los vestidos suman $${suma.toLocaleString('es-CO')} y el Valor Alquiler Base es $${valorAlquilerNum.toLocaleString('es-CO')}: deben ser iguales.`;
+    return null;
+  };
   const removeVestido = (idx: number) => setVestidos(vestidos.filter((_, i) => i !== idx));
   const updateVestido = (idx: number, field: string, value: any) => {
     setVestidos(prev => {
@@ -1125,6 +1137,8 @@ export default function NuevoContratoPage() {
     if (errorRetabloSolicitud) { toast.error(errorRetabloSolicitud); return; }
     const errorAliadoModo = aliadoModoError();
     if (errorAliadoModo) { toast.error(errorAliadoModo); return; }
+    const errorValores = valoresVestidosError();
+    if (errorValores) { toast.error(errorValores); return; }
     setIsSubmittingException(true);
     try {
       // 1. Resolver IDs de vestidos primero
@@ -1260,7 +1274,8 @@ export default function NuevoContratoPage() {
         contrato_id: newDoc.id,
         vestido_id: rv.id,
         tipo_uso: rv.tipo,
-        observaciones: rv.observaciones
+        observaciones: rv.observaciones,
+        valor: resolved.length > 1 ? valorDe(vestidos[rv.idx]) || null : null
       }));
 
       const { error: errV } = await supabase.from('contrato_items_vestidos').insert(itemPayload);
@@ -1391,7 +1406,8 @@ export default function NuevoContratoPage() {
       vestido_id: v.id,
       tipo_uso: v.tipo,
       tipo: v.tipo,
-      observaciones: v.observaciones?.trim() || null
+      observaciones: v.observaciones?.trim() || null,
+      valor: resolvedVestidos.length > 1 ? valorDe(vestidos[v.idx]) || null : null
     }));
 
     const arreglosPayload = arreglos
@@ -1469,6 +1485,8 @@ export default function NuevoContratoPage() {
 
     const errorRetablo = retabloError(retablo);
     if (errorRetablo) { toast.error(errorRetablo); return; }
+    const errorValoresV = valoresVestidosError();
+    if (errorValoresV) { toast.error(errorValoresV); return; }
     const errorModo = aliadoModoError();
     if (errorModo) { toast.error(errorModo); return; }
 
@@ -1747,7 +1765,8 @@ export default function NuevoContratoPage() {
           contrato_id: insertedContract.id,
           vestido_id: v.id,
           tipo_uso: v.tipo,
-          observaciones: v.observaciones.trim()
+          observaciones: v.observaciones.trim(),
+          valor: resolvedVestidos.length > 1 ? valorDe(vestidos[v.idx]) || null : null
         }));
         const { error: vestidosError } = await supabase.from('contrato_items_vestidos').insert(vestidosPayload);
         if (vestidosError) {
@@ -2250,6 +2269,13 @@ export default function NuevoContratoPage() {
                       <option value="Invitada">Invitada General</option>
                     </select>
                   </div>
+                  {vestidos.length > 1 && (
+                    <div className="md:col-span-2 space-y-1">
+                      <label className="text-sm font-semibold text-gray-700">Valor de este vestido *</label>
+                      <input type="number" min={0} value={v.valor ?? ''} onChange={(e) => updateVestido(idx, 'valor', e.target.value)} className="w-full bg-white border border-gray-200 text-gray-900 rounded-xl px-4 py-3 focus:ring-2 focus:ring-rose-300 font-medium" placeholder="Ej: 1000000" />
+                      <p className="text-xs text-gray-500">Con varios vestidos, cada uno sale en la factura de Siigo con su valor. La suma debe ser igual al Valor Alquiler Base.</p>
+                    </div>
+                  )}
                   <div className="md:col-span-2 space-y-1">
                     <label className="text-sm font-semibold text-gray-700">Observaciones del Estado o Entrega</label>
                     <textarea value={v.observaciones} onChange={(e) => updateVestido(idx, 'observaciones', e.target.value)} className="w-full bg-white border border-gray-200 text-gray-900 rounded-xl px-4 py-3 focus:ring-2 focus:ring-rose-300 transition-all focus:bg-white" rows={2} placeholder="Ej: Talla ajustable, requiere tintorería express..."></textarea>
@@ -2320,6 +2346,10 @@ export default function NuevoContratoPage() {
               <div className="bg-emerald-50/50 p-6 rounded-2xl border border-emerald-100 shadow-sm space-y-5">
                 <div className="grid grid-cols-2 gap-4">
                   {renderTextInput("Valor Alquiler Base", "valor_total", <DollarSign className="w-4 h-4 text-emerald-600" />, "number", true)}
+                  {vestidos.length > 1 && (() => { const suma = vestidos.reduce((t, x) => t + valorDe(x), 0); const ok = suma === valorAlquilerNum; return (
+                    <div className={`col-span-2 text-xs font-semibold rounded-lg px-3 py-2 ${ok ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
+                      Valores por vestido: {vestidos.map((x, i) => `${x.referencia || `Vestido ${i + 1}`} $${valorDe(x).toLocaleString('es-CO')}`).join(' + ')} = ${suma.toLocaleString('es-CO')} {ok ? '✓ cuadra con el Valor Alquiler Base' : '· debe sumar el Valor Alquiler Base'}
+                    </div>); })()}
                   <div className="col-span-2">
                     <ContratoConceptos lineas={conceptosLineas} onChange={cambiarConceptos} />
                   </div>
