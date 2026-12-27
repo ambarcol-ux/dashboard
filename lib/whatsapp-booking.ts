@@ -30,10 +30,14 @@ function etiquetaBoton(fecha:string,hora:string){
  return `${dia} ${h%12||12} ${h<12?'a. m.':'p. m.'}`.slice(0,20);
 }
 
-/** Free first-visit slots from a date on (at least 3 hours ahead), up to «max», looking 21 days ahead. */
+/** Free first-visit slots after «desde» (or from today, at least 3 hours ahead), up to «max»: 21 days from that start, or further (up to a year) until it finds a free slot.
+ *  The window starts at «desde»: a customer asking for February gets February slots, not an empty answer. */
 export async function horariosLibres(db:SupabaseClient,sedeId:string,modalidad:'presencial'|'virtual',max=9,desde?:string){
  const out:{fecha:string;hora:string}[]=[],limite=Date.now()+3*3600000;
- for(let i=0;i<21&&out.length<max;i++){
+ const inicio=desde?Math.max(0,Math.round((Date.parse(`${desde}T12:00:00-05:00`)-Date.parse(`${hoyMas(0)}T12:00:00-05:00`))/864e5)+1):0;
+ // Up to a year ahead: when the first 21 days from the start are full, it keeps looking until it finds free slots.
+ for(let i=inicio;i<=inicio+366&&out.length<max;i++){
+  if(out.length&&i>=inicio+21)break;
   const fecha=hoyMas(i);if(desde&&fecha<=desde)continue;
   const {data}=await db.rpc('disponibilidad_primera_cita',{p_fecha:fecha,p_modalidad:modalidad,p_sede:sedeId});
   for(const s of (Array.isArray(data)?data:[]) as {hora:string;cupos:number}[])
