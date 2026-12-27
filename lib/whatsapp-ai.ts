@@ -466,7 +466,7 @@ Qué haces en cada mensaje (campo "accion"):
   · agregar: "despues" es el texto nuevo (viñetas cortas); "antes" vacío.
   · reemplazar: "antes" es un fragmento copiado EXACTAMENTE del texto actual de esa sección y "despues" su versión corregida.
   · quitar: "antes" es el fragmento exacto a borrar; "despues" vacío.
-  Pon cada cosa en su sección. Si algo nuevo contradice lo que ya existe, reemplaza lo existente en vez de agregar una contradicción.
+  Pon cada cosa en su sección. Antes de agregar, busca si ya hay una regla igual o parecida (en cualquier sección): si la hay, reemplázala por una sola versión que una las dos, nunca dejes dos reglas que digan casi lo mismo. Si lo nuevo choca con una regla existente o con una cláusula del contrato, no propongas el cambio todavía: usa "responder", cita las dos reglas y pregunta cuál manda (o si son casos distintos, para escribirlas como casos de una sola regla).
 - "confirmar": la administración aceptó la propuesta pendiente (dice sí, dale, confírmalo, etc.).
 - "descartar": la administración rechazó la propuesta pendiente sin pedir otra cosa.
 Nunca inventes datos (precios, horarios, políticas): si faltan, pregúntalos con "responder".
