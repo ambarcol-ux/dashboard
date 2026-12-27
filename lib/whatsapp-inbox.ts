@@ -43,7 +43,9 @@ export async function storeInboxEvents(db:SupabaseClient,data:Payload,accepted:s
    const text=messageText(m).slice(0,4000),at=when(m.timestamp);
    const {error}=await db.from('whatsapp_mensajes').insert({conversacion_id:conv.id,wa_id:String(m.id),direccion:'entrante',origen:'clienta',tipo:String(m.type||'text'),texto:text,created_at:at,
     // Photos keep their WhatsApp id so the AI can look at them when suggesting the reply.
-    ...(m.type==='image'&&m.image?.id?{media_id:String(m.image.id),media_tipo:String(m.image.mime_type||'image/jpeg')}:{})});
+    ...(m.type==='image'&&m.image?.id?{media_id:String(m.image.id),media_tipo:String(m.image.mime_type||'image/jpeg')}:{}),
+    // Voice notes keep their id too: they are transcribed (ElevenLabs) before the AI answers.
+    ...(m.type==='audio'&&m.audio?.id?{media_id:String(m.audio.id),media_tipo:String(m.audio.mime_type||'audio/ogg')}:{})});
    if(error){if(error.code==='23505')continue;throw error;}
    await db.from('whatsapp_conversaciones').update({ultimo_mensaje:text.slice(0,200),ultimo_at:at,ultimo_entrante_at:at,no_leidos:(conv.no_leidos||0)+1,...(!conv.nombre&&names.get(phone)?{nombre:names.get(phone)}:{})}).eq('id',conv.id);
    conv.no_leidos=(conv.no_leidos||0)+1;
@@ -281,6 +283,27 @@ export async function downloadWhatsappImage(settings:{token:string},mediaId:stri
  if(!r?.ok)return null;
  const buf=Buffer.from(await r.arrayBuffer());
  return buf.length>4_000_000?null:{tipo:meta.mime_type||'image/jpeg',datos:buf.toString('base64')};
+}
+
+/** Voice notes of these chats (last 2 h, not transcribed yet) become text with ElevenLabs Scribe, so the AI and the advisor can read them.
+ *  Without ELEVENLABS_API_KEY or on any failure the message stays as «🎤 Audio» and the AI asks her to write it. */
+export async function transcribeAudios(db:SupabaseClient,settings:{token:string},convIds:string[]){
+ const key=process.env.ELEVENLABS_API_KEY;if(!key||!settings.token||!convIds.length)return;
+ const {data}=await db.from('whatsapp_mensajes').select('id,conversacion_id,media_id,media_tipo').in('conversacion_id',convIds).eq('direccion','entrante').eq('tipo','audio').eq('texto','🎤 Audio').not('media_id','is',null).gte('created_at',new Date(Date.now()-2*3600000).toISOString()).limit(10);
+ const version=process.env.META_GRAPH_VERSION||'v21.0',auth={Authorization:`Bearer ${settings.token}`};
+ for(const m of data||[]){try{
+  const meta=await fetch(`https://graph.facebook.com/${version}/${m.media_id}`,{headers:auth,signal:AbortSignal.timeout(10000)}).then(r=>r.ok?r.json():null).catch(()=>null) as {url?:string;mime_type?:string;file_size?:number}|null;
+  if(!meta?.url||(meta.file_size||0)>20_000_000)continue;
+  const r=await fetch(meta.url,{headers:auth,signal:AbortSignal.timeout(15000)}).catch(()=>null);if(!r?.ok)continue;
+  const form=new FormData();form.append('model_id','scribe_v2');form.append('language_code','spa');form.append('tag_audio_events','false');
+  form.append('file',new Blob([await r.arrayBuffer()],{type:meta.mime_type||m.media_tipo||'audio/ogg'}),'nota.ogg');
+  const t=await fetch('https://api.elevenlabs.io/v1/speech-to-text',{method:'POST',headers:{'xi-api-key':key},body:form,signal:AbortSignal.timeout(30000)});
+  if(!t.ok){console.error('Transcribir audio:',t.status,(await t.text()).slice(0,200));continue;}
+  const texto=String(((await t.json()) as {text?:string}).text||'').trim();if(!texto)continue;
+  const final=`🎤 Audio: «${texto.slice(0,3900)}»`;
+  await db.from('whatsapp_mensajes').update({texto:final}).eq('id',m.id).eq('texto','🎤 Audio');
+  await db.from('whatsapp_conversaciones').update({ultimo_mensaje:final.slice(0,200)}).eq('id',m.conversacion_id).eq('ultimo_mensaje','🎤 Audio');
+ }catch(e){console.error('Transcribir audio:',e);}}
 }
 
 /** CRM and promotion buttons: «Agendar cita»/«Quiero mi cita» send the booking link, «Ver vestidos» the store's catalog,
