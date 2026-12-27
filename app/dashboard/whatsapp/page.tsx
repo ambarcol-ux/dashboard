@@ -504,7 +504,8 @@ function Chat({conv,auto,sedes,onBack,onChange}:{conv:Conv;auto:boolean;sedes:{i
  useEffect(()=>{if(conv.no_leidos>0)void api({accion:'leido',conversacion_id:conv.id}).then(onChange).catch(()=>{});},[conv.id,conv.no_leidos,onChange]);
  useEffect(()=>{end.current?.scrollIntoView({block:'end'});},[msgs.length]);
  const abierta=!!conv.ultimo_entrante_at&&Date.now()-Date.parse(conv.ultimo_entrante_at)<WINDOW_MS,social=/^(fb|ig):/.test(conv.telefono);
- const run=async(name:string,body:Record<string,unknown>,after?:()=>void)=>{setBusy(name);setError('');try{await api({...body,conversacion_id:conv.id});after?.();await Promise.all([onChange(),loadMsgs()]);}catch(e){setError(e instanceof Error?e.message:'Error');}finally{setBusy('');}};
+ // The button is free as soon as WhatsApp accepts the message: the chat and the list refresh in the background (it felt slow to wait for both).
+ const run=async(name:string,body:Record<string,unknown>,after?:()=>void)=>{setBusy(name);setError('');try{await api({...body,conversacion_id:conv.id});after?.();setBusy('');void loadMsgs();void onChange();}catch(e){setError(e instanceof Error?e.message:'Error');setBusy('');}};
  return <section className={styles.card} style={{padding:12,display:'grid',gap:10}}>
   <div style={{display:'flex',gap:10,alignItems:'center',flexWrap:'wrap'}}>
    <button className={styles.button} onClick={onBack} aria-label="Volver a la lista"><ArrowLeft size={14}/></button>
