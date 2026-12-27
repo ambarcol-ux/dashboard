@@ -46,6 +46,13 @@ export async function horariosLibres(db:SupabaseClient,sedeId:string,modalidad:'
  return out;
 }
 
+/** Afternoon first and no Mondays or Wednesdays (owner's rule; morning visits are the ones most missed): those slots go first,
+ *  the rest only fill in when there are not enough. Returned in date order. */
+function preferidos(libres:{fecha:string;hora:string}[],n=9){
+ const bueno=(s:{fecha:string;hora:string})=>Number(s.hora.slice(0,2))>=14&&![1,3].includes(new Date(`${s.fecha}T12:00:00-05:00`).getUTCDay());
+ return [...libres.filter(bueno),...libres.filter(x=>!bueno(x))].slice(0,n).sort((x,y)=>(x.fecha+x.hora).localeCompare(y.fecha+y.hora));
+}
+
 async function guardar(db:SupabaseClient,conversacion:string,waId:string,texto:string,origen:'ia'|'erp'){
  const at=new Date().toISOString();
  await db.from('whatsapp_mensajes').insert({conversacion_id:conversacion,wa_id:waId,direccion:'saliente',origen,tipo:'automatico',texto,estado:'sent',created_at:at});
@@ -65,7 +72,7 @@ const nombreSede=async(db:SupabaseClient,id:string)=>String((await db.from('sede
 async function enviarCambio(db:SupabaseClient,settings:Settings,c:{conversacion:string;telefono:string},cita:Pendiente,desde?:string,origen:'ia'|'erp'='ia',sedeNueva?:string|null){
  const otra=!!sedeNueva&&sedeNueva!==cita.sede_id&&cita.modalidad==='presencial';
  if(otra){
-  const libres=await horariosLibres(db,sedeNueva!,'presencial',9,desde),[antes,despues]=await Promise.all([nombreSede(db,cita.sede_id),nombreSede(db,sedeNueva!)]);
+  const libres=preferidos(await horariosLibres(db,sedeNueva!,'presencial',40,desde)),[antes,despues]=await Promise.all([nombreSede(db,cita.sede_id),nombreSede(db,sedeNueva!)]);
   if(!libres.length){
    const texto=`En ${despues} no quedan horarios libres en los próximos días. Escríbeme qué día te sirve y lo revisamos con la sede 💛`;
    await guardar(db,c.conversacion,await sendWhatsappText(settings,c.telefono,texto),texto,origen);return;
@@ -75,7 +82,7 @@ async function enviarCambio(db:SupabaseClient,settings:Settings,c:{conversacion:
   const texto=`Tu cita está en ${antes} el ${etiquetaHorario(cita.fecha,cita.hora.slice(0,5))}. Para pasarla a ${despues}, toca «Elegir horario» y escoge el nuevo: la de ${antes} se cambia sola 📅`;
   await guardar(db,c.conversacion,await sendWhatsappList(settings,c.telefono,texto,'Elegir horario',filas),`${texto}\n[${filas.map(f=>f.titulo).join(' · ')}]`,origen);return;
  }
- const libres=(await horariosLibres(db,cita.sede_id,cita.modalidad,9,desde)).filter(s=>!(s.fecha===cita.fecha&&s.hora===cita.hora.slice(0,5)));
+ const libres=preferidos((await horariosLibres(db,cita.sede_id,cita.modalidad,40,desde)).filter(s=>!(s.fecha===cita.fecha&&s.hora===cita.hora.slice(0,5))));
  if(!libres.length){
   const texto='En los próximos días no quedan otros horarios libres. Escríbeme qué día te sirve y lo revisamos con la sede 💛';
   await guardar(db,c.conversacion,await sendWhatsappText(settings,c.telefono,texto),texto,origen);return;
@@ -92,7 +99,7 @@ export async function enviarHorarios(db:SupabaseClient,settings:Settings,c:{conv
  const pendiente=await citaPendiente(db,c.telefono);
  if(pendiente){await enviarCambio(db,settings,c,pendiente,desde,origen,c.sede_id);return true;}
  if(!c.sede_id)return false;
- const libres=await horariosLibres(db,c.sede_id,modalidad,9,desde);
+ const libres=preferidos(await horariosLibres(db,c.sede_id,modalidad,40,desde));
  const t=TIPO_COD[tipo]||'Q',m=modalidad==='virtual'?'v':'p';
  if(!libres.length){
   const texto='En los próximos días no quedan horarios libres por aquí. Escríbeme qué día te sirve y lo revisamos con la sede 💛';
