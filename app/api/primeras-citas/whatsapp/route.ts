@@ -2,7 +2,7 @@ import {createClient} from '@supabase/supabase-js';
 import {applyWhatsappEvents,validMetaSignature} from '@/lib/first-visit-messaging';
 import {loadWhatsappSettings} from '@/lib/whatsapp-config';
 import {after} from 'next/server';
-import {storeInboxEvents,handleCrmButtons} from '@/lib/whatsapp-inbox';
+import {storeInboxEvents,handleCrmButtons,transcribeAudios} from '@/lib/whatsapp-inbox';
 import {manejarAgenda} from '@/lib/whatsapp-booking';
 import {suggestWhatsappReply} from '@/lib/whatsapp-ai';
 import {classifyFlowReply} from '@/lib/whatsapp-classify';
@@ -33,6 +33,8 @@ export async function POST(request:Request){
    if(touched.length||ads.length)after(async()=>{
     // First the ad (its name carries the store, which then assigns the chat if it has none), then the AI suggestion.
     for(const a of ads){try{const sede=await resolveAd(db,a.anuncio);if(sede)await db.from('whatsapp_conversaciones').update({sede_id:sede}).eq('id',a.conversacion).is('sede_id',null);}catch(e){console.error('Anuncio:',e);}}
+    // Voice notes become text before the AI reads the chat.
+    if(touched.length){try{await transcribeAudios(db,await loadWhatsappSettings(db),touched);}catch(e){console.error('Audios:',e);}}
     // Typed answers to an automatic message with buttons count as the button; then the chat AI does not answer that message.
     const resueltos=new Set<string>();
     for(const e of escritos){try{if(await classifyFlowReply(db,e.telefono,e.wa_id,e.texto))resueltos.add(e.conversacion);}catch(err){console.error('Clasificar respuesta:',err);}}

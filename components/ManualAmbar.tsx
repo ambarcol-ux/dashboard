@@ -87,6 +87,7 @@ export const PROTOCOLOS=[
   {type:'steps',title:'📝 Cómo se hace',items:[
    '**Paso 1 · Abrir los chats:** entra a **WhatsApp** al llegar, a mediodía y antes de cerrar.',
    '**Número de WhatsApp:** el WhatsApp de Ámbar es el **301 730 7411** y se atiende **solo desde el ERP**. **Nunca** instales WhatsApp ni WhatsApp Business con ese número en un celular: el número saldría del ERP y se perderían los chats.',
+   '**Notas de voz:** los audios de la clienta llegan transcritos como **🎤 Audio: «lo que dijo»** y la IA los responde como texto; no hace falta escucharlos. Si alguno queda solo como **🎤 Audio**, no se pudo transcribir: pídele con amabilidad que te lo escriba.',
    '**Respuestas a campañas:** cuando una clienta responde a una campaña de **Marketing › Campañas** (por ejemplo, toca «Quiero mi cita»), el ERP le envía solo el enlace para agendar. Si escribe con preguntas, atiéndela como cualquier chat de tu sede y ofrécele la promoción con su código.',
    '**Paso 2 · Filtrar:** elige el filtro **Atender persona** de tu sede y atiende esos primero.',
    '**Paso 3 · Leer antes de escribir:** lee el resumen de la IA y el chat; no vuelvas a preguntar lo que la clienta ya dijo. Si ya es clienta, búscala en **Ventas y CRM › Clientes** para ver sus contratos, saldo y visitas anteriores. Si el motivo dice **«Falta información»**, la IA no tenía ese dato: respóndeselo tú (administración lo va cargando en sus conocimientos).',
