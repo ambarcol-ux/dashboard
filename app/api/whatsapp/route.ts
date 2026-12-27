@@ -259,7 +259,7 @@ export async function POST(request:Request){
     return publicReply({error:`No se envían carpetas de Google Drive: tienen precios viejos. Envía el catálogo del ERP, con los precios vigentes: ${link}`},400);
    }
    if(!conv.ultimo_entrante_at||Date.now()-Date.parse(conv.ultimo_entrante_at)>WINDOW_MS)
-    return publicReply({error:'Pasaron más de 24 horas desde el último mensaje de la clienta: Meta solo deja escribirle con una plantilla. Respóndele desde el celular del 304.'},409);
+    return publicReply({error:'Pasaron más de 24 horas desde el último mensaje de la clienta: Meta solo deja escribirle con una plantilla: toca «Enviarle un saludo para retomar».'},409);
    let waId:string;
    if(conv.canal&&conv.canal!=='whatsapp'){
     const s=await loadSocialSettings(db);
