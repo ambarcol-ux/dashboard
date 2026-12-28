@@ -276,6 +276,42 @@ export async function loadErpContext(db:SupabaseClient){
  return systemPrompt(empty,sites,'',catalogs).split('\n\n<conocimientos>')[0]+`\n\n<catalogos>\n${catalogs||'(sin catálogos)'}\n</catalogos>\n\nAdemás, en cada chat recibe los datos de la clienta en el ERP: nombre, sede, primeras citas y contratos.`;
 }
 
+/** «Pregúntale a Ámbar» (Manuales): answers a staff question only from what the ERP already has (manual passages sent by the page,
+ *  contract, brand documents, promotions and the WhatsApp AI knowledge), citing the source. What it cannot answer goes to «Lo que le
+ *  falta a la IA», so the same answer later serves both the team and the WhatsApp AI. Read only: it never changes data. */
+const CONSULTA_SCHEMA={type:'object',additionalProperties:false,required:['respuesta','fuentes','falta'],properties:{
+ respuesta:{type:'string',description:'Respuesta directa en español, con el paso a paso si aplica'},
+ fuentes:{type:'array',items:{type:'string'},description:'De dónde sale: «Manual › módulo › sección», «Contrato › cláusula …», «Documento …», «Promociones» o «Conocimientos de la IA»'},
+ falta:{type:'string',description:'Si la respuesta no está en la información dada, el dato que falta en una frase; si sí está, cadena vacía'}}};
+export async function askManual(db:SupabaseClient,pregunta:string,pasajes:{fuente:string;texto:string}[],sede?:string|null){
+ const {clauses,cfg,sites}=await loadBasics(db);
+ const fijo=['Eres «Pregúntale a Ámbar», el asistente interno del ERP de Ámbar Couture (alquiler y venta de vestidos de XV años, gala y novia). Te consultan asesoras, líderes y contabilidad de las sedes.',
+  'Responde SOLO con la información de abajo y de <manual>. No inventes pasos, botones, precios ni políticas. Si no está, dilo con claridad, di a quién acudir (líder de sede o administración) y llena "falta".',
+  'Responde corto y práctico: primero la respuesta (sí/no o el dato), luego los pasos numerados con los nombres exactos de menús y botones del manual. Español de Colombia, trato de tú. Cita en "fuentes" de dónde sale cada cosa.',
+  'Prioridad si dos fuentes dicen cosas distintas: contrato > documentos de la marca > promociones > manual > conocimientos de la IA; menciona la diferencia.',
+  'El ERP es autogestionable: si el manual explica cómo lo hace la sede sola, da ese paso a paso en vez de decir que lo haga otra persona.',
+  `<sedes>\n${sites.map(s=>`- ${s.nombre}: ${s.direccion||'—'}`).join('\n')}\n</sedes>`,
+  `<clausulas_del_contrato>\n${clauses||'(sin cláusulas)'}\n</clausulas_del_contrato>`,
+  `<promociones>\n${cfg.promociones||'(sin promociones vigentes)'}\n</promociones>`,
+  `<documentos_de_la_marca>\n${cfg.documentos||'(sin documentos)'}\n</documentos_de_la_marca>`,
+  `<conocimientos_de_la_ia>\n${cfg.conocimientos.trim()||'(sin conocimientos)'}\n</conocimientos_de_la_ia>`].join('\n\n');
+ const manual=pasajes.slice(0,30).map(p=>`[${p.fuente}] ${p.texto}`).join('\n')||'(el buscador no encontró pasajes del manual con esas palabras)';
+ const r=await aiClient('consulta_manual',{timeout:60000,maxRetries:1}).messages.create({model:MODEL,max_tokens:1500,output_config:{effort:'low',format:{type:'json_schema',schema:CONSULTA_SCHEMA}},
+  system:[{type:'text',text:fijo,cache_control:{type:'ephemeral',ttl:'1h'}}],
+  messages:[{role:'user',content:`<manual>\n${manual}\n</manual>\n\n${sede?`Sede de quien pregunta: ${sede}\n`:''}Pregunta: ${pregunta}`}]});
+ const t=r.content.find(b=>b.type==='text');
+ if(r.stop_reason!=='end_turn'||!t||t.type!=='text')throw new Error('No pude responder ahora. Intenta de nuevo.');
+ const out=JSON.parse(t.text) as {respuesta:string;fuentes:string[];falta:string};
+ const falta=out.falta.trim().slice(0,300);
+ if(falta){
+  const preg=`Asesora (Manuales): ${pregunta}`.slice(0,500);
+  const {data:igual}=await db.from('whatsapp_ia_faltantes').select('id,veces').eq('estado','pendiente').ilike('falta',falta.replace(/[%_]/g,'')).maybeSingle();
+  if(igual)await db.from('whatsapp_ia_faltantes').update({veces:igual.veces+1,ultima_at:new Date().toISOString(),pregunta:preg}).eq('id',igual.id);
+  else await db.from('whatsapp_ia_faltantes').insert({falta,pregunta:preg});
+ }
+ return out;
+}
+
 /** One AI call. Used by the inbox and by the «Probar» box of the settings screen. */
 export async function runWhatsappAI(cfg:IaConfig,sites:Site[],customer:unknown,chat:string,clauses='',catalogs='',extra:Anthropic.ContentBlockParam[]=[],db?:SupabaseClient):Promise<IaOutput>{
  const today=new Date().toLocaleDateString('es-CO',{timeZone:'America/Bogota',weekday:'long',year:'numeric',month:'long',day:'numeric'});
