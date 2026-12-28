@@ -4,6 +4,7 @@ import ManualVideos from '@/components/ManualVideos';
 import React, { useState, useMemo, useEffect } from 'react';
 import { BookOpen, Search, Menu, X, ChevronRight, CheckCircle2, AlertTriangle, Lightbulb, Play, ArrowRight, LayoutDashboard, CalendarDays, ShoppingBag, HandCoins, Package, TrendingUp, Handshake, Clock, ShieldCheck, Store, Truck, Images, Gift, Wallet, Receipt, BarChart3, Mail, Settings, UserCircle, Sparkles, ClipboardList, Printer, ArrowLeft } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { supabase } from '@/lib/supabase';
 import { PROTOCOLOS, IndicadorAmbar, PuntajeAmbar } from '@/components/ManualAmbar';
 import AuditoriaSede from '@/components/AuditoriaSede';
 import { AcademiaAvance, EvaluacionAmbar } from '@/components/AcademiaAmbar';
@@ -36,6 +37,7 @@ const MANUAL_DATA = [
       ] },
       { type: 'steps', title: '📝 Cómo usar este manual', items: [
         '**Paso 1 · Buscar:** escribe una palabra o tu pregunta en **Buscar tema o pregunta...** (por ejemplo «caja», «puedo facturar solo maquillaje y peinado» o «cómo devuelvo un depósito»). No importan tildes ni mayúsculas y encuentra palabras de la misma familia (facturar → factura, facturación). Salen los pasos exactos con las palabras resaltadas, primero los que más se parecen; toca uno y se abre en esa parte.',
+        '**Paso 1b · Pregúntale a Ámbar:** si prefieres la respuesta directa, después de escribir tu pregunta toca **Respóndeme · Pregúntale a Ámbar**. Te contesta con el paso a paso y la **Fuente** (manual, contrato, documentos de la marca o promociones) para que lo verifiques. Solo usa lo que está en el ERP: si algo no está, te lo dice y queda anotado para que administración lo complete. No cambia datos.',
         '**Paso 2 · Abrir un módulo:** tócalo en la lista. Cada módulo trae: para qué sirve, cómo llegar, el paso a paso, lo que debes cuidar y un ejemplo.',
         '**Paso 3 · Imprimir:** toca **Imprimir manual completo** para guardarlo en PDF o entregarlo impreso al equipo. Para un solo módulo toca **Imprimir / descargar este módulo**, y para una sola parte (por ejemplo «Anular un abono mal registrado») toca **Imprimir esta parte** encima de ella; en la ventana elige **Guardar como PDF**.',
         '**Paso 4 · Salir:** toca **← Volver** (arriba del menú; en el celular, la flecha junto a «Manual»). Te regresa a la pantalla donde estabas; si abriste el manual directo, al panel principal.',
@@ -1756,6 +1758,47 @@ function buscarPasajes(q: string) {
   }).filter(x => x.hits > 0 && x.hits >= Math.min(rs.length, Math.max(1, Math.ceil(rs.length * 0.6))));
   return out.sort((a, b) => b.puntos - a.puntos).slice(0, 40).map(x => ({ ...x.p, rs }));
 }
+/** Passages sent to «Pregúntale a Ámbar»: every step with at least one key word, best first (wider than the visible results, so
+ *  a question in other words still reaches the right protocol). */
+function pasajesParaIA(q: string) {
+  const rs = raicesConsulta(q);
+  return PASAJES.map(p => ({ p, hits: rs.filter(r => empiezaPalabra(p.norm, r)).length }))
+    .filter(x => x.hits > 0).sort((a, b) => b.hits - a.hits).slice(0, 30)
+    .map(({ p }) => ({ fuente: `Manual › ${sinMarcas(p.moduloTitulo)} › ${p.seccionTitulo}`, texto: p.texto }));
+}
+type RespuestaIA = { respuesta: string; fuentes: string[]; falta: string };
+function PreguntaleAmbar({ pregunta }: { pregunta: string }) {
+  const [estado, setEstado] = useState<{ q: string; cargando: boolean; r?: RespuestaIA; error?: string } | null>(null);
+  const actual = estado && estado.q === pregunta ? estado : null;
+  const preguntar = async () => {
+    setEstado({ q: pregunta, cargando: true });
+    try {
+      const { data } = await supabase.auth.getSession();
+      const res = await fetch('/api/manual/consulta', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${data.session?.access_token || ''}` }, body: JSON.stringify({ pregunta, pasajes: pasajesParaIA(pregunta) }) });
+      const j = await res.json().catch(() => ({}));
+      setEstado(res.ok ? { q: pregunta, cargando: false, r: j as RespuestaIA } : { q: pregunta, cargando: false, error: j.error || 'No pude responder ahora.' });
+    } catch { setEstado({ q: pregunta, cargando: false, error: 'Sin conexión. Intenta de nuevo.' }); }
+  };
+  return (
+    <div className="mb-2 rounded-xl border border-indigo-100 bg-indigo-50/60 p-3">
+      {!actual?.r && (
+        <button type="button" disabled={!!actual?.cargando || pregunta.trim().length < 4} onClick={preguntar} className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg bg-indigo-600 text-white text-xs font-black hover:bg-indigo-700 disabled:opacity-60">
+          <Sparkles className="w-4 h-4" /> {actual?.cargando ? 'Buscando la respuesta…' : 'Respóndeme · Pregúntale a Ámbar'}
+        </button>
+      )}
+      {actual?.error && <p className="mt-2 text-xs font-bold text-rose-700">{actual.error}</p>}
+      {actual?.r && (
+        <div className="text-xs text-gray-800 leading-relaxed">
+          <p className="text-[11px] font-black uppercase tracking-widest text-indigo-600 mb-1">✨ Pregúntale a Ámbar</p>
+          <p className="whitespace-pre-line font-medium">{actual.r.respuesta}</p>
+          {actual.r.fuentes.length > 0 && <p className="mt-2 text-[11px] text-gray-500"><b>Fuente:</b> {actual.r.fuentes.join(' · ')}</p>}
+          {actual.r.falta && <p className="mt-2 text-[11px] font-bold text-amber-700">Esto aún no está en el ERP: quedó anotado para que administración lo complete.</p>}
+        </div>
+      )}
+    </div>
+  );
+}
+
 /** Short piece of the step around the first key word, with the key words highlighted. */
 function fragmento(texto: string, rs: string[]) {
   const n = normalizar(texto);
@@ -1944,6 +1987,7 @@ export default function ManualUsuarioPage() {
         </div>
 
         <div className="flex-1 overflow-y-auto p-4 space-y-1">
+          {search.trim() && <PreguntaleAmbar pregunta={search.trim()} />}
           {search.trim() ? (
             resultados.length === 0 ? (
               <div className="text-center p-6 text-gray-400 text-sm font-medium">No encontré nada con esas palabras 😢 Prueba con otra palabra clave.</div>
