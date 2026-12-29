@@ -54,7 +54,8 @@ export const EVALUACIONES:Record<string,{titulo:string;preguntas:Q[]}>={
   q('g5','¿Cómo se cuenta el efectivo al cerrar?',['Escribiendo el total','Escribiendo cuántos billetes hay de cada valor y las monedas','No se cuenta'],1),
   q('g6','Consignaste $400.000 del cajón al banco. ¿Qué haces en el ERP?',['Nada','Lo registro como egreso «Consignación a banco», con el banco y el comprobante','Lo anoto en un papel'],1),
   q('g7','Te equivocaste en el valor de un abono. ¿Qué haces?',['Lo borro','Oprimo Anular con el motivo; administración lo aprueba y registro el correcto','Lo dejo así'],1),
-  q('g8','Una clienta quiere dejar $500.000 de depósito en efectivo (tope $300.000)…',['Lo recibo en efectivo','Le pido transferencia o datáfono','No le recibo depósito'],1)]},
+  q('g8','Una clienta quiere dejar $500.000 de depósito en efectivo (tope $300.000)…',['Lo recibo en efectivo','Le pido transferencia o datáfono','No le recibo depósito'],1),
+  q('g9','El ERP no te deja registrar un gasto porque la caja del lunes está sin cerrar. ¿Qué haces?',['Cierro primero el lunes en Cierres de caja y luego registro el gasto','Lo pago y lo anoto en un cuaderno','Espero a que se desbloquee solo'],0)]},
  'pa-inventario':{titulo:'Inventario',preguntas:[
   q('h1','Si hay varias tallas del mismo modelo, el código es…',['El mismo para todas','Referencia-talla (ej.: 1046-S)','Un número al azar'],1),
   q('h2','Cada vestido debe tener…',['Fotos y costo','Solo nombre','Nada más'],0),

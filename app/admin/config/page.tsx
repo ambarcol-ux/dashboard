@@ -21,6 +21,7 @@ import Link from 'next/link';
 import Sidebar from '@/components/Sidebar';
 import ConfigCenter from '@/components/ConfigCenter';
 import SedeContact from '@/components/SedeContact';
+import SedeBloqueos from '@/components/SedeBloqueos';
 
 export default function AdminConfigPage() {
   const readAccess = useVerifiedAccess();
@@ -250,6 +251,7 @@ export default function AdminConfigPage() {
                               {s.activo ? 'ACTIVO' : 'INACTIVO'}
                             </span>
                             <SedeContact sede={s} onSaved={loadData} />
+                            <SedeBloqueos sede={s} onSaved={loadData} />
                          </div>
                       </div>
                       <button 
