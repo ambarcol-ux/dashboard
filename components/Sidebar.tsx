@@ -12,6 +12,7 @@ import FixedPaymentsAlert from '@/components/FixedPaymentsAlert';
 import ContractsAlert from '@/components/rrhh/ContractsAlert';
 import SatisfactionAlert from '@/components/SatisfactionAlert';
 import { panelAccess, isAccountingProfile, isAdminProfile } from '@/lib/panel-access';
+import { isScopedOperationsAccount } from '@/lib/role-access';
 import { SALIDAS } from '@/lib/salidas';
 import {
   Landmark, Users, Send, FileText, Package, Settings, User, LogOut, ShieldCheck, TrendingUp, Menu, X, Receipt, Handshake, Banknote, Calendar, Clock, CalendarDays, BookOpen, ShoppingBag, Frame, Ruler, HandCoins, KeyRound, CalendarCheck, Wallet, Truck, ChevronDown, Mail, Plug, ArrowLeftRight, MessageCircle, FolderOpen, KanbanSquare, Megaphone, Tag, BarChart3, Clapperboard, History, PiggyBank, Scissors, FileSignature, CalendarHeart
@@ -21,7 +22,7 @@ interface SidebarProps {
   user: any;
   pendingDeposits?: number | null;
   handleLogout: () => void;
-  activePage?: 'clientes' | 'promociones' | 'arreglos' | 'gastos' | 'plan_ahorro' | 'dashboard' | 'reports' | 'users' | 'inventory' | 'config' | 'profile' | 'metas' | 'calendario' | 'primeras-citas' | 'retablos' | 'retablos-tipos' | 'depositos' | 'caja' | 'proveedores' | 'proveedores-pagos' | 'proveedores-catalogo' | 'accesos' | 'aliados_directos' | 'catalogo' | 'correo' | 'integraciones' | 'traslados' | 'cobros' | 'whatsapp' | 'documentos' | 'pipeline' | 'aliados_publicaciones' | 'estudio_contenido' | 'historial' | 'pagos_fijos' | 'bancos' | 'compras-vestidos' | 'nomina' | 'contratos_laborales' | 'ausencias';
+  activePage?: 'clientes' | 'promociones' | 'arreglos' | 'gastos' | 'plan_ahorro' | 'dashboard' | 'reports' | 'users' | 'inventory' | 'config' | 'profile' | 'metas' | 'calendario' | 'primeras-citas' | 'retablos' | 'retablos-tipos' | 'depositos' | 'caja' | 'proveedores' | 'proveedores-pagos' | 'proveedores-catalogo' | 'accesos' | 'aliados_directos' | 'catalogo' | 'correo' | 'integraciones' | 'traslados' | 'cobros' | 'whatsapp' | 'documentos' | 'pipeline' | 'aliados_publicaciones' | 'estudio_contenido' | 'historial' | 'pagos_fijos' | 'bancos' | 'compras-vestidos' | 'nomina' | 'contratos_laborales' | 'ausencias' | 'horarios';
 }
 
 // Deposit and balance reminders live in the Inicio alert strip (DashboardAlerts), not in the menu.
@@ -140,6 +141,8 @@ export default function Sidebar({ user, handleLogout, activePage }: SidebarProps
       title: 'RECURSOS HUMANOS',
       adminOnly: false,
       items: [
+        // Talento humano: cada persona del equipo marca su entrada y salida (QR de la sede, ubicación y su celular).
+        { id: 'marcar', panel: 'dashboard', label: 'MARCAR MI ASISTENCIA', icon: Clock, href: '/dashboard/marcar', color: 'rose' },
         { id: 'horarios', label: 'CONTROL DE ASISTENCIA', icon: Clock, href: '/dashboard/horarios', color: 'rose' },
         { id: 'nomina', label: 'NÓMINA', icon: HandCoins, href: '/dashboard/nomina', color: 'emerald' },
         { id: 'contratos_laborales', label: 'CONTRATOS LABORALES', icon: FileSignature, href: '/dashboard/contratos-laborales', color: 'indigo' },
@@ -169,7 +172,8 @@ export default function Sidebar({ user, handleLogout, activePage }: SidebarProps
     ...block,
     items: [...block.items, ...(showComingSoon ? (comingSoon[block.title] || []).map(label => ({ id: `soon-${label}`, label, icon: Clock, href: '#', color: 'gray', disabled: true })) : [])]
   }));
-  const visible = (item: SidebarItem) => item.disabled || (item.anyOf ? item.anyOf.some(x => canSee(x.id)) : canSee(item.panel || item.id));
+  // Las cuentas de operación de sede (compartidas, aún sin confirmar) no marcan asistencia: marca cada persona con su usuario.
+  const visible = (item: SidebarItem) => !(item.id === 'marcar' && isScopedOperationsAccount(user?.id, (user as { estado_ficha?: unknown } | undefined)?.estado_ficha)) && (item.disabled || (item.anyOf ? item.anyOf.some(x => canSee(x.id)) : canSee(item.panel || item.id)));
   const itemHref = (item: SidebarItem) => item.anyOf?.find(x => canSee(x.id))?.href || item.href;
   const itemActive = (item: SidebarItem) => item.anyOf ? item.anyOf.some(x => x.id === activePage) : item.id === activePage;
   // Collapsible sections: the one holding the current page starts open.

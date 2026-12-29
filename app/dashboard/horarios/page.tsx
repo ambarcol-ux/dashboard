@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { Clock, Save, User, CalendarDays, AlertTriangle, ArrowLeft, BarChart3, Building2 } from 'lucide-react';
 import { toast } from 'sonner';
+import SupplierShell from '@/components/suppliers/SupplierShell';
+import Asistencia from '@/components/talento/Asistencia';
 
 type Asesora = {
   asesora_id: string;
@@ -84,7 +86,8 @@ function formatDayNumber(d: Date) {
   return d.toLocaleDateString('es-ES', { day: '2-digit', month: '2-digit' });
 }
 
-export default function HorariosPage() {
+/** Registro manual anterior (antes de la marcación con QR): horas asignadas y reales por asesora, ahora en la pestaña «Historial anterior». */
+function HistorialAnterior() {
   const [asesoras, setAsesoras] = useState<Asesora[]>([]);
   const [horarios, setHorarios] = useState<EstadoSemanas>({});
   const [loading, setLoading] = useState(true);
@@ -385,14 +388,6 @@ export default function HorariosPage() {
         <ArrowLeft className="w-4 h-4" />
         Volver al Dashboard
       </Link>
-      {/* Entry and exit of the staff are now recorded in Nexora; this page keeps the history. */}
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-rose-50 border border-rose-200 p-5 rounded-3xl">
-        <div>
-          <p className="font-black text-rose-900">La entrada y salida del personal ahora se registra en Nexora</p>
-          <p className="text-sm text-rose-800">Cada persona marca su ingreso y su salida desde Nexora. Aquí queda el historial anterior.</p>
-        </div>
-        <a href="https://nexora-tau-liard.vercel.app/ingresar" target="_blank" rel="noopener noreferrer" className="px-5 py-3 rounded-2xl bg-rose-600 text-white text-sm font-black whitespace-nowrap">Ingresar a Nexora ↗</a>
-      </div>
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-white p-6 rounded-3xl shadow-sm border border-gray-100">
         <div>
           <h1 className="text-2xl font-black text-gray-900 flex items-center gap-3">
@@ -667,4 +662,17 @@ export default function HorariosPage() {
       </div>
     </div>
   );
+}
+
+/** Recursos humanos › Control de asistencia (Talento humano, traído de Nexora al ERP el 29/12/2026): marcación con QR, ubicación y
+ *  celular; horarios, horas extra, permisos, correcciones y reporte. El registro manual anterior queda en su pestaña. */
+export default function HorariosPage(){
+ const [vista,setVista]=useState<'talento'|'anterior'>('talento');
+ return <SupplierShell activePage="horarios" crumb="Recursos humanos / Control de asistencia" title="Control de asistencia" icon={<Clock/>}
+  description="Entrada y salida con el QR de la sede, ubicación y celular vinculado; horarios, horas extra, permisos y correcciones de cada sede.">
+  {p=><div className="space-y-3">
+   <div className="flex gap-2"><button type="button" onClick={()=>setVista('talento')} className={`px-4 py-2 rounded-xl text-sm font-black ${vista==='talento'?'bg-gray-900 text-white':'bg-white border text-gray-600'}`}>Asistencia con QR</button>
+    <button type="button" onClick={()=>setVista('anterior')} className={`px-4 py-2 rounded-xl text-sm font-black ${vista==='anterior'?'bg-gray-900 text-white':'bg-white border text-gray-600'}`}>Historial anterior</button></div>
+   {vista==='talento'?<Asistencia finanzas={p.rol==='admin'||p.rol==='contabilidad'}/>:<HistorialAnterior/>}</div>}
+ </SupplierShell>;
 }

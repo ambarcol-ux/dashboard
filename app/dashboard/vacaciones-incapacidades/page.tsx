@@ -1,6 +1,7 @@
 'use client';
 import {useCallback,useEffect,useMemo,useState} from 'react';
 import {CalendarHeart} from 'lucide-react';
+import Link from 'next/link';
 import SupplierShell from '@/components/suppliers/SupplierShell';
 import RrhhModal,{rrhhInput as input,fechaCo,hoyBogota} from '@/components/rrhh/RrhhModal';
 import {supabase} from '@/lib/supabase';
@@ -23,16 +24,18 @@ export default function AusenciasPage(){
 
 function Ausencias(){
  const [tab,setTab]=useState<'registro'|'saldos'|'calendario'>('registro'),[emps,setEmps]=useState<Emp[]>([]),[filas,setFilas]=useState<Fila[]>([]),[sedes,setSedes]=useState<{id:string;nombre:string}[]>([]);
- const [error,setError]=useState(''),[editar,setEditar]=useState<Partial<Fila>|null>(null),[anular,setAnular]=useState<Fila|null>(null),[verAnuladas,setVerAnuladas]=useState(false);
+ const [pendientes,setPendientes]=useState(0),[error,setError]=useState(''),[editar,setEditar]=useState<Partial<Fila>|null>(null),[anular,setAnular]=useState<Fila|null>(null),[verAnuladas,setVerAnuladas]=useState(false);
  const hoy=hoyBogota(),[mes,setMes]=useState(hoy.slice(0,7));
  const load=useCallback(async()=>{
-  const [{data:e,error:x},{data:a},{data:s}]=await Promise.all([
+  const [{data:e,error:x},{data:a},{count:pend},{data:s}]=await Promise.all([
    supabase.from('nomina_empleados').select('id,nombre,cargo,sede_id,activo,fecha_ingreso,contrato_inicio,terminado_fecha').order('nombre'),
-   supabase.from('rrhh_ausencias').select('id,empleado_id,tipo,desde,hasta,dias_habiles,remunerada,entidad,soporte_path,nota,anulado_at,anulado_motivo').order('desde',{ascending:false}),
+   supabase.from('rrhh_ausencias').select('id,empleado_id,tipo,desde,hasta,dias_habiles,remunerada,entidad,soporte_path,nota,anulado_at,anulado_motivo').eq('estado','aprobada').order('desde',{ascending:false}),
+   // Solicitudes de la empleada aún sin decidir (se aprueban en Control de asistencia › Por aprobar).
+   supabase.from('rrhh_ausencias').select('id',{count:'exact',head:true}).eq('estado','pendiente').is('anulado_at',null),
    supabase.from('sedes').select('id,nombre').order('nombre'),
   ]);
   if(x)setError(x.message);else setError('');
-  setEmps((e||[]) as Emp[]);setFilas((a||[]) as Fila[]);setSedes((s||[]) as {id:string;nombre:string}[]);
+  setEmps((e||[]) as Emp[]);setPendientes(pend||0);setFilas((a||[]) as Fila[]);setSedes((s||[]) as {id:string;nombre:string}[]);
  },[]);
  useEffect(()=>{const t=setTimeout(()=>void load(),0);return()=>clearTimeout(t);},[load]);
  const emp=(id:string)=>emps.find(e=>e.id===id);
@@ -40,6 +43,7 @@ function Ausencias(){
  const activas=emps.filter(e=>e.activo&&!e.terminado_fecha);
  const abrir=async(r:string)=>{try{await abrirDocumentoRrhh(r);}catch(e){setError(e instanceof Error?e.message:'No se pudo abrir.');}};
  return <div className="space-y-4">
+  {pendientes>0&&<Link href="/dashboard/horarios" className="block bg-amber-50 border border-amber-200 rounded-2xl p-3 text-sm font-bold text-amber-900">{pendientes} solicitud(es) de permisos o vacaciones pedidas desde el celular esperan aprobación en Control de asistencia › Por aprobar →</Link>}
   <div className="flex flex-wrap gap-2">{([['registro','Registro'],['saldos','Saldo de vacaciones'],['calendario','Calendario del mes']] as const).map(([k,l])=>
    <button key={k} type="button" onClick={()=>setTab(k)} className={`px-4 py-2 rounded-xl text-sm font-black ${tab===k?'bg-rose-600 text-white':'bg-white border text-gray-600'}`}>{l}</button>)}</div>
   {error&&<p className="text-red-600 text-sm font-bold">{error}</p>}
