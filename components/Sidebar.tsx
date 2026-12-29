@@ -1,5 +1,6 @@
 'use client';
 
+import MiBandejaGate from '@/components/MiBandejaGate';
 import { usePermissions } from '@/lib/use-permissions';
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -268,6 +269,7 @@ export default function Sidebar({ user, handleLogout, activePage }: SidebarProps
       </nav>
 
       <div className="p-4 border-t border-gray-50 flex flex-col gap-2">
+        <MiBandejaGate onNavigate={() => isMobile && setIsOpen(false)} />
         {canSee('manual') && <Link
           href="/dashboard/manuales"
           onClick={() => isMobile && setIsOpen(false)}

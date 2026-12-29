@@ -62,7 +62,14 @@ export const PROTOCOLOS=[
    '**Paso 3 · Elegir qué mejorar:** trabaja primero lo que está más lejos de su máximo (suele ser la caja o la conversión).',
    '**Paso 4 · Revisión semanal:** revísalo **cada lunes** en la reunión de sede y acuerda una acción para la semana.',
    '**Paso 5 · Auditoría:** la **auditoría mensual** cerrada suma hasta **10 puntos** durante 45 días.',
-   '**Meta:** **85 o más** en todas las sedes.']}]),
+   '**Meta:** **85 o más** en todas las sedes.']},
+  {type:'steps',title:'📥 Mi bandeja: lo que depende de ti',items:[
+   '**Qué es:** cada pendiente del ERP (caja sin cerrar, borradores sin firmar, depósitos por devolver, errores en Siigo, vestidos fuera de tienda…) tiene **dueño con nombre** y **plazo**. Lo ves en el menú, en **MI BANDEJA**, con el número de pendientes.',
+   '**Colores:** 🟢 a tiempo · 🟡 vence hoy · 🔴 vencido. Toca **Resolver** para ir directo a donde se arregla.',
+   '**No depende de mí:** si te falta algo de otra persona (un dato de la sede, una aprobación de contabilidad), toca **No depende de mí**, elige a quién le toca y escribe qué necesitas. Tu plazo se detiene y empieza el de esa persona.',
+   '**Fases:** desde el **5 de enero de 2027** llega cada mañana a las 8:00 a. m. un correo con lo que vence o está vencido; desde el **12 de enero**, lo vencido hace más de 48 horas le llega al jefe con el nombre de quien lo tiene; desde el **19 de enero**, quien tenga algo vencido hace más de 48 horas entra primero a Mi bandeja: puede vender, atender clientas y resolver, y los demás módulos se abren cuando esté al día.',
+   '**Lo que ya estaba pendiente** antes del 5 de enero tiene plazo hasta el **16 de enero**.',
+   '**Administración:** en Mi bandeja ve los pendientes por persona y define **quién responde por qué** en cada sede y el plazo de cada función. Si alguien sale de la empresa, se cambia ahí y sus pendientes pasan solos a la nueva persona.']}]),
  P('pa-auditoria','🔎 Auditoría mensual por sede','Lo que el ERP no ve: la tienda, la atención y una muestra de contratos, caja y vestidos.',<ClipboardCheck className="w-5 h-5"/>,'auditoria',[
   {type:'intro',title:'🎯 Para qué',content:'Una vez al mes, administración o contabilidad revisa cada sede con esta lista. Cada punto es «cumple» o «no cumple» con su nota. Al cerrarla, el resultado vale 10 puntos del Puntaje Ámbar por 45 días y queda en el historial.'},
   {type:'steps',title:'📝 Cómo hacerla',items:[
