@@ -154,6 +154,7 @@ end $$;
 create or replace function public.pendientes_resumen_diario() returns jsonb language plpgsql volatile security definer set search_path='' as $$
 declare activo boolean:=now()>=private.cfg_fecha('pendientes_desde',20270105); jefe boolean:=now()>=private.cfg_fecha('pendientes_jefe_desde',20270112);
 begin
+ drop table if exists _t;
  create temp table _t on commit drop as select * from private.pendientes_todos();
  return jsonb_build_object('activo',activo,
   'personas',case when activo then (select coalesce(jsonb_agg(jsonb_build_object('email',p.email,'nombre',p.nombre,
