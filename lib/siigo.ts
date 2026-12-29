@@ -476,7 +476,7 @@ export async function sendJob(db:SupabaseClient,c:SiigoCred,j:Job):Promise<Sent>
   const hoy=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Bogota'}).format(new Date()),fechaDoc=fc||String(d.fecha)>=hoy?fecha(d.fecha):fecha(hoy);
   const r=await siigo(c,fc?'/v1/purchases':'/v1/purchase-support-documents',{method:'POST',body:{document:documento,date:fechaDoc,supplier:{identification:id,branch_office:0},
    // Documento soporte: Siigo exige el N.º de la cuenta de cobro del proveedor; si no se escribió, uno fijo derivado del documento del ERP.
-   ...(fc?{provider_invoice:{prefix:pf?.[1]||'FE',number:pf?pf[2]:fe.replace(/\D/g,'')||fe}}:{supplier_receipt_number:(fe.trim()||String(parseInt(String(j.id).replace(/-/g,'').slice(0,8),16)%1000000000)).slice(0,30)}),items,
+   ...(fc?{provider_invoice:{prefix:pf?.[1]||'FE',number:pf?pf[2]:fe.replace(/\D/g,'')||fe}}:{supplier_receipt_number:Number(fe.replace(/\D/g,'').slice(-9))||parseInt(String(j.id).replace(/-/g,'').slice(0,8),16)%1000000000}),items,
    payments:[{id:Number(d.forma_pago),value:Number(d.total),due_date:fechaDoc}],observations:`${d.descripcion||d.categoria||'Gasto de caja'} · ERP Ámbar${!fc&&String(d.fecha)<hoy?` · gasto del ${String(d.fecha).split('-').reverse().join('/')}`:''}`.slice(0,500)}});
   // Accounts typed by code that Siigo accepted join the store's catalog.
   const nuevas=((d.items||[]) as Value[]).filter(it=>it.tipo==='Account'&&it.nueva).map(it=>({codigo:String(it.codigo),nombre:String(it.descripcion||'')}));
