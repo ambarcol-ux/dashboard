@@ -365,6 +365,16 @@ Hola {{1}} 🎉 Ya puedes usar tu Plan Ahorro XV en Ámbar Couture {{2}}: tienes
 
 Se envía una vez, 3 meses antes del evento.
 
+## Contrato pendiente de firma — `ambar_firma_contrato`
+
+Categoría UTILITY. Se envía a la clienta cuyo contrato sigue en borrador sin firmar y con el evento por delante: a las 2 horas de guardado, a las 24 horas y a los 3 días (máximo 3). Si escribió en las últimas 24 horas, sale como texto libre.
+
+> Hola {{1}} 💛 Tu contrato {{2}} con Ámbar Couture {{3}} está pendiente de firma. Fírmalo aquí para dejar confirmados tu vestido y tus fechas: {{4}}
+>
+> Si algo no está bien, responde este mensaje antes de firmar.
+
+Variables: nombre, número de contrato, sede y enlace de firma. Cada envío queda en la bitácora del contrato («Firma recordada por WhatsApp»).
+
 ## Recibos para la clienta — `ambar_recibo_pago`, `ambar_deposito_recibido`, `ambar_deposito_devuelto`
 
 Utilidad. Se crean con «Crear plantillas en Meta». Salen solos cuando un abono, un depósito o una devolución entra a la caja (dentro de las 24 h sale como texto libre). Si la sede recibe dinero y no lo registra, o registra menos, la clienta lo nota.

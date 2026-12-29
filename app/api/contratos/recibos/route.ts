@@ -31,17 +31,36 @@ export async function POST(request:Request){
  // {"solo":"firma"} (every 5 minutes): unsigned drafts get the contract to their e-mail for signature, then the reminders (lib/contract-delivery.ts).
  if(((await request.json().catch(()=>({}))) as {solo?:string}).solo==='firma'){
   const {data:conn}=await db.rpc('integracion_correo_servidor');
-  if(!conn?.secreto||!conn.activo)return Response.json({enviados:0,errores:['Sin conexión de correo activa.']});
-  const {data:pendientes,error:e}=await db.rpc('contratos_firma_por_enviar',{p_limite:20});
+  const correo=!!(conn?.secreto&&conn.activo);
+  const {data:pendientes,error:e}=correo?await db.rpc('contratos_firma_por_enviar',{p_limite:20}):{data:[],error:null};
   if(e)return Response.json({error:e.message},{status:500});
-  const origin=process.env.FIRST_VISIT_PUBLIC_ORIGIN||new URL(request.url).origin;let enviados=0;const errores:string[]=[];
+  const origin=process.env.FIRST_VISIT_PUBLIC_ORIGIN||new URL(request.url).origin;let enviados=0;const errores:string[]=correo?[]:['Sin conexión de correo activa.'];
   for(const k of (pendientes||[]) as FirmaPendiente[]){
    try{await sendSigningRequest(db,conn as EmailConnection,k,origin);enviados++;}
    catch(x){const m=(x instanceof Error?x.message:'Error').slice(0,300);errores.push(m);
     // Logged as a send so a bad address waits for the next reminder instead of retrying every 5 minutes.
     await db.from('bitacora_contratos').insert({contrato_id:k.id,accion:'Contrato enviado para firma',detalle:`No se pudo enviar: ${m}`});}
   }
-  return Response.json({enviados,errores});
+  // The same signing link by WhatsApp (many customers do not read e-mail): 2 hours after saving, then at 24 hours and at 3 days.
+  let whatsapp=0;const settings=await loadWhatsappSettings(db);
+  if(settings.token&&settings.phoneNumberId){
+   const {data:porWa}=await db.rpc('contratos_firma_por_whatsapp',{p_limite:20});
+   for(const k of (porWa||[]) as {id:string;numero:string;nombre:string|null;telefono:string;sede:string|null;envios:number}[]){
+    try{
+     const n=(k.nombre||'').trim().split(/\s+/)[0]||'hola',sede=(k.sede||'').trim()||'Colombia',link=`${origin.replace(/\/$/,'')}/firma/${k.id}`;
+     const texto=`Hola ${n} 💛 Tu contrato ${k.numero} con Ámbar Couture ${sede} está pendiente de firma. Fírmalo aquí para dejar confirmados tu vestido y tus fechas: ${link}\n\nSi algo no está bien, responde este mensaje antes de firmar.`;
+     const {data:conv}=await db.from('whatsapp_conversaciones').select('id,telefono,ultimo_entrante_at').like('telefono',`%${k.telefono}`).eq('canal','whatsapp').order('ultimo_at',{ascending:false}).limit(1).maybeSingle();
+     const abierta=conv?.ultimo_entrante_at&&Date.now()-Date.parse(conv.ultimo_entrante_at)<WINDOW_MS;
+     const waId=abierta?await sendWhatsappText(settings,conv!.telefono,texto):await sendOptionalTemplate(settings,wa(k.telefono),'ambar_firma_contrato',[n,k.numero,sede,link]);
+     if(!waId)continue;// template not approved yet: try again on the next run
+     whatsapp++;const at=new Date().toISOString();
+     await db.from('bitacora_contratos').insert({contrato_id:k.id,accion:'Firma recordada por WhatsApp',detalle:`Recordatorio ${k.envios+1} de 3 enviado al ${k.telefono}.`});
+     if(conv){await db.from('whatsapp_mensajes').insert({conversacion_id:conv.id,wa_id:waId,direccion:'saliente',origen:'erp',tipo:abierta?'automatico':'template',texto,estado:'sent',created_at:at});
+      await db.from('whatsapp_conversaciones').update({ultimo_mensaje:texto.slice(0,200),ultimo_at:at}).eq('id',conv.id);}
+    }catch(x){errores.push(x instanceof Error?x.message.slice(0,300):'Error');}
+   }
+  }
+  return Response.json({enviados,whatsapp,errores});
  }
  const {data,error}=await db.rpc('recibos_clienta_tomar',{p_limite:20});
  if(error)return Response.json({error:error.message},{status:500});
