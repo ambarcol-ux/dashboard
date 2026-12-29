@@ -95,10 +95,10 @@ export default function InventoryPage() {
   useEffect(() => { if (!user?.id) return; void supabase.rpc('mi_permiso_todas_sedes', { p_permiso: 'panel.inventory' }).then(({ data }) => setVerTodasSedes(data === true)); }, [user?.id]);
   const misSedes = !verTodasSedes && sedesEditables.length > 0 && sedes.length > 0 && sedesEditables.length < sedes.length ? sedes.filter(s => sedesEditables.includes(String(s.id))) : null;
   /** Dresses of other sites are view only for users limited to their sites. */
-  const soloVer = (id: unknown) => { const v = vestidos.find(x => String(x.id) === String(id)); if (sedesEditables.length > 0 && !canEditDress(v)) { toast.error(sinSede(v) ? `${v?.codigo || 'Este vestido'} no tiene una sede válida: administración debe asignarle la sede.` : `${v?.codigo || 'Este vestido'} es de otra sede: solo puedes verlo.`); return true; } return false; };
+  const soloVer = (id: unknown) => { const v = vestidos.find(x => String(x.id) === String(id)); if (sedesEditables.length > 0 && !canEditDress(v)) { toast.error(sinSede(v) ? `${v?.codigo || 'Este vestido'} no tiene una sede válida: asígnale tu sede en la columna Ubicación.` : `${v?.codigo || 'Este vestido'} es de otra sede: solo puedes verlo.`); return true; } return false; };
   /** A dress whose site was deleted (or never set) has no valid site; administration can fix it (assign the site and its data). */
   const sinSede = (v: { sede_actual_id?: unknown } | null | undefined) => !!v && !sedes.some(s => String(s.id) === String(v.sede_actual_id));
-  const canEditDress = (v: { sede_actual_id?: unknown } | null | undefined) => !!v && (sedesEditables.includes(String(v.sede_actual_id)) || (sinSede(v) && String(user?.rol || '').toLowerCase() === 'admin'));
+  const canEditDress = (v: { sede_actual_id?: unknown } | null | undefined) => !!v && (sedesEditables.includes(String(v.sede_actual_id)) || (sinSede(v) && (String(user?.rol || '').toLowerCase() === 'admin' || sedesEditables.length > 0)));
   const [sedeFilter, setSedeFilter] = useState<string>(''); // Filtro por Sede Principal ('none' = sin sede)
   const [novedadFilter, setNovedadFilter] = useState<string>('');
   // ?vista=demorados (alert «Mantenimiento demorado»): only dresses in maintenance for more than 7 days, with their days.
@@ -381,6 +381,7 @@ export default function InventoryPage() {
   const changeSede = async (v: { id: number; codigo: string; sede_actual_id: string | null }, newSedeId: string) => {
     if (soloVer(v.id)) return;
     if (!newSedeId || sedes.some(s => s.id === v.sede_actual_id)) return handleTransfer(v, newSedeId);
+    if (misSedes && !misSedes.some(s => s.id === newSedeId)) { toast.error('Solo puedes asignarle tu propia sede. Si el vestido es de otra sede, avísale a esa sede.'); return; }
     setUpdatingId(v.id);
     try {
       const { error } = await supabase.from('vestidos').update({ sede_actual_id: newSedeId, sede_principal_id: newSedeId }).eq('id', v.id);
@@ -595,7 +596,7 @@ export default function InventoryPage() {
       (clasificacionNombre(v.clasificacion_id) || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
       (v.nombre && v.nombre.toLowerCase().includes(searchTerm.toLowerCase()));
     
-    const sedeMatch = (!misSedes || misSedes.some(s => s.id === v.sede_actual_id)) && (sedeFilter === '' || (sedeFilter === 'none' ? !sedeExiste(v.sede_actual_id) : v.sede_actual_id === sedeFilter));
+    const sedeMatch = (!misSedes || misSedes.some(s => s.id === v.sede_actual_id) || !sedeExiste(v.sede_actual_id)) && (sedeFilter === '' || (sedeFilter === 'none' ? !sedeExiste(v.sede_actual_id) : v.sede_actual_id === sedeFilter));
     const novedadMatch = novedadFilter === '' || (novedadFilter === 'any' ? novedadesDe(v).length > 0 : novedadFilter === 'ficha' ? fichaFaltantes(v).length > 0 : novedadesDe(v).includes(novedadFilter));
     const clasificacionMatch = (clasificacionFilter === '' ||
       (clasificacionFilter === 'none' ? !v.clasificacion_id : String(v.clasificacion_id) === clasificacionFilter))
