@@ -583,7 +583,7 @@ export default function InventoryPage() {
       (v.nombre && v.nombre.toLowerCase().includes(searchTerm.toLowerCase()));
     
     const sedeMatch = (!misSedes || misSedes.some(s => s.id === v.sede_actual_id)) && (sedeFilter === '' || (sedeFilter === 'none' ? !sedeExiste(v.sede_actual_id) : v.sede_actual_id === sedeFilter));
-    const novedadMatch = novedadFilter === '' || (novedadFilter === 'any' ? novedadesDe(v).length > 0 : novedadesDe(v).includes(novedadFilter));
+    const novedadMatch = novedadFilter === '' || (novedadFilter === 'any' ? novedadesDe(v).length > 0 : novedadFilter === 'ficha' ? fichaFaltantes(v).length > 0 : novedadesDe(v).includes(novedadFilter));
     const clasificacionMatch = (clasificacionFilter === '' ||
       (clasificacionFilter === 'none' ? !v.clasificacion_id : String(v.clasificacion_id) === clasificacionFilter))
       && (categoriaFilter === '' || (categoriaFilter === 'none' ? !v.categoria : v.categoria === categoriaFilter));
@@ -672,7 +672,7 @@ export default function InventoryPage() {
         {demorados && <div className="bg-blue-50 border border-blue-200 rounded-2xl p-4 text-sm text-blue-900">
           <div className="flex flex-wrap items-center justify-between gap-2"><b>Mantenimiento demorado: {demorados.length} vestido{demorados.length === 1 ? '' : 's'} en lavandería o arreglo hace más de 7 días.</b>
             <button type="button" className="underline font-bold" onClick={() => { setDemorados(null); window.history.replaceState(null, '', '/admin/inventory'); }}>Ver todo el inventario</button></div>
-          <div className="flex flex-wrap gap-2 mt-2">{demorados.map(x => <span key={x.vestido_id} className="px-2 py-1 rounded-lg bg-white border border-blue-200 font-bold">{x.codigo} · {x.dias} días</span>)}</div>
+          <div className="flex flex-wrap gap-2 mt-2">{demorados.map(x => { const v = vestidos.find(d => String(d.id) === String(x.vestido_id)); return <button type="button" key={x.vestido_id} disabled={!v} onClick={() => v && openDossier(v)} title="Abrir la ficha para registrar el regreso" className="px-2 py-1 rounded-lg bg-white border border-blue-200 font-bold hover:bg-blue-100">{x.codigo} · {x.dias} días</button>; })}</div>
         </div>}
         {(() => { // Records that cannot be contracted from the deadline on, per branch.
           const visibles = new Set((misSedes || sedes).map(x => String(x.id)));
@@ -683,11 +683,12 @@ export default function InventoryPage() {
           return <div className={`${fichaBloquea() ? 'bg-red-50 border-red-200 text-red-900' : 'bg-amber-50 border-amber-200 text-amber-900'} border rounded-2xl p-4 text-sm`}>
             <b>{total} vestido{total === 1 ? '' : 's'} o accesorio{total === 1 ? '' : 's'} con ficha incompleta (fotos de frente, espalda y detalle, talla, color, clasificación o precio de alquiler). </b>
             {fichaBloquea() ? 'Ya no se pueden incluir en contratos nuevos hasta completarlos.' : `Desde el ${plazoTexto()} (faltan ${diasParaPlazo()} días) no se podrán incluir en contratos nuevos.`}
-            <div className="flex flex-wrap gap-2 mt-2">{[...porSede.entries()].sort((a, b) => b[1] - a[1]).map(([k, n]) => <span key={k} className="px-2 py-1 rounded-lg bg-white border font-bold">{k}: {n}</span>)}</div>
+            <div className="flex flex-wrap gap-2 mt-2">{[...porSede.entries()].sort((a, b) => b[1] - a[1]).map(([k, n]) => <button type="button" key={k} title="Ver los vestidos por completar" onClick={() => { const id = sedes.find(x => x.nombre === k)?.id; if (!misSedes) setSedeFilter(id ? String(id) : 'none'); else if (id) setSedeFilter(String(id)); setNovedadFilter('ficha'); setDemorados(null); document.getElementById('inventario-lista')?.scrollIntoView({ behavior: 'smooth' }); }} className="px-2 py-1 rounded-lg bg-white border font-bold hover:bg-gray-100">{k}: {n} ›</button>)}</div>
+            <p className="mt-1 text-xs">Toca una sede para ver solo sus vestidos por completar; en cada uno dice qué le falta.</p>
           </div>;
         })()}
         {/* Filters & Actions */}
-        <div className="bg-white p-4 rounded-[2rem] shadow-sm border border-gray-100 flex flex-col gap-4">
+        <div id="inventario-lista" className="scroll-mt-24 bg-white p-4 rounded-[2rem] shadow-sm border border-gray-100 flex flex-col gap-4">
           <div className="relative w-full">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
             <input 
@@ -725,6 +726,7 @@ export default function InventoryPage() {
             >
               <option value="">⚠️ Novedades: todas</option>
               <option value="any">Con alguna novedad</option>
+              <option value="ficha">Ficha incompleta (no se puede contratar)</option>
               {['Sin clasificación','Código inválido','Sin sede','Sin talla','Sin color','Sin estilo','Sin nombre','Sin precio de alquiler','Sin precio de venta','Sin fotos','Faltan fotos'].map(n => <option key={n} value={n}>{n}</option>)}
             </select>
           </div>}
