@@ -470,7 +470,8 @@ export async function sendJob(db:SupabaseClient,c:SiigoCred,j:Job):Promise<Sent>
   const documento=fc?(producto&&c.parametros.documentos?.compra?{id:c.parametros.documentos.compra}:doc(c,'gasto','Compra o gasto')):doc(c,'soporte','Documento soporte');
   const fe=String(d.factura_numero||''),pf=/^([A-Za-z0-9]*?)-?(\d+)$/.exec(fe.replace(/\s+/g,''));
   const r=await siigo(c,'/v1/purchases',{method:'POST',body:{document:documento,date:fecha(d.fecha),supplier:{identification:id,branch_office:0},
-   ...(fc?{provider_invoice:{prefix:pf?.[1]||'FE',number:pf?pf[2]:fe.replace(/\D/g,'')||fe}}:{}),items,
+   // Siigo pide provider_invoice también en el documento soporte (29/12/2026): el N.º de la cuenta de cobro, o uno fijo derivado del documento del ERP.
+   provider_invoice:fc?{prefix:pf?.[1]||'FE',number:pf?pf[2]:fe.replace(/\D/g,'')||fe}:{prefix:'CC',number:pf?pf[2]:String(parseInt(String(j.id).replace(/-/g,'').slice(0,8),16)%1000000000)},items,
    payments:[{id:Number(d.forma_pago),value:Number(d.total),due_date:fecha(d.fecha)}],observations:`${d.descripcion||d.categoria||'Gasto de caja'} · ERP Ámbar`.slice(0,500)}});
   // Accounts typed by code that Siigo accepted join the store's catalog.
   const nuevas=((d.items||[]) as Value[]).filter(it=>it.tipo==='Account'&&it.nueva).map(it=>({codigo:String(it.codigo),nombre:String(it.descripcion||'')}));
