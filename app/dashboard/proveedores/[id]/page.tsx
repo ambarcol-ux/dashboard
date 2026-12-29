@@ -124,6 +124,7 @@ function DataTab({supplier,sedes,mySedes,onDone,onError}:{supplier:Supplier;sede
  const save=async()=>{
   const celular=normalizePhone(f.celular),celular_2=normalizePhone(f.celular_2);
   if(celular===undefined||celular_2===undefined)return onError('Los celulares deben tener 10 dígitos.');
+  if(f.documento.replace(/\D/g,'').length<5)return onError('Escribe la cédula o el NIT del proveedor: Siigo lo pide en cada gasto y cuenta de cobro.');
   // A store user only sends its own stores; the supplier's other stores stay as they are.
   const elegidas=selected.filter(x=>sedes.some(s=>s.id===x));
   if(!elegidas.length)return onError('Elige al menos una sede.');
