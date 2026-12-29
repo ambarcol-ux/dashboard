@@ -60,7 +60,9 @@ export const EVALUACIONES:Record<string,{titulo:string;preguntas:Q[]}>={
   q('g7','Te equivocaste en el valor de un abono. ¿Qué haces?',['Lo borro','Oprimo Anular con el motivo; administración lo aprueba y registro el correcto','Lo dejo así'],1),
   q('g8','Una clienta quiere dejar $500.000 de depósito en efectivo (tope $300.000)…',['Lo recibo en efectivo','Le pido transferencia o datáfono','No le recibo depósito'],1),
   q('g9','El ERP no te deja registrar un gasto porque la caja del lunes está sin cerrar. ¿Qué haces?',['Cierro primero el lunes en Cierres de caja y luego registro el gasto','Lo pago y lo anoto en un cuaderno','Espero a que se desbloquee solo'],0),
-  q('g10','En Mi bandeja tienes un pendiente que necesita un dato de contabilidad. ¿Qué haces?',['Toco «No depende de mí», elijo a la contadora y escribo qué necesito','Lo dejo vencer','Lo borro'],0)]},
+  q('g10','En Mi bandeja tienes un pendiente que necesita un dato de contabilidad. ¿Qué haces?',['Toco «No depende de mí», elijo a la contadora y escribo qué necesito','Lo dejo vencer','Lo borro'],0),
+  q('g11','¿Cómo registras tu entrada y tu salida del trabajo?',['Se lo digo a la líder','En «Marcar mi asistencia» desde mi celular vinculado, dentro de la sede','En un cuaderno'],1),
+  q('g12','Necesitas un permiso o tus vacaciones. ¿Qué haces?',['Lo pido en «Marcar mi asistencia» › Permisos y vacaciones; la líder lo aprueba en el ERP','Falto y aviso después','Le escribo a la contadora'],0)]},
  'pa-inventario':{titulo:'Inventario',preguntas:[
   q('h1','Si hay varias tallas del mismo modelo, el código es…',['El mismo para todas','Referencia-talla (ej.: 1046-S)','Un número al azar'],1),
   q('h2','Cada vestido debe tener…',['Fotos y costo','Solo nombre','Nada más'],0),

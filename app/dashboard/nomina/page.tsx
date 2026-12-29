@@ -6,10 +6,11 @@ import SupplierShell from '@/components/suppliers/SupplierShell';
 import {supabase} from '@/lib/supabase';
 import {CASH_METHODS,accountsFor,accountLabel,needsAccount,type CashAccount} from '@/lib/cash';
 import {TIPOS_AUSENCIA,diasCruce,diasNoRemunerados,type Ausencia} from '@/lib/rrhh';
+import PrenominaLegal,{ParametrosLegales,recargosDe} from '@/components/talento/PrenominaLegal';
 import {NOMINA_TIPOS,calcularLinea,diasPeriodo,nominaCsv,totalesNomina,type NominaEmpleado,type NominaLinea,type NominaTipo} from '@/lib/nomina';
 
 type Sede={id:string;nombre:string};
-type Empleado=NominaEmpleado&{fecha_ingreso:string|null;notas:string|null;activo:boolean};
+type Empleado=NominaEmpleado&{fecha_ingreso:string|null;notas:string|null;activo:boolean;horas_semanales:number|null;arl_clase:string;salario_integral:boolean};
 type Periodo={id:string;mes:string;tipo:NominaTipo;desde:string;hasta:string;smmlv:number;auxilio_transporte:number;estado:'borrador'|'aprobada'|'pagada';pago_fecha:string|null};
 type Fila=NominaLinea&{nombre:string;documento:string;cargo:string;sede_id:string;sueldo_basico:number};
 type Entrada={dias:string;otros:string;otras:string;nota:string};
@@ -19,7 +20,7 @@ const celda='border border-gray-200 rounded-lg px-2 py-1 text-xs w-24 bg-white t
 const cop=(n:number)=>`$${Math.round(n||0).toLocaleString('es-CO')}`;
 const hoyBogota=()=>new Intl.DateTimeFormat('en-CA',{timeZone:'America/Bogota'}).format(new Date());
 const ESTADOS={borrador:['Borrador','bg-amber-100 text-amber-800'],aprobada:['Aprobada','bg-sky-100 text-sky-800'],pagada:['Pagada','bg-emerald-100 text-emerald-800']} as const;
-const NUEVA={id:'',nombre:'',documento:'',cargo:'Asesora',sede_id:'',sueldo_basico:'',auxilio:'auto',fecha_ingreso:'',usuario_id:'',notas:'',activo:true};
+const NUEVA={id:'',nombre:'',documento:'',cargo:'Asesora',sede_id:'',sueldo_basico:'',auxilio:'auto',fecha_ingreso:'',usuario_id:'',notas:'',activo:true,horas_semanales:'',arl_clase:'I',salario_integral:false};
 
 /** Recursos humanos › Nómina: employees, monthly or fortnightly payroll in the format of the owner's spreadsheet and its payment
  *  (one expense per store in Cierres de caja, category «Nómina / anticipos»). Administration and accounting only. */
@@ -31,11 +32,11 @@ export default function NominaPage(){
 }
 
 function Nomina(){
- const [tab,setTab]=useState<'liquidacion'|'empleadas'>('liquidacion'),[sedes,setSedes]=useState<Sede[]>([]),[empleados,setEmpleados]=useState<Empleado[]>([]);
+ const [tab,setTab]=useState<'liquidacion'|'empleadas'|'parametros'>('liquidacion'),[sedes,setSedes]=useState<Sede[]>([]),[empleados,setEmpleados]=useState<Empleado[]>([]);
  const [perfiles,setPerfiles]=useState<{id:string;nombre:string}[]>([]),[cuentas,setCuentas]=useState<CashAccount[]>([]),[error,setError]=useState('');
  const load=useCallback(async()=>{
   const [{data:e,error:x},{data:s},{data:p},{data:k}]=await Promise.all([
-   supabase.from('nomina_empleados').select('id,usuario_id,nombre,documento,cargo,sede_id,sueldo_basico,auxilio_transporte,fecha_ingreso,activo,notas').order('nombre'),
+   supabase.from('nomina_empleados').select('id,usuario_id,nombre,documento,cargo,sede_id,sueldo_basico,auxilio_transporte,fecha_ingreso,activo,notas,horas_semanales,arl_clase,salario_integral').order('nombre'),
    supabase.from('sedes').select('id,nombre').order('nombre'),
    supabase.from('profiles').select('id,nombre').eq('activo',true).order('nombre'),
    supabase.rpc('cuentas_dinero_lista'),
@@ -46,10 +47,10 @@ function Nomina(){
  },[]);
  useEffect(()=>{const t=setTimeout(()=>void load(),0);return()=>clearTimeout(t);},[load]);
  return <div className="space-y-4">
-  <div className="flex gap-2">{([['liquidacion','Liquidación'],['empleadas',`Empleadas (${empleados.filter(e=>e.activo).length})`]] as const).map(([k,l])=>
+  <div className="flex gap-2">{([['liquidacion','Liquidación'],['empleadas',`Empleadas (${empleados.filter(e=>e.activo).length})`],['parametros','Parámetros legales']] as const).map(([k,l])=>
    <button key={k} type="button" onClick={()=>setTab(k)} className={`px-4 py-2 rounded-xl text-sm font-black ${tab===k?'bg-rose-600 text-white':'bg-white border text-gray-600'}`}>{l}</button>)}</div>
   {error&&<p className="text-red-600 text-sm font-bold">{error}</p>}
-  {tab==='empleadas'?<Empleadas empleados={empleados} sedes={sedes} perfiles={perfiles} onDone={()=>void load()}/>
+  {tab==='parametros'?<ParametrosLegales/>:tab==='empleadas'?<Empleadas empleados={empleados} sedes={sedes} perfiles={perfiles} onDone={()=>void load()}/>
    :<Liquidacion empleados={empleados} sedes={sedes} cuentas={cuentas}/>}
  </div>;
 }
@@ -65,7 +66,8 @@ function Empleadas({empleados,sedes,perfiles,onDone}:{empleados:Empleado[];sedes
    <tbody>{empleados.map(e=><tr key={e.id} className={`border-t ${e.activo?'':'opacity-50'}`}><td className="py-2 font-bold">{e.nombre}{!e.activo&&' (inactiva)'}</td><td>{e.documento}</td><td>{e.cargo}</td><td>{sede(e.sede_id)}</td>
     <td className="text-right">{cop(e.sueldo_basico)}</td><td>{e.auxilio_transporte==null?'Automático':e.auxilio_transporte?'Sí':'No'}</td>
     <td className="text-right"><button type="button" className="text-rose-600 font-black text-xs" onClick={()=>setEditar({id:e.id,nombre:e.nombre,documento:e.documento,cargo:e.cargo,sede_id:e.sede_id,sueldo_basico:String(Math.round(e.sueldo_basico)),
-     auxilio:e.auxilio_transporte==null?'auto':e.auxilio_transporte?'si':'no',fecha_ingreso:e.fecha_ingreso||'',usuario_id:e.usuario_id||'',notas:e.notas||'',activo:e.activo})}>Editar</button></td></tr>)}</tbody></table></div>}
+     auxilio:e.auxilio_transporte==null?'auto':e.auxilio_transporte?'si':'no',fecha_ingreso:e.fecha_ingreso||'',usuario_id:e.usuario_id||'',notas:e.notas||'',activo:e.activo,
+     horas_semanales:e.horas_semanales==null?'':String(Number(e.horas_semanales)),arl_clase:e.arl_clase||'I',salario_integral:!!e.salario_integral})}>Editar</button></td></tr>)}</tbody></table></div>}
   {editar&&<FormEmpleada f0={editar} sedes={sedes} perfiles={perfiles} onClose={()=>setEditar(null)} onDone={()=>{setEditar(null);onDone();}}/>}
  </div>;
 }
@@ -74,7 +76,8 @@ function FormEmpleada({f0,sedes,perfiles,onClose,onDone}:{f0:typeof NUEVA;sedes:
  const [f,setF]=useState(f0),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const guardar=async()=>{setBusy(true);setError('');
   const {error:e}=await supabase.rpc('nomina_empleado_guardar',{p:{id:f.id||null,nombre:f.nombre,documento:f.documento,cargo:f.cargo,sede_id:f.sede_id,sueldo_basico:Number(f.sueldo_basico),
-   auxilio_transporte:f.auxilio==='auto'?null:f.auxilio==='si',fecha_ingreso:f.fecha_ingreso||null,usuario_id:f.usuario_id||null,notas:f.notas,activo:f.activo}});
+   auxilio_transporte:f.auxilio==='auto'?null:f.auxilio==='si',fecha_ingreso:f.fecha_ingreso||null,usuario_id:f.usuario_id||null,notas:f.notas,activo:f.activo,
+   horas_semanales:f.horas_semanales?Number(String(f.horas_semanales).replace(',','.')):null,arl_clase:f.arl_clase,salario_integral:f.salario_integral}});
   setBusy(false);if(e)setError(e.message);else onDone();};
  return <Modal titulo={f.id?`Editar · ${f0.nombre}`:'Nueva empleada'} onClose={onClose}>
   <div className="grid sm:grid-cols-2 gap-3">
@@ -88,6 +91,9 @@ function FormEmpleada({f0,sedes,perfiles,onClose,onDone}:{f0:typeof NUEVA;sedes:
    <label className="text-xs font-bold text-gray-600">Fecha de ingreso (opcional)<input type="date" className={input} value={f.fecha_ingreso} onChange={e=>setF({...f,fecha_ingreso:e.target.value})}/></label>
    <label className="text-xs font-bold text-gray-600">Usuario del ERP (para tomar los días de Control de asistencia)<select className={input} value={f.usuario_id} onChange={e=>setF({...f,usuario_id:e.target.value})}>
     <option value="">Sin usuario</option>{perfiles.map(p=><option key={p.id} value={p.id}>{p.nombre}</option>)}</select></label>
+   <label className="text-xs font-bold text-gray-600">Horas semanales del contrato (vacío = jornada máxima legal)<input className={input} inputMode="decimal" value={f.horas_semanales} onChange={e=>setF({...f,horas_semanales:e.target.value})}/></label>
+   <label className="text-xs font-bold text-gray-600">Clase de riesgo ARL<select className={input} value={f.arl_clase} onChange={e=>setF({...f,arl_clase:e.target.value})}>{['I','II','III','IV','V'].map(c=><option key={c} value={c}>Riesgo {c}</option>)}</select></label>
+   <label className="flex gap-2 items-center text-sm font-bold text-gray-700 sm:col-span-2"><input type="checkbox" checked={f.salario_integral} onChange={e=>setF({...f,salario_integral:e.target.checked})}/>Salario integral (la pre-nómina legal no lo estima)</label>
    <label className="text-xs font-bold text-gray-600 sm:col-span-2">Notas (opcional)<input className={input} value={f.notas} onChange={e=>setF({...f,notas:e.target.value})}/></label>
    {f.id&&<label className="flex gap-2 items-center text-sm font-bold text-gray-700 sm:col-span-2"><input type="checkbox" checked={f.activo} onChange={e=>setF({...f,activo:e.target.checked})}/>Activa (desmárcala cuando se retire; su historial se conserva)</label>}
   </div>
@@ -113,7 +119,7 @@ function Liquidacion({empleados,sedes,cuentas}:{empleados:Empleado[];sedes:Sede[
   const per={...(p as Periodo),smmlv:Number(p?.smmlv),auxilio_transporte:Number(p?.auxilio_transporte)};setPeriodo(per);
   const filas=((l||[]) as Record<string,unknown>[]).map(r=>Object.fromEntries(Object.entries(r).map(([k,v])=>[k,typeof v==='string'&&/^-?\d+(\.\d+)?$/.test(v)&&!['documento'].includes(k)?Number(v):v]))) as unknown as Fila[];
   setGuardadas(filas);
-  const {data:au}=await supabase.from('rrhh_ausencias').select('id,empleado_id,tipo,desde,hasta,dias_habiles,remunerada').is('anulado_at',null).lte('desde',per.hasta).gte('hasta',per.desde);
+  const {data:au}=await supabase.from('rrhh_ausencias').select('id,empleado_id,tipo,desde,hasta,dias_habiles,remunerada').is('anulado_at',null).eq('estado','aprobada').lte('desde',per.hasta).gte('hasta',per.desde);
   const aus=(au||[]) as Ausencia[];setAusencias(aus);
   const ent:Record<string,Entrada>={};
   if(filas.length)for(const f of filas)ent[f.empleado_id]={dias:String(f.dias),otros:String(Math.round(f.otros_devengos)),otras:String(Math.round(f.otras_deducciones)),nota:f.nota||''};
@@ -207,6 +213,9 @@ function Liquidacion({empleados,sedes,cuentas}:{empleados:Empleado[];sedes:Sede[
     {filas.length>0&&<button type="button" onClick={descargar} className="px-4 py-2 rounded-xl border text-sm font-black text-gray-600">Descargar Excel (CSV)</button>}
    </div>
    {editable&&guardadas.length>0&&<p className="text-xs text-gray-500">Guarda los cambios antes de aprobar.</p>}
+   <PrenominaLegal periodo={periodo} editable={editable} sedeNombre={sede} onUsar={pre=>{setEntradas(x=>{const y={...x};for(const p of pre){const prev=y[p.empleado_id];
+    y[p.empleado_id]={dias:String(p.dias_pagados),otros:String(Math.round(recargosDe(p))),otras:prev?.otras||'0',nota:[prev?.nota,recargosDe(p)?'Recargos y extras de la pre-nómina legal':''].filter(Boolean).join(' · ')};}return y;});
+    setAviso('Días y recargos de la pre-nómina legal llevados a la liquidación. Revísalos y toca Guardar.');}}/>
    {pagar&&<FormPago periodo={periodo} porSede={porSede} cuentas={cuentas} onClose={()=>setPagar(false)} onDone={()=>{setPagar(false);setAviso('Pago registrado en Cierres de caja.');void abrir();}}/>}
   </>}
  </div>;

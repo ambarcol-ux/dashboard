@@ -1548,7 +1548,8 @@ const MANUAL_DATA = [
         '**Paso 1 · Abrir:** pestaña **Empleadas** 👉 **+ Nueva empleada**.',
         '**Paso 2 · Datos:** escribe **Nombre**, **N.º de documento**, **Cargo**, **Sede** y **Sueldo básico mensual**.',
         '**Paso 3 · Auxilio de transporte:** deja **Automático** (lo recibe quien gana hasta 2 salarios mínimos) o elige **Sí, siempre** / **No**.',
-        '**Paso 4 · Usuario del ERP (opcional):** elígelo para que los días trabajados salgan solos de **Control de asistencia**.',
+        '**Paso 4 · Usuario del ERP:** elígelo para que la persona pueda **marcar su asistencia** y pedir permisos desde su celular, y para que los días salgan solos de **Control de asistencia**.',
+        '**Paso 4b · Contrato legal:** escribe las **Horas semanales del contrato** (vacío = jornada máxima legal), la **Clase de riesgo ARL** y marca **Salario integral** si aplica: la pre-nómina legal los usa.',
         '**Paso 5 · Guardar:** toca **Guardar**. Cuando se retire, edítala y desmarca **Activa**; su historial se conserva.'
       ] },
       { type: 'steps', title: '📝 Liquidar y pagar la nómina', items: [
@@ -1559,6 +1560,13 @@ const MANUAL_DATA = [
         '**Paso 5 · Aprobar:** toca **Aprobar nómina**. Si hay que cambiar algo, toca **Volver a borrador**.',
         '**Paso 6 · Pagar:** toca **Registrar pago**, elige **Fecha**, **Medio**, la cuenta de cada sede y sube el **Comprobante**. Toca **Registrar pago**: queda un egreso por sede en Cierres de caja y la nómina pasa a **Pagada**.',
         '**Paso 7 · Descargar:** toca **Descargar Excel (CSV)** para tener la planilla con las mismas columnas.'
+      ] },
+      { type: 'steps', title: '📝 Pre-nómina legal (recargos, PILA y provisiones)', items: [
+        '**Paso 1 · Calcular:** con la nómina abierta en borrador, en **Pre-nómina legal** toca **Calcular pre-nómina**. Toma los días del contrato, las novedades aprobadas, los recargos nocturnos, dominicales y festivos de las marcaciones y las horas extra aprobadas en Control de asistencia.',
+        '**Paso 2 · Revisar:** mira **Neto a pagar**, **Seguridad social (PILA)**, **Provisiones** y **Costo total**. Toca **Detalle** para ver cada concepto con su explicación. Si una persona dice **Sin calcular**, lee su advertencia (contrato o parámetro faltante).',
+        '**Paso 3 · Usar en la liquidación:** toca **Usar en la liquidación**: los días pagados y los recargos y extras pasan a la liquidación. Revisa y toca **Guardar**.',
+        '**Paso 4 · Descargar:** **Resumen para la contadora (Excel)** y **Comprobantes de pago (PDF)** (uno por persona, con firma; dicen BORRADOR hasta aprobar).',
+        '**Paso 5 · Parámetros legales:** pestaña **Parámetros legales**: la contadora revisa cada valor con su norma y toca **Validar**; cuando cambie la ley, **Nueva versión**.'
       ] },
       { type: 'warning', title: '⚠️ ¡Ojo con esto!', content: 'Cesantías, intereses, prima y vacaciones son **provisiones**: se muestran pero no se restan del neto. Salud y pensión son 4 % cada una sobre el básico más otros devengos (el auxilio de transporte no cuenta). El **salario mínimo** y el **auxilio de transporte** se actualizan cada enero en **Configuración base › Parámetros**. Una nómina pagada ya no se puede cambiar. El día de caja de cada sede debe estar abierto para registrar el pago.' },
       { type: 'example', title: '💡 Ejemplo práctico', content: 'Diciembre, mensual: una asesora con sueldo de $1.750.905 y 30 días recibe $249.095 de auxilio; devengado $2.000.000; salud y pensión $70.036 cada una; neto $1.859.928. Si tuvo un anticipo de $100.000 en la caja, escríbelo en Otras deducciones y el neto queda en $1.759.928.' }
@@ -1611,16 +1619,35 @@ const MANUAL_DATA = [
   },
   {
     id: 'horarios',
-    title: '⏰ Control de asistencia (horarios)',
-    description: 'Turnos planificados del personal, horas trabajadas y reporte del mes.',
+    title: '⏰ Control de asistencia (talento humano)',
+    description: 'Marcación con QR, ubicación y celular; horarios, horas extra, permisos, correcciones y reporte por sede.',
     icon: <Clock className="w-5 h-5" />,
     sections: [
-      { type: 'intro', title: '🎯 ¿Para qué sirve?', content: 'Planifica los turnos de cada persona por sede y suma las horas: lunes a sábado, domingos y horas extras. La entrada y salida del personal ahora se marca en **Nexora**; aquí queda el historial y la planificación.' },
-      { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **CONTROL DE ASISTENCIA** (bloque Recursos humanos).' },
-      { type: 'steps', title: '📝 Marcar entrada y salida', items: [
-        '**Paso 1 · Ir a Nexora:** toca **Ingresar a Nexora ↗** (franja rosada de arriba).',
-        '**Paso 2 · Marcar:** cada persona marca su ingreso y su salida desde Nexora.'
+      { type: 'intro', title: '🎯 ¿Para qué sirve?', content: 'Cada persona marca su entrada y su salida desde su celular, dentro de la sede (la hora la pone el sistema). La líder de la sede (o el franquiciado) aprueba celulares, horas extra y permisos, asigna horarios y corrige marcaciones olvidadas, sin depender de administración. La pre-nómina legal toma de aquí los recargos y las horas extra aprobadas.' },
+      { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Empleadas: Menú lateral 👉 **MARCAR MI ASISTENCIA** (o escanea el QR de la entrada de la sede). Líderes: **RECURSOS HUMANOS › CONTROL DE ASISTENCIA** › **Asistencia con QR**.' },
+      { type: 'steps', title: '📝 Primera vez en la sede (líder)', items: [
+        '**Paso 1 · Empleadas en Nómina:** administración agrega a cada persona en **Nómina › Empleadas** y elige su **Usuario del ERP** (sin eso no puede marcar).',
+        '**Paso 2 · Ubicación de la sede:** en **Sedes, QR y celulares**, estando dentro de la sede, toca **Usar mi ubicación actual**. Ajusta el **Radio** si hace falta (80 m por defecto).',
+        '**Paso 3 · QR:** toca **Generar QR** e **Imprimir QR** y pégalo en la entrada. Si se filtra o se daña, toca **Rotar QR** (el anterior deja de servir al instante) e imprime el nuevo.',
+        '**Paso 4 · Turnos:** en **Horarios y turnos** crea los turnos (ej.: «Tienda 9 a 7», con su descanso) y toca **Asignar horario** en cada persona (semanal o rotativo de 14 días, desde una fecha).'
       ] },
+      { type: 'steps', title: '📝 Marcar entrada y salida (empleada)', items: [
+        '**Paso 1 · Vincular el celular (una sola vez):** abre **MARCAR MI ASISTENCIA** y toca **Vincular este celular**. Si ya tenías otro, la líder debe aprobar el nuevo.',
+        '**Paso 2 · Marcar:** toca **Registrar entrada** (o **Registrar salida**) y permite la ubicación: debes estar dentro de la sede.',
+        '**Paso 3 · Permisos y vacaciones:** en la misma pantalla toca **+ Pedir**, elige el tipo y las fechas (o las horas) y envía. Ves si quedó **Aprobada** o **Rechazada**.',
+        '**Paso 4 · Horas extra:** abajo ves las que detectó el sistema; puedes dejarle un comentario a la líder.'
+      ] },
+      { type: 'steps', title: '📝 Día a día (líder)', items: [
+        '**Paso 1 · Asistencia del día:** quién está en jornada, quién llegó tarde, quién no ha llegado y quién terminó, con sus horas. Abajo, los **intentos rechazados** (fuera del área, GPS impreciso, celular no vinculado).',
+        '**Paso 2 · Por aprobar:** aprueba o rechaza (con motivo) **permisos y vacaciones**, **horas extra** (puedes aprobar solo parte de los minutos) y **celulares nuevos**. Rechazar horas extra no borra el tiempo registrado: solo define cuánto se paga como extra.',
+        '**Paso 3 · Salida olvidada:** en **Jornadas por revisar** toca **Registrar salida olvidada**, escribe la hora y el motivo.',
+        '**Paso 4 · Día sin marcar:** en **Asistencia del día** toca **Agregar jornada** en la persona, con entrada, salida y motivo. La marcación original nunca se borra.',
+        '**Paso 5 · Cambio puntual:** en **Horarios y turnos** toca el día de la persona para ponerle otro turno, otra sede o descanso.',
+        '**Paso 6 · Reporte:** en **Reporte** elige las fechas y toca **Ver reporte** (días, horas trabajadas y programadas, llegadas tarde, ausencias, novedades y horas extra); **Descargar Excel** para la contadora.'
+      ] },
+      { type: 'warning', title: '⚠️ ¡Ojo con esto!', content: 'Sin **ubicación de la sede** nadie puede marcar allí. Quien no tenga celular propio: en **Sedes, QR y celulares › Marcar sin celular vinculado** se le permite marcar con su usuario (siempre dentro de la sede). Las horas extra solo se detectan si la persona tiene **horario asignado**. **Configuración** (tolerancia de llegada, precisión del GPS, desde cuántos minutos hay hora extra, exoneración del art. 114-1) la ajusta administración o contabilidad. El registro manual anterior sigue en la pestaña **Historial anterior**.' },
+      { type: 'example', title: '💡 Ejemplo práctico', content: 'Laura marca entrada a las 9:12 (turno 9:00, tolerancia 5 min): sale «Llegó tarde, 12 min». Sale a las 7:40 p. m.: el sistema detecta 40 min de hora extra y la líder los aprueba en **Por aprobar**; la pre-nómina los paga como hora extra diurna.' },
+      { type: 'intro', title: '🗂️ Historial anterior', content: 'La planificación manual de antes (horas planificadas y reales escritas a mano) queda en **Control de asistencia › Historial anterior**:' },
       { type: 'steps', title: '📝 Planificar y revisar horarios', items: [
         '**Paso 1 · Elegir la semana:** usa **← Anterior** y **Siguiente →**, o elige la fecha (se ajusta al lunes).',
         '**Paso 2 · Elegir cuántas semanas ver:** en la lista elige de **1 semana** a **5 semanas** (4 ≈ 1 mes).',

@@ -62,11 +62,14 @@ export const PANELS:Panel[]=[
  {id:'documentos',label:'Documentos de la marca',href:'/dashboard/documentos',block:'ADMINISTRACIÓN',paths:['/dashboard/documentos'],staff:true,grantable:true},
  {id:'manual',label:'Manual de usuario',href:'/dashboard/manuales',block:'SOPORTE Y AYUDA',paths:['/dashboard/manuales'],staff:true,grantable:true},
 ];
+export const MARCAR_PATH='/dashboard/marcar';
 export const panelById=(id:string)=>PANELS.find(p=>p.id===id);
 
 /** Panel a page path belongs to (longest prefix), or null for paths outside the menu (login, APIs, public pages). */
 export function panelForPath(path:string){
  const clean=path.replace(/(.)\/$/,'$1');
+ // Marcar asistencia (Talento humano): cualquier persona del equipo con sesión, sin permiso de panel (su ficha de Nómina decide).
+ if(clean===MARCAR_PATH)return null;
  let best:Panel|null=null,len=-1;
  for(const p of PANELS)for(const prefix of p.paths){
   if((clean===prefix||clean.startsWith(prefix+'/'))&&prefix.length>len){best=p;len=prefix.length;}
