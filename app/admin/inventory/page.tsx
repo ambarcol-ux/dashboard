@@ -384,6 +384,13 @@ export default function InventoryPage() {
     setUpdatingId(v.id);
     try {
       const { error } = await supabase.from('vestidos').update({ sede_actual_id: newSedeId, sede_principal_id: newSedeId }).eq('id', v.id);
+      if (error?.code === '23505') {
+        // Same code already in that store: say which dress it is and what to do, so the store solves it alone.
+        const { data: otro } = await supabase.from('vestidos').select('nombre,estado,archivado').eq('sede_actual_id', newSedeId).ilike('codigo', v.codigo.trim()).limit(1).maybeSingle();
+        const sede = sedes.find(s => s.id === newSedeId)?.nombre || 'esa sede';
+        toast.error(`En ${sede} ya existe el código ${v.codigo.trim()}${otro ? ` («${String(otro.nombre || '').trim()}», ${otro.estado}${otro.archivado ? ', archivado' : ''})` : ''}. Si es el mismo vestido, este es un duplicado: déjalo archivado. Si es otro vestido, cámbiale el código en su ficha (Editar) y vuelve a asignar la sede.`, { duration: 15000 });
+        return;
+      }
       if (error) throw error;
       await supabase.from('bitacora_vestidos').insert({ vestido_id: v.id, usuario_email: user?.email || user?.nombre || null, accion: 'Sede asignada', motivo: 'Vestido sin sede asignada', detalle: `Sede: ${sedes.find(s => s.id === newSedeId)?.nombre || newSedeId}` });
       toast.success(`Sede asignada a ${v.codigo}. El estado no cambió.`);
