@@ -26,6 +26,7 @@ export const EVALUACIONES:Record<string,{titulo:string;preguntas:Q[]}>={
   q('c4','¿Desde dónde se crea el contrato?',['Desde la cita (Crear contrato)','Desde WhatsApp','Desde Excel'],0),
   q('c5','Un contrato con plata recibida nunca debe quedar…',['Firmado','En borrador','Con correo'],1),
   q('c6','Una clienta pagó $1.500.000, usó 3 citas y no hubo arreglos; desiste. ¿Cuánto se le devuelve?',['$1.500.000','$1.200.000 (se retienen $100.000 por cita usada)','Nada'],1),
+  q('c8','La clienta no firmó y ya pasaron 24 horas. ¿Qué pasa si intentas registrar la entrega del vestido?',['El ERP no deja: el contrato está congelado hasta que firme','Se entrega normal','Solo se pide autorización por chat'],0),
   q('c7','Facturaste maquillaje y peinado y aún no sabes qué maquilladora tiene la fecha libre. ¿Qué haces?',['Guardo el contrato: el servicio queda «Por asignar»; cuando confirme la disponibilidad toco «Asignar proveedor»','Espero a saber la maquilladora para facturar','Lo anoto en un papel y lo pago por la caja'],0)]},
  'pa-medidas':{titulo:'Medidas, arreglos y prueba final',preguntas:[
   q('d1','¿Dónde se anotan las medidas?',['En el contrato','En un papel','En el chat'],0),

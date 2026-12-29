@@ -108,7 +108,7 @@ const MANUAL_DATA = [
         '**Agenda de hoy (medidas, pruebas, entregas)** y **Agenda de mañana:** 👉 Abre el Calendario en ese día.',
         '**Entregas sin registrar (fecha pasada):** la fecha de entrega pasó y no se registró. 👉 Registra la entrega.',
         '**Contratos con citas por agendar (medidas, prueba o entrega):** 👉 Ponle las fechas al contrato.',
-        '**Borradores sin firmar (+48 h):** 👉 Complétalos o anúlalos.',
+        '**Borradores sin firmar (+48 h):** 👉 Complétalos o anúlalos. Desde el 5 de enero de 2027, a las 24 horas sin firma el contrato queda **congelado**: no deja registrar medidas, arreglos, depósito, lavandería ni entrega hasta que la clienta firme (abonos, correcciones, reenvío del enlace y desistimiento sí se pueden).',
         '**Vestidos fuera de tienda en alerta:** vestidos sin regreso registrado desde hace 5 días o más. 👉 Baja a la sección de vestidos fuera y llama a la clienta.',
         '**Pre-XV incompletos:** contratos de 15 años con servicios Pre-XV sin completar. 👉 Complétalos.',
         '**Abonos sin pasar a caja**, **Días de caja sin cerrar**, **Cierres de caja por revisar (se corrigió un día anterior)**, **Cierres con diferencia (30 días)** y **Abonos sin soporte (30 días):** 👉 Abre Cierres de caja.',
