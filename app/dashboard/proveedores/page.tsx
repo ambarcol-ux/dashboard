@@ -32,12 +32,16 @@ function SuppliersAdmin({admin}:{admin:boolean}){
  const [rows,setRows]=useState<SupplierSummary[]>([]),[alerts,setAlerts]=useState<Alerts|null>(null),[sedes,setSedes]=useState<Sede[]>([]);
  const [mes,setMes]=useState(today.slice(0,7)),[sede,setSede]=useState(''),[servicio,setServicio]=useState(''),[estado,setEstado]=useState('Activo'),[q,setQ]=useState('');
  const [loading,setLoading]=useState(true),[error,setError]=useState(''),[creating,setCreating]=useState(false);
+ // Active suppliers without Cédula/NIT: Siigo asks for it in every expense and cuenta de cobro (contadora 29/12/2026).
+ const [sinNit,setSinNit]=useState<{id:string;nombre:string}[]>([]);
 
  const load=useCallback(async()=>{
   try{
    const [summary,sites]=await Promise.all([supabase.rpc('proveedores_resumen',{p_mes:`${mes}-01`}),supabase.from('sedes').select('id,nombre').order('nombre')]);
    if(summary.error)throw summary.error;
    const mias=admin?null:((await supabase.rpc('proveedores_mis_sedes')).data as string[]|null);
+   const sn=await supabase.from('proveedores').select('id,nombre,documento').eq('estado','Activo').order('nombre');
+   setSinNit(((sn.data||[]) as {id:string;nombre:string;documento:string|null}[]).filter(x=>!(x.documento||'').trim()));
    setRows(summary.data.proveedores||[]);setAlerts(summary.data.alertas);setSedes((sites.data||[]).filter(s=>!mias||mias.includes(s.id)));setError('');
   }catch(e){setError(errorText(e,'No se pudo cargar la lista de proveedores.'));}
   finally{setLoading(false);}
@@ -60,6 +64,11 @@ function SuppliersAdmin({admin}:{admin:boolean}){
   </div>
   {error&&<p role="alert" className={styles.error}>{error}</p>}
   {tab==='paquetes'?<SupplierPackages sedes={sedes}/>:<>
+   {sinNit.length>0&&<section className={styles.card}>
+    <h2>Sin cédula o NIT ({sinNit.length})</h2>
+    <p className={styles.help}>Siigo lo pide en cada gasto y cuenta de cobro. Abre cada uno, escribe su <b>Cédula o NIT</b> y marca si <b>expide factura electrónica</b>. Así se llena solo al enviar a Siigo.</p>
+    <div className={styles.actions}>{sinNit.map(x=><Link key={x.id} className={styles.button} href={`/dashboard/proveedores/${x.id}`}>{x.nombre}</Link>)}</div>
+   </section>}
    {alertCount>0&&alerts&&<section className={styles.card}>
     <h2>Alertas ({alertCount})</h2>
     <ul className={styles.alertList}>
@@ -101,17 +110,18 @@ function SuppliersAdmin({admin}:{admin:boolean}){
 }
 
 function NewSupplier({sedes,codes,onClose,onCreated}:{sedes:Sede[];codes:string[];onClose:()=>void;onCreated:(id:string)=>void}){
- const [form,setForm]=useState({codigo:nextCode('P',codes),nombre:'',tipo_servicio:'',celular:'',correo:''});
+ const [form,setForm]=useState({codigo:nextCode('P',codes),nombre:'',tipo_servicio:'',celular:'',correo:'',documento:''});
  const [selected,setSelected]=useState<string[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const save=async()=>{
   setError('');
   const celular=normalizePhone(form.celular);
   if(form.nombre.trim().length<2||!form.tipo_servicio)return setError('Escribe el nombre y el tipo de servicio.');
   if(celular===undefined)return setError('El celular debe tener 10 dígitos.');
+  if(form.documento.replace(/\D/g,'').length<5)return setError('Escribe la cédula o el NIT del proveedor: Siigo lo pide en cada gasto y cuenta de cobro.');
   if(!selected.length)return setError('Elige al menos una sede.');
   setBusy(true);
   try{
-   const {data,error}=await supabase.from('proveedores').insert({codigo:form.codigo.trim().toUpperCase(),nombre:form.nombre.trim(),tipo_servicio:form.tipo_servicio,celular,correo:form.correo.trim()||null}).select('id').single();
+   const {data,error}=await supabase.from('proveedores').insert({codigo:form.codigo.trim().toUpperCase(),nombre:form.nombre.trim(),tipo_servicio:form.tipo_servicio,celular,correo:form.correo.trim()||null,documento:form.documento.trim()}).select('id').single();
    if(error)throw error.code==='23505'?Error('Ese código ya existe.'):error;
    const sedesResult=await supabase.rpc('guardar_sedes_proveedor',{p_proveedor:data.id,p_sedes:selected});
    if(sedesResult.error)throw sedesResult.error;
@@ -126,6 +136,7 @@ function NewSupplier({sedes,codes,onClose,onCreated}:{sedes:Sede[];codes:string[
    <label>Nombre (persona, empresa o lugar)<input value={form.nombre} onChange={e=>setForm({...form,nombre:e.target.value})}/></label>
    <div className={styles.row}><label>Celular<input inputMode="numeric" value={form.celular} onChange={e=>setForm({...form,celular:e.target.value})} placeholder="3001234567"/></label>
     <label>Correo<input type="email" value={form.correo} onChange={e=>setForm({...form,correo:e.target.value})}/></label></div>
+   <label>Cédula o NIT<input inputMode="numeric" value={form.documento} onChange={e=>setForm({...form,documento:e.target.value})} placeholder="Sin dígito de verificación"/></label>
    <div><p className={styles.help}>Sedes donde trabaja</p><div className={styles.actions}>{sedes.map(s=><label key={s.id} className={styles.check}><input type="checkbox" checked={selected.includes(s.id)} onChange={e=>setSelected(e.target.checked?[...selected,s.id]:selected.filter(x=>x!==s.id))}/>{s.nombre}</label>)}</div></div>
    {error&&<p role="alert" className={styles.error}>{error}</p>}
    <div className={styles.actions}><button className={styles.button} onClick={onClose} disabled={busy}>Cancelar</button><button className={`${styles.button} ${styles.primary}`} onClick={save} disabled={busy}>{busy?'Guardando…':'Crear proveedor'}</button></div>

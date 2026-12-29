@@ -31,6 +31,12 @@ export default function SiigoCompra({movimiento,onClose,onDone,origen='caja',sed
   setLineas(ls=>ls.map((x,i)=>{const imp=(x.imp||[]).map(String),iva=imp.find(id=>l.impuestos.some(t=>String(t.id)===id&&(t.type==='IVA'||t.type==='Impoconsumo')))||'',ret=imp.find(id=>id!==iva)||'';
    const sug=i===0&&!x.codigo&&x.tipo==='Account'?l.sugeridas?.[String(movimiento.categoria||'').toLowerCase()]:undefined;
    return {...x,iva:x.iva||iva,ret:x.ret||ret,imp:undefined,...(sug?{codigo:sug.codigo,nombre:sug.nombre}:{})};}));});return()=>{live=false;};},[sede,movimiento.categoria]);
+ // The supplier's file fills the NIT and the kind of document (contadora 29/12/2026): electronic invoice → Compra o gasto, else Documento soporte.
+ useEffect(()=>{const n=(proveedor?.nombre||'').trim();if(existente||proveedor?.documento||n.length<2)return;let live=true;
+  void supabase.rpc('gastos_proveedor_datos',{p_nombre:n}).then(({data})=>{const d=((data||[]) as {documento:string|null;factura_electronica:boolean}[])[0];if(!live||!d?.documento)return;
+   setNit(x=>x||d.documento||'');setComp(d.factura_electronica?'FC':'DS');});return()=>{live=false;};
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+ },[]);
  useEffect(()=>{if(!ver)return;const t=setTimeout(()=>{void supabase.rpc('siigo_cuentas_explorar',{p_sede:sede,p_categoria:ver.grupo||null,p_q:ver.q}).then(({data})=>setVer(v=>v?{...v,filas:((data||[]) as Opcion[])}:v));},250);return()=>clearTimeout(t);
   // eslint-disable-next-line react-hooks/exhaustive-deps
  },[ver?.grupo,ver?.q,sede]);
@@ -48,6 +54,8 @@ export default function SiigoCompra({movimiento,onClose,onDone,origen='caja',sed
   const items=lineas.map(l=>({tipo:l.tipo,codigo:l.codigo,descripcion:(l.nombre||movimiento.descripcion||movimiento.categoria||'Gasto').slice(0,300),cantidad:Number(l.cantidad),valor:Number(l.valor),impuestos:[l.iva,l.ret].filter(Boolean).map(Number)}));
   const p={comprobante:comp,proveedor:{documento:nit,nombre},factura_numero:factura,forma_pago:Number(forma),items,total:Number(movimiento.valor)};
   const {error:e}=origen==='proveedor'?await supabase.rpc('siigo_registrar_compra_proveedor',{p_pago:movimiento.id,p_sede:sede,p}):await supabase.rpc('siigo_registrar_compra',{p_movimiento:movimiento.id,p});
+  // A NIT typed here completes the supplier's file when it had none (never overwrites one).
+  if(!e&&nit.trim()&&nombre.trim())void supabase.rpc('proveedor_completar_documento',{p_nombre:nombre.trim(),p_documento:nit.trim()});
   setBusy(false);if(e)setError(e.message);else{onDone(origen==='proveedor'?'Guardado con su cuenta contable: llega a Siigo en unos minutos.':'Guardado con su cuenta contable: se envía a Siigo cuando se cierre la caja del día (hasta entonces se puede corregir).');onClose();}};
  const input='w-full mt-1 border rounded-lg p-2 text-sm',lab='block text-xs font-bold text-gray-600';
  return <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-3" onClick={onClose}><div className="bg-white rounded-2xl p-5 w-full max-w-2xl max-h-[92vh] overflow-y-auto space-y-3" onClick={e=>e.stopPropagation()}>
