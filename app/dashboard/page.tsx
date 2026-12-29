@@ -196,7 +196,9 @@ export default function DashboardPage() {
   const [triageForm, setTriageForm] = useState({
     tipo: 'Lavandería',
     detalles_danos: '',
-    dias_estimados: 2
+    dias_estimados: 2,
+    // Real day the dress came back (owner's order 29/12/2026): a store recording a late return sets it, so late days and history match reality.
+    fecha_regreso: new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' })
   });
   const [triageFotos, setTriageFotos] = useState<File[]>([]);
   const [triageVideo, setTriageVideo] = useState<File | null>(null);
@@ -774,7 +776,7 @@ export default function DashboardPage() {
     return d.toISOString().split('T')[0];
   };
 
-  const calculateLateDays = (contrato: any) => {
+  const calculateLateDays = (contrato: any, regreso?: string) => {
     // Two dresses on different dates: the second one is saved as a special date, so the late count starts from the last date of the contract.
     const fechas = [contrato.fecha_entrega_envio || contrato.fecha_evento, ...(Array.isArray(contrato.fechas_bloqueo_especial) ? contrato.fechas_bloqueo_especial : [])].filter(Boolean).sort();
     const pactada = contrato.fecha_disponibilidad_real || calculateReturnDate(fechas[fechas.length - 1], contrato.tipo_evento);
@@ -782,7 +784,7 @@ export default function DashboardPage() {
     
     const pactadaDate = new Date(pactada);
     pactadaDate.setHours(0, 0, 0, 0);
-    const today = new Date();
+    const today = regreso ? new Date(regreso + 'T00:00:00') : new Date();
     today.setHours(0, 0, 0, 0);
     
     if (today <= pactadaDate) return 0;
@@ -1075,7 +1077,8 @@ export default function DashboardPage() {
     setTriageForm({
       tipo: 'Lavandería',
       detalles_danos: '',
-      dias_estimados: 2
+      dias_estimados: 2,
+      fecha_regreso: new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' })
     });
     setTriageModalOpen(true);
   };
@@ -1093,6 +1096,12 @@ export default function DashboardPage() {
       return;
     }
 
+    const hoyCo = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
+    const salida = String(triageContract.fecha_entrega_envio || '').slice(0, 10);
+    if (!triageForm.fecha_regreso || triageForm.fecha_regreso > hoyCo || (salida && triageForm.fecha_regreso < salida)) {
+      toast.error(`La fecha real de regreso debe estar entre la salida${salida ? ` (${salida})` : ''} y hoy.`);
+      return;
+    }
     if (triageForm.tipo === 'Sastrería' && !triageForm.detalles_danos) {
       toast.error('Por favor detalla los daños para sastrería');
       return;
@@ -1105,8 +1114,9 @@ export default function DashboardPage() {
     setModalLoading(true);
     try {
       const { data: { user } } = await supabase.auth.getUser();
-      const fechaFin = new Date();
+      const fechaFin = new Date(triageForm.fecha_regreso + 'T12:00:00');
       fechaFin.setDate(fechaFin.getDate() + Number(triageForm.dias_estimados));
+      const regresoTexto = new Date(triageForm.fecha_regreso + 'T12:00:00').toLocaleDateString('es-CO');
 
       // 0. Fetch the actual dresses from the database using the UUID
       const { data: dbDresses, error: fetchErr } = await supabase
@@ -1184,7 +1194,7 @@ export default function DashboardPage() {
       await supabase.from('bitacora_cambios').insert({
         contrato_id: triageContract.id,
         tipo_evento: `🛠️ Recepción: ${triageForm.tipo.toUpperCase()}`,
-        motivo: `Por ${editorName}. Retorno: ${fechaFin.toLocaleDateString('es-CO')}. ${triageForm.tipo === 'Sastrería' ? `Arreglos: ${triageForm.detalles_danos}` : 'Limpieza.'}`,
+        motivo: `Por ${editorName}. Regresó el ${regresoTexto}${triageForm.fecha_regreso !== hoyCo ? ' (registrado tarde)' : ''}. Retorno a tienda: ${fechaFin.toLocaleDateString('es-CO')}. ${triageForm.tipo === 'Sastrería' ? `Arreglos: ${triageForm.detalles_danos}` : 'Limpieza.'}`,
         usuario_id: user?.id
       });
 
@@ -4497,19 +4507,19 @@ export default function DashboardPage() {
                        </div>
 
                        {/* Calculador de Moras */}
-                       {calculateLateDays(triageContract) > 0 && (
+                       {calculateLateDays(triageContract, triageForm.fecha_regreso) > 0 && (
                           <div className="p-4 bg-rose-50 border-2 border-rose-100 rounded-xl flex flex-col gap-2">
                              <div className="flex justify-between items-center">
                                 <span className="text-xs font-black text-rose-600 uppercase tracking-tight flex items-center gap-2">
-                                   <Clock className="w-4 h-4" /> Mora detectada: {calculateLateDays(triageContract)} días.
+                                   <Clock className="w-4 h-4" /> Mora detectada: {calculateLateDays(triageContract, triageForm.fecha_regreso)} días.
                                 </span>
                                 <span className="text-lg font-black text-rose-700">
-                                   Multa: ${(calculateLateDays(triageContract) * 50000).toLocaleString('es-CO')}
+                                   Multa: ${(calculateLateDays(triageContract, triageForm.fecha_regreso) * 50000).toLocaleString('es-CO')}
                                 </span>
                              </div>
                              <button 
                                onClick={async () => {
-                                  const multas = calculateLateDays(triageContract) * 50000;
+                                  const multas = calculateLateDays(triageContract, triageForm.fecha_regreso) * 50000;
                                   const totalMultasPrev = Number(triageContract.total_multas) || 0;
                                   setModalLoading(true);
                                   try {
@@ -4522,7 +4532,7 @@ export default function DashboardPage() {
                                      await supabase.from('bitacora_cambios').insert({
                                         contrato_id: triageContract.id,
                                         tipo_evento: '💸 Multa por Mora',
-                                        motivo: `Sistema detectó ${calculateLateDays(triageContract)} días de retraso. Multa aplicada: $${multas.toLocaleString('es-CO')}.`,
+                                        motivo: `Sistema detectó ${calculateLateDays(triageContract, triageForm.fecha_regreso)} días de retraso. Multa aplicada: $${multas.toLocaleString('es-CO')}.`,
                                         usuario_id: user?.id
                                      });
 
@@ -4541,6 +4551,14 @@ export default function DashboardPage() {
                              </button>
                           </div>
                        )}
+                    </div>
+
+                    <div>
+                       <label className="block text-sm font-black text-gray-700 uppercase tracking-wider mb-2 ml-1">Fecha real de regreso *</label>
+                       <input type="date" value={triageForm.fecha_regreso} max={new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' })} min={String(triageContract?.fecha_entrega_envio || '').slice(0, 10) || undefined}
+                         onChange={(e) => setTriageForm({ ...triageForm, fecha_regreso: e.target.value })}
+                         className="w-full px-4 py-3 bg-gray-50 border-2 border-gray-100 rounded-xl font-bold text-gray-800 outline-none focus:border-rose-300" />
+                       <p className="text-xs text-gray-500 mt-1 ml-1">Si el vestido volvió otro día y no se registró, elige ese día: la mora y el historial se calculan con esa fecha.</p>
                     </div>
 
                     <div className="grid grid-cols-2 gap-4">

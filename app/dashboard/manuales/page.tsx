@@ -421,6 +421,7 @@ const MANUAL_DATA = [
       ] },
       { type: 'steps', title: '📥 Recibir el vestido (Registrar Devolución)', items: [
         '**Paso 1 · Abrir:** en la pestaña **En Evento**, toca **Gestionar** 👉 **Registrar Devolución**. Se abre **Control de Calidad e Inventario**.',
+        '**Paso 1b · Fecha real de regreso:** deja hoy si el vestido acaba de llegar. Si volvió otro día y no se registró (sale en **Vestidos fuera de tienda**), elige el día en que realmente llegó: la mora y el historial se calculan con esa fecha.',
         '**Paso 2 · Mora:** si volvió tarde, aparece **Mora detectada** con la multa. Toca **💰 Cargar Multa al Saldo** para sumarla al contrato.',
         '**Paso 3 · Destino:** elige **Lavandería** (bloqueo de 2 días) o **Sastrería** (reparación).',
         '**Paso 4 · Daños:** si elegiste Sastrería, escribe en **Detalle de Daños / Arreglos** qué tiene el vestido (obligatorio).',
