@@ -451,7 +451,7 @@ export async function sendJob(db:SupabaseClient,c:SiigoCred,j:Job):Promise<Sent>
   else{const cuenta=k[`gasto:${String(d.categoria||'').toLowerCase()}`]||k.gasto_defecto;if(!cuenta)throw new SiigoError('Falta la cuenta contable de gastos en Facturación por sede.');
    items=[{type:'Account',code:cuenta,description:String(d.descripcion||d.categoria||'Gasto').slice(0,500),quantity:1,price:valor}];}
   const fe=String(d.factura_numero||''),pf=/^([A-Za-z]+)-?(\d+)$/.exec(fe);
-  const r=await siigo(c,'/v1/purchases',{method:'POST',body:{document:doc(c,j.tipo==='gasto'?'gasto':'soporte',j.tipo==='gasto'?'Gasto / compra':'Documento soporte'),date:fecha(d.fecha),
+  const r=await siigo(c,j.tipo==='gasto'?'/v1/purchases':'/v1/purchase-support-documents',{method:'POST',body:{document:doc(c,j.tipo==='gasto'?'gasto':'soporte',j.tipo==='gasto'?'Gasto / compra':'Documento soporte'),date:fecha(d.fecha),
    supplier:{identification:id,branch_office:0},...(j.tipo==='gasto'?{provider_invoice:{prefix:pf?pf[1]:'FE',number:pf?pf[2]:fe.replace(/\D/g,'')||fe}}:{}),
    items,payments:[{id:formaPago(c,String(d.medio||''),j.cuenta_id),value:valor,due_date:fecha(d.fecha)}],observations:`${d.descripcion||d.categoria||'Gasto'} · ERP Ámbar`.slice(0,500)}});
   return {siigoId:r.id||null,numero:r.name||null,respuesta:r};
@@ -469,9 +469,10 @@ export async function sendJob(db:SupabaseClient,c:SiigoCred,j:Job):Promise<Sent>
   const fc=d.comprobante==='FC',producto=items.some(x=>x.type==='Product');
   const documento=fc?(producto&&c.parametros.documentos?.compra?{id:c.parametros.documentos.compra}:doc(c,'gasto','Compra o gasto')):doc(c,'soporte','Documento soporte');
   const fe=String(d.factura_numero||''),pf=/^([A-Za-z0-9]*?)-?(\d+)$/.exec(fe.replace(/\s+/g,''));
-  const r=await siigo(c,'/v1/purchases',{method:'POST',body:{document:documento,date:fecha(d.fecha),supplier:{identification:id,branch_office:0},
-   // Siigo pide provider_invoice también en el documento soporte (29/12/2026): el N.º de la cuenta de cobro, o uno fijo derivado del documento del ERP.
-   provider_invoice:fc?{prefix:pf?.[1]||'FE',number:pf?pf[2]:fe.replace(/\D/g,'')||fe}:{prefix:'CC',number:pf?pf[2]:String(parseInt(String(j.id).replace(/-/g,'').slice(0,8),16)%1000000000)},items,
+  // El documento soporte (DS) va a /v1/purchase-support-documents (Siigo, 29/12/2026): /v1/purchases solo recibe compras (FC) y rechaza el
+  // tipo DS con «document.id inválido». La factura del proveedor (provider_invoice) es solo de la compra.
+  const r=await siigo(c,fc?'/v1/purchases':'/v1/purchase-support-documents',{method:'POST',body:{document:documento,date:fecha(d.fecha),supplier:{identification:id,branch_office:0},
+   ...(fc?{provider_invoice:{prefix:pf?.[1]||'FE',number:pf?pf[2]:fe.replace(/\D/g,'')||fe}}:{}),items,
    payments:[{id:Number(d.forma_pago),value:Number(d.total),due_date:fecha(d.fecha)}],observations:`${d.descripcion||d.categoria||'Gasto de caja'} · ERP Ámbar`.slice(0,500)}});
   // Accounts typed by code that Siigo accepted join the store's catalog.
   const nuevas=((d.items||[]) as Value[]).filter(it=>it.tipo==='Account'&&it.nueva).map(it=>({codigo:String(it.codigo),nombre:String(it.descripcion||'')}));
