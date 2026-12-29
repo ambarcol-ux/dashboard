@@ -68,7 +68,8 @@ export default function SiigoCompra({movimiento,onClose,onDone,origen='caja',sed
    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
     <label className={lab}>NIT o cédula del proveedor<input className={input} inputMode="numeric" value={nit} onChange={e=>setNit(e.target.value)}/></label>
     <label className={lab}>Nombre del proveedor<input className={input} value={nombre} onChange={e=>setNombre(e.target.value)}/></label>
-    {comp==='FC'&&<label className={lab}>N.º factura electrónica<input className={input} value={factura} onChange={e=>setFactura(e.target.value)} placeholder="Ej.: FE-1234"/></label>}
+    {comp==='FC'?<label className={lab}>N.º factura electrónica<input className={input} value={factura} onChange={e=>setFactura(e.target.value)} placeholder="Ej.: FE-1234"/></label>
+     :<label className={lab}>N.º cuenta de cobro (opcional)<input className={input} value={factura} onChange={e=>setFactura(e.target.value)} placeholder="Ej.: 15"/></label>}
    </div>
    <div className="space-y-2">{lineas.map((l,i)=><div key={i} className="border rounded-xl p-3 space-y-2">
     <div className="flex flex-wrap gap-2 items-end">
