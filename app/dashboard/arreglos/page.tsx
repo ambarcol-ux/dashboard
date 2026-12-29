@@ -5,6 +5,7 @@ import SupplierShell,{type ShellProfile} from '@/components/suppliers/SupplierSh
 import MoneyInput from '@/components/MoneyInput';
 import ArregloFotos,{subirFotosArreglo} from '@/components/arreglos/ArregloFotos';
 import VestidoHistorial from '@/components/arreglos/VestidoHistorial';
+import SastreAcceso from '@/components/arreglos/SastreAcceso';
 import ManualVideos from '@/components/ManualVideos';
 import {supabase} from '@/lib/supabase';
 import {CAMPOS_MEDIDAS,hacerMedida,type Medidas} from '@/lib/medidas-ficha';
@@ -93,6 +94,7 @@ function Tablero({profile}:{profile:ShellProfile}){
   </div>
   {error&&<p role="alert" className="text-red-600 text-sm font-bold">{error}</p>}
   {!provs.some(p=>['Costura y arreglos','Lavandería'].includes(p.tipo_servicio||''))&&data&&<p className="rounded-2xl bg-blue-50 border border-blue-100 p-3 text-xs text-blue-900">Para elegir a la costurera, el sastre o la lavandería, regístralos en <b>Finanzas › Gestión de proveedores</b> con el servicio «Costura y arreglos» o «Lavandería».</p>}
+  <SastreAcceso/>
   {!!data?.fichas?.length&&<section className="bg-white rounded-2xl border border-rose-100 p-4 space-y-2">
    <h2 className="text-sm font-black text-rose-700">📏 Medidas aceptadas por la clienta, sin arreglo</h2>
    <ul className="space-y-1.5">{data.fichas.map(c=><li key={c.contrato_id} className="flex flex-wrap items-center gap-2 text-xs">

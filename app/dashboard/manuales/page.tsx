@@ -1211,7 +1211,7 @@ const MANUAL_DATA = [
         '**Paso 7 · Guardar:** toca **Guardar tarifa**. Revisa la columna **Margen**: si sale «⚠ Precio menor que el costo», corrige.',
         '**Paso 8 · Cambiar precio:** para subir o bajar un valor usa **Cambiar precio** (no edites la tarifa vieja); para quitarla usa **Desactivar**.',
         '**Paso 9 · Documentos:** en la pestaña **Documentos** elige **Tipo**, escribe el **Título**, la **Visibilidad**, el **Vence el (opcional)**, adjunta el archivo y toca **Subir documento**.',
-        '**Paso 10 · Acceso al portal (opcional):** con el correo guardado, toca **Crear usuario** y comparte el usuario y la contraseña temporal con el proveedor.'
+        '**Paso 10 · Acceso al portal (opcional):** con el correo guardado, toca **Crear usuario** y comparte el usuario y la contraseña temporal con el proveedor. **La sastre de cada sede** también la puede crear la **líder de la sede** o el **franquiciado**, desde **Operaciones › Adaptaciones y confección**, bloque **🔑 Acceso de la sastre al portal** (si falta el correo, lo escriben ahí).'
       ] },
       { type: 'steps', title: '📝 Cuentas de cobro semanales (contadora y franquiciado)', items: [
         '**Cómo se arma:** el **viernes a las 12:00 m** el ERP cierra el corte y arma la cuenta de cobro de cada proveedor de corte semanal, por sede, con los servicios y arreglos realizados en la semana. Lo que se cumpla después de las 12:00 m queda para la semana siguiente. A quien revisa le llega un correo.',
