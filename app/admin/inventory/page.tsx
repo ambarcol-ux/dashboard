@@ -385,9 +385,15 @@ export default function InventoryPage() {
     try {
       const { error } = await supabase.from('vestidos').update({ sede_actual_id: newSedeId, sede_principal_id: newSedeId }).eq('id', v.id);
       if (error?.code === '23505') {
-        // Same code already in that store: say which dress it is and what to do, so the store solves it alone.
-        const { data: otro } = await supabase.from('vestidos').select('nombre,estado,archivado').eq('sede_actual_id', newSedeId).ilike('codigo', v.codigo.trim()).limit(1).maybeSingle();
+        // Same code (or same name) already in that store: say which dress it is and what to do, so the store solves it alone.
         const sede = sedes.find(s => s.id === newSedeId)?.nombre || 'esa sede';
+        if (String(error.message).includes('unique_vestido_sede')) {
+          const { data: yo } = await supabase.from('vestidos').select('nombre').eq('id', v.id).maybeSingle();
+          const { data: otro } = await supabase.from('vestidos').select('codigo,estado,archivado').eq('sede_principal_id', newSedeId).eq('nombre', yo?.nombre || '').limit(1).maybeSingle();
+          toast.error(`En ${sede} ya hay un vestido con el mismo nombre «${String(yo?.nombre || '').trim()}»${otro ? ` (código ${otro.codigo}, ${otro.estado}${otro.archivado ? ', archivado' : ''})` : ''}. Si es el mismo vestido, este es un duplicado: archívalo. Si es otro, cámbiale el nombre en su ficha (Editar, por ejemplo con la talla) y vuelve a asignar la sede.`, { duration: 15000 });
+          return;
+        }
+        const { data: otro } = await supabase.from('vestidos').select('nombre,estado,archivado').eq('sede_actual_id', newSedeId).ilike('codigo', v.codigo.trim()).limit(1).maybeSingle();
         toast.error(`En ${sede} ya existe el código ${v.codigo.trim()}${otro ? ` («${String(otro.nombre || '').trim()}», ${otro.estado}${otro.archivado ? ', archivado' : ''})` : ''}. Si es el mismo vestido, este es un duplicado: déjalo archivado. Si es otro vestido, cámbiale el código en su ficha (Editar) y vuelve a asignar la sede.`, { duration: 15000 });
         return;
       }
