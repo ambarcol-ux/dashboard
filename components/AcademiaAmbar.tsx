@@ -29,7 +29,10 @@ export const EVALUACIONES:Record<string,{titulo:string;preguntas:Q[]}>={
   q('c8','La clienta no firmó y ya pasaron 24 horas. ¿Qué pasa si intentas registrar la entrega del vestido?',['El ERP no deja: el contrato está congelado hasta que firme','Se entrega normal','Solo se pide autorización por chat'],0),
   q('c7','Facturaste maquillaje y peinado y aún no sabes qué maquilladora tiene la fecha libre. ¿Qué haces?',['Guardo el contrato: el servicio queda «Por asignar»; cuando confirme la disponibilidad toco «Asignar proveedor»','Espero a saber la maquilladora para facturar','Lo anoto en un papel y lo pago por la caja'],0)]},
  'pa-medidas':{titulo:'Medidas, arreglos y prueba final',preguntas:[
-  q('d1','¿Dónde se anotan las medidas?',['En el contrato','En un papel','En el chat'],0),
+  q('d1','¿Dónde se anotan las medidas?',['En la ficha 📏 del contrato: las del vestido y las de la clienta, y ella las acepta con firma','En un papel','En el chat'],0),
+  q('d5','¿Cuándo se toman las medidas del vestido?',['En la cita de medidas, no antes: el vestido sigue alquilándose','Al firmar el contrato','El día de la entrega'],0),
+  q('d6','La clienta no fue a la prueba final. ¿Qué haces?',['Marco ✗ No asistió con el motivo: le llega el aviso para reagendar y, si no la hace, asume el riesgo del ajuste','Nada','Le entrego sin decirle'],0),
+  q('d7','La sastre devolvió el vestido y la cintura no coincide con la ficha. ¿Qué haces?',['Toco ↩️ Devolver a la sastre y escribo qué falta: se corrige sin costo','Lo recibo igual','Lo arreglo y cobro a la clienta'],0),
   q('d2','Un arreglo se registra en…',['Adaptaciones y confección, con fotos y fecha','Gastos','No se registra'],0),
   q('d3','Cuando llega el arreglo del proveedor…',['Se entrega directo','Se revisa y se marca recibido','Se guarda sin revisar'],1),
   q('d4','En la prueba final se verifica…',['Talla, largo y detalles','Solo el color','Nada'],0)]},

@@ -365,6 +365,15 @@ Hola {{1}} 🎉 Ya puedes usar tu Plan Ahorro XV en Ámbar Couture {{2}}: tienes
 
 Se envía una vez, 3 meses antes del evento.
 
+## Medidas, ajustes y prueba final (cláusula SÉPTIMA) — `ambar_medidas_aceptar`, `ambar_cita_contrato_recordatorio`, `ambar_prueba_no_asistio`, `ambar_medidas_no_asistio`
+
+Todas UTILITY; las envía el trabajo de cada 5 minutos (`app/api/contratos/recibos`, `{"solo":"firma"}`). Si la clienta escribió en las últimas 24 horas, salen como texto libre. Cada envío queda en la bitácora del contrato.
+
+- `ambar_medidas_aceptar` (nombre, contrato, sede, enlace): 15 minutos después de guardar la ficha de medidas sin que la clienta la haya respondido.
+- `ambar_cita_contrato_recordatorio` (nombre, «cita de medidas» o «prueba final», sede, fecha y hora): el día antes, entre 9 a. m. y 7 p. m.
+- `ambar_prueba_no_asistio` (nombre, fecha, sede): al marcar ✗ No asistió en la prueba final; dice que, si no la reagenda, asume el riesgo del ajuste.
+- `ambar_medidas_no_asistio` (nombre, fecha, sede): al marcar ✗ No asistió en la cita de medidas.
+
 ## Contrato pendiente de firma — `ambar_firma_contrato`
 
 Categoría UTILITY. Se envía a la clienta cuyo contrato sigue en borrador sin firmar y con el evento por delante: a las 2 horas de guardado, a las 24 horas y a los 3 días (máximo 3). Si escribió en las últimas 24 horas, sale como texto libre.

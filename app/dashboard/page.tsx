@@ -74,6 +74,8 @@ import ContractTemplate, { ContractData } from '@/components/ContractTemplate';
 import { CONTRACT_EXTRAS_SELECT, contractExtras } from '@/lib/contract-extras';
 import Sidebar from '@/components/Sidebar';
 import RecepcionFotos from '@/components/arreglos/RecepcionFotos';
+import FichaMedidasDialog from '@/components/FichaMedidasDialog';
+import { avisoFechasCitas } from '@/lib/medidas-ficha';
 import { subirMediaRecepcion } from '@/components/arreglos/ArregloFotos';
 import ContractSuppliers from '@/components/suppliers/ContractSuppliers';
 import { panelAccess } from '@/lib/panel-access';
@@ -123,6 +125,7 @@ export default function DashboardPage() {
   const [missedModalOpen, setMissedModalOpen] = useState(false);
   const [missedData, setMissedData] = useState<{ id: string, type: string, title: string } | null>(null);
   const [missedMotivo, setMissedMotivo] = useState('');
+  const [fichaMedidas, setFichaMedidas] = useState<{id:string;numero:string}|null>(null);
   
   const [editModalOpen, setEditModalOpen] = useState(false);
   const [editData, setEditData] = useState<{ contrato: any, fieldKey: string, fieldLabel: string } | null>(null);
@@ -2431,6 +2434,9 @@ export default function DashboardPage() {
                </button>
              </>
            )}
+           {stateField === 'estado_medidas' && (
+             <button onClick={() => setFichaMedidas({ id: contrato.id, numero: contrato.numero_contrato })} className="p-1.5 bg-white hover:bg-rose-50 text-rose-600 rounded-md shadow-sm transition-colors border border-gray-100 text-xs leading-4" title="Ficha de medidas (la clienta la acepta con firma)">📏</button>
+           )}
            <button onClick={() => openEditModal(contrato, dateField, label)} className="p-1.5 bg-white hover:bg-blue-50 text-blue-600 rounded-md shadow-sm transition-colors border border-gray-100" title="Reprogramar">
              <Edit2 className="w-4 h-4" />
            </button>
@@ -3053,6 +3059,7 @@ export default function DashboardPage() {
       )}
 
       {/* Modal Reusable: Inasistencia */}
+      {fichaMedidas && <FichaMedidasDialog contrato={fichaMedidas.id} numero={fichaMedidas.numero} onClose={() => setFichaMedidas(null)} />}
       {missedModalOpen && missedData && (
         <div className="fixed inset-0 z-50 bg-gray-900/60 flex items-center justify-center p-4 backdrop-blur-sm">
           <div className="bg-white rounded-3xl shadow-xl w-full max-w-md overflow-hidden animate-in fade-in zoom-in duration-200">
@@ -3066,7 +3073,7 @@ export default function DashboardPage() {
             </div>
             <div className="p-6 space-y-4">
               <p className="text-sm text-gray-600">
-                Estás a punto de registrar una inasistencia para la fase <strong>"{missedData.title}"</strong>. Esto quedará registrado en la bitácora de auditoría inmutable de la empresa.
+                Estás a punto de registrar una inasistencia para la fase <strong>"{missedData.title}"</strong>. Esto quedará registrado en la bitácora de auditoría inmutable de la empresa. A la clienta le llega ese mismo día un WhatsApp para reagendar; si es la prueba final, el aviso le recuerda que, si no la hace, asume el riesgo del ajuste (cláusula SÉPTIMA).
               </p>
               <div className="space-y-2">
                 <label className="text-sm font-semibold text-gray-800">Causal o Motivo *</label>
@@ -3122,6 +3129,11 @@ export default function DashboardPage() {
                      onChange={(e)=>setEditNewDate(e.target.value)} 
                      className="w-full bg-gray-50 border border-gray-200 text-gray-900 rounded-xl px-4 py-3 focus:ring-2 focus:ring-indigo-300 font-medium" 
                    />
+                   {['fecha_cita_medidas','fecha_prueba_final','fecha_entrega_envio'].includes(editData.fieldKey) && avisoFechasCitas(
+                     String((editData.fieldKey === 'fecha_cita_medidas' ? editNewDate : editData.contrato.fecha_cita_medidas) || '').slice(0, 10) || null,
+                     String((editData.fieldKey === 'fecha_prueba_final' ? editNewDate : editData.contrato.fecha_prueba_final) || '').slice(0, 10) || null,
+                     String((editData.fieldKey === 'fecha_entrega_envio' ? editNewDate : editData.contrato.fecha_entrega_envio) || '').slice(0, 10) || null
+                   ).map(t => <p key={t} className="mt-2 text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-2">⚠️ {t}</p>)}
                 </div>
                 <div>
                    <label className="text-sm font-semibold text-gray-800 block mb-1">Causal / Motivo del Cambio *</label>

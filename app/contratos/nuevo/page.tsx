@@ -1,4 +1,5 @@
 'use client';
+import { avisoFechasCitas } from '@/lib/medidas-ficha';
 import { isRetiredDress } from '@/lib/inventory';
 import { todasLasFilas } from '@/lib/todas-las-filas';
 import { fichaBloquea, fichaFaltantes, plazoTexto } from '@/lib/dress-completeness';
@@ -2045,6 +2046,7 @@ export default function NuevoContratoPage() {
               {renderTextInput("Hora prueba final", "hora_prueba_final", <Calendar className="w-4 h-4 text-rose-500" />, "time")}
               {renderTextInput("Entrega/Envío Vestido", "fecha_entrega", <Calendar className="w-4 h-4 text-rose-500" />, "date", !formData.por_agendar)}
             </div>
+            {avisoFechasCitas(formData.cita_medidas, formData.prueba_final, formData.fecha_entrega).map(t => <p key={t} className="text-sm font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-3">⚠️ {t}</p>)}
             <label className="flex items-start gap-2 text-sm text-gray-700">
               <input type="checkbox" className="mt-1" checked={formData.por_agendar} onChange={e => setFormData(prev => ({ ...prev, por_agendar: e.target.checked }))} />
               <span><strong>Fechas por agendar.</strong> Márcalo solo si aún no se pueden fijar; el contrato saldrá en el Inicio como «citas por agendar» hasta completarlas.</span>
