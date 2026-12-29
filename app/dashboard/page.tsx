@@ -1,5 +1,6 @@
 'use client';
 import DressThumb from '@/components/DressThumb';
+import ChequeoPiezas,{type ResultadoChequeo} from '@/components/ChequeoPiezas';
 import ContractDateEditor from '@/components/ContractDateEditor';
 import { saldoContrato, puedeEntregar, pendienteTexto } from '@/lib/saldo';
 import {loadContractSignature} from '@/lib/load-dashboard-contracts';
@@ -146,6 +147,9 @@ export default function DashboardPage() {
   const [deliveryModalOpen, setDeliveryModalOpen] = useState(false);
   const [deliveryData, setDeliveryData] = useState<any>(null);
   const [deliveryObs, setDeliveryObs] = useState('');
+  // Kit de piezas: verificación obligatoria al entregar y al recibir (orden del dueño, 29/12/2026).
+  const [deliveryPiezas, setDeliveryPiezas] = useState<ResultadoChequeo | null>(null);
+  const [triagePiezas, setTriagePiezas] = useState<ResultadoChequeo | null>(null);
   const [deliveryPhotos, setDeliveryPhotos] = useState<File[]>([]);
   const [depositReceipt, setDepositReceipt] = useState<File|null>(null);
   const [depositReceiptPath, setDepositReceiptPath] = useState<string|null>(null);
@@ -1073,7 +1077,7 @@ export default function DashboardPage() {
     }
 
     setTriageContract(contrato);
-    setTriageFotos([]);
+    setTriageFotos([]);setTriagePiezas(null);
     setTriageVideo(null);
     setTriageForm({
       tipo: 'Lavandería',
@@ -1106,6 +1110,10 @@ export default function DashboardPage() {
     }
     if (triageForm.fecha_regreso !== hoyCo && triageForm.observacion.trim().length < 5) {
       toast.error('El vestido se registra tarde: escribe en Observación qué pasó (por qué no se registró ese día, cómo llegó).');
+      return;
+    }
+    if (!triagePiezas?.completo) {
+      toast.error(triagePiezas?.sinRevisar.length ? 'Registra las piezas del vestido en Inventario antes de recibirlo.' : 'Marca cada pieza que volvió (o explica qué pasó con la que falta).');
       return;
     }
     if (triageForm.tipo === 'Sastrería' && !triageForm.detalles_danos) {
@@ -1146,7 +1154,7 @@ export default function DashboardPage() {
       // 1. Update Contract State to 'mantenimiento'
       const { error: contractError } = await supabase
         .from('contratos')
-        .update({ estado: 'mantenimiento' })
+        .update({ estado: 'mantenimiento', piezas_faltantes: triagePiezas?.faltan.length ? triagePiezas.faltan.map(x => ({ codigo: x.codigo, nombre: x.nombre, valor: x.valor, nota: x.nota.trim() })) : null })
         .eq('id', triageContract.id);
       if (contractError) throw contractError;
 
@@ -1882,7 +1890,7 @@ export default function DashboardPage() {
     setDeliveryData(contrato);
     setDeliveryType(tipo);
     setDeliveryConjunta(tipo === 'AMBOS');
-    setDeliveryObs('');
+    setDeliveryObs('');setDeliveryPiezas(null);
     setDeliveryPhotos([]);setDepositReceipt(null);setDepositReceiptPath(null);setDepositMethod('Transferencia');
     setSelectedAsesoraId(''); // Reset selector
     setDeliveryModalOpen(true);
@@ -1929,6 +1937,7 @@ export default function DashboardPage() {
     if (!selectedAsesoraId) return toast.error('Debes seleccionar a la asesora responsable.');
     if (!deliveryObs.trim()) return toast.error('Las observaciones de entrega son obligatorias.');
     if (deliveryPhotos.length === 0) return toast.error('Se requiere al menos una foto de evidencia.');
+    if (!deliveryPiezas?.completo) return toast.error(deliveryPiezas?.sinRevisar.length ? 'Registra las piezas del vestido en Inventario antes de entregarlo.' : 'Marca cada pieza que sale con el vestido (o explica por qué no va).');
     
     deliveryBusy.current=true;setModalLoading(true);
     try {
@@ -1994,7 +2003,8 @@ export default function DashboardPage() {
         comprobante_deposito_path: receiptPath,
         metodo_deposito: depositMethod,
         usuario_id: selectedAsesoraId,
-        tipo_entrega: deliveryConjunta ? 'AMBOS' : deliveryType
+        tipo_entrega: deliveryConjunta ? 'AMBOS' : deliveryType,
+        piezas_entregadas: deliveryPiezas.items.map(x => ({ codigo: x.codigo, nombre: x.nombre, entregada: x.ok, nota: x.nota.trim() || null }))
       }]).select('id').single();
       
       if (insertErr) {
@@ -3331,6 +3341,7 @@ export default function DashboardPage() {
                    </select>
                 </div>
 
+                {deliveryData?.id && <ChequeoPiezas contratoId={deliveryData.id} modo="entrega" onChange={setDeliveryPiezas} />}
                 <div>
                    <label className="text-sm font-bold text-gray-800 block mb-1">Estado Físico y Accesorios *</label>
                    <textarea 
@@ -3386,7 +3397,7 @@ export default function DashboardPage() {
                 >Cancelar</button>
                 <button 
                   onClick={submitDeliveryModal}
-                  disabled={modalLoading || deliveryObs.trim().length < 5 || deliveryPhotos.length === 0}
+                  disabled={modalLoading || deliveryObs.trim().length < 5 || deliveryPhotos.length === 0 || !deliveryPiezas?.completo}
                   className="flex-1 px-4 py-3 bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-xl transition-colors disabled:opacity-50 border-b-4 border-amber-700 active:border-b-0 active:translate-y-1 shadow-md shadow-amber-200 flex items-center justify-center gap-2"
                 >{modalLoading ? <Loader2 className="w-5 h-5 animate-spin" /> : 'Sellar Acta y Generar Firma'}</button>
               </div>
@@ -4499,6 +4510,7 @@ export default function DashboardPage() {
                  </div>
 
                  <div className="space-y-6">
+                    <ChequeoPiezas contratoId={triageContract.id} modo="devolucion" onChange={setTriagePiezas} />
                     {/* Resumen del Contrato */}
                     <div className="p-5 bg-gray-50 rounded-2xl border border-gray-100 space-y-4">
                        <div className="flex justify-between items-center">

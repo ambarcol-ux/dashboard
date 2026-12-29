@@ -938,6 +938,7 @@ export default function NuevoContratoPage() {
     const fichas: { id: string; codigo: string; faltan: string[] }[] = [];
 
     const previos = new Set<string>(((editingSnapshot?.items || []) as { vestido_id: unknown }[]).map(i => String(i.vestido_id)));
+    const sinPiezas: string[] = [];
     for (let i = 0; i < vestidosList.length; i++) {
       const v = vestidosList[i];
       if (!v.referencia.trim()) continue;
@@ -945,7 +946,7 @@ export default function NuevoContratoPage() {
 
       let query = supabase
         .from('vestidos')
-        .select('id, codigo, nombre, estado, sede_actual_id, stock_total, precio_sugerido, para_alquiler, clasificacion_id, talla, color, foto_frente, foto_espalda, foto_detalle, sedes(nombre)')
+        .select('id, codigo, nombre, estado, sede_actual_id, stock_total, precio_sugerido, para_alquiler, clasificacion_id, talla, color, foto_frente, foto_espalda, foto_detalle, piezas, sedes(nombre)')
         .eq('archivado', false);
 
       if (v.vestido_id) {
@@ -990,10 +991,13 @@ export default function NuevoContratoPage() {
           estado: existing.estado 
         });
         fichas.push({ id: String(existing.id), codigo: existing.codigo || codigoUpper, faltan: fichaFaltantes(existing) });
+        // Kit de piezas (29/12/2026): aviso (no bloqueo) mientras las sedes registran las piezas de su inventario.
+        if ((existing as { piezas?: unknown }).piezas == null && !previos.has(String(existing.id))) sinPiezas.push(existing.codigo || codigoUpper);
       } else {
         throw new Error(`❌ El vestido '${codigoUpper}' no se encontró en el inventario global. Verifica si el código o nombre es correcto.`);
       }
     }
+    if (sinPiezas.length) toast.warning(`Registra las piezas de ${sinPiezas.join(', ')} en Inventario › Editar vestido (mangas, moño, guantes, collar… o «No lleva piezas sueltas»): sin eso no se podrá entregar.`, { duration: 12000 });
     // Complete record: warning until the deadline, then only with an administration exception. Dresses already in the contract are not re-checked.
     const incompletos = fichas.filter(f => !previos.has(f.id) && f.faltan.length);
     if (incompletos.length) {

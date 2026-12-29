@@ -16,11 +16,14 @@ export function hacerMedida(campo:string,vestido:unknown,clienta:unknown){
 }
 export const medidaValida=(v:unknown)=>{const n=num(v);return n===null||(n>=10&&n<=250);};
 /** Text the customer signs on the delivery act (cláusula SÉPTIMA, punto 4). */
-export function textoConformidad(estadoPrueba:string|null|undefined,tipoEntrega?:string|null){
- if(tipoEntrega==='PREXV')return 'Recibo la prenda revisada y conforme para la sesión Pre XV.';
- return estadoPrueba==='Asistió'
+export function textoConformidad(estadoPrueba:string|null|undefined,tipoEntrega?:string|null,piezas?:{nombre:string;entregada:boolean}[]|null){
+ // Kit de piezas (orden del dueño, 29/12/2026): la clienta firma con qué piezas recibe el vestido.
+ const ps=(piezas||[]).filter(p=>p.entregada).map(p=>p.nombre.toLowerCase());
+ const kit=ps.length?` La recibo con: ${ps.length===1?ps[0]:`${ps.slice(0,-1).join(', ')} y ${ps[ps.length-1]}`}, y me comprometo a devolverlas.`:'';
+ if(tipoEntrega==='PREXV')return 'Recibo la prenda revisada y conforme para la sesión Pre XV.'+kit;
+ return (estadoPrueba==='Asistió'
   ?'Me probé la prenda en la prueba final y la recibo conforme con el ajuste realizado.'
-  :'Recibo la prenda sin haber hecho la prueba final y acepto el ajuste realizado según las medidas que acepté. Asumo el riesgo de cualquier diferencia, según la cláusula SÉPTIMA de mi contrato.';
+  :'Recibo la prenda sin haber hecho la prueba final y acepto el ajuste realizado según las medidas que acepté. Asumo el riesgo de cualquier diferencia, según la cláusula SÉPTIMA de mi contrato.')+kit;
 }
 /** Warnings (never blocking) when the contract appointments leave no time to adjust or to correct (recommended: measures ~7 days
  *  before the event, final fitting ~3 days before, delivery 1–2 days before). Dates as YYYY-MM-DD. */

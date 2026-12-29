@@ -2,7 +2,7 @@ import {publicServerClient,publicReply,readJson,UUID_RE,validSignature} from '@/
 import {signDeliveryPhotos} from '@/lib/delivery-photos';
 import {textoConformidad} from '@/lib/medidas-ficha';
 export const dynamic='force-dynamic';
-const DELIVERY='id,contrato_id,usuario_id,fotos_uris,firma_cliente,finalizado,tipo_entrega,anulada_at';
+const DELIVERY='id,contrato_id,usuario_id,fotos_uris,firma_cliente,finalizado,tipo_entrega,anulada_at,piezas_entregadas';
 
 // Delivery act link: the client signs on the advisor's device or their own; all writes happen here.
 export async function GET(_request:Request,{params}:{params:Promise<{id:string}>}){
@@ -41,7 +41,7 @@ export async function POST(request:Request,{params}:{params:Promise<{id:string}>
   // Financial lock: a contract with balance due is never marked delivered.
   if(Number(contrato.saldo)>0)return publicReply({error:`ACCIÓN BLOQUEADA: Pendiente pago de $${Number(contrato.saldo).toLocaleString('es-CO')}`},409);
   const now=new Date().toISOString();
-  const {data:signed,error:signError}=await db.from('entregas_bitacora').update({firma_cliente:body.firma,finalizado:true,nombre_recibe:nombre,documento_recibe:documento,conformidad:textoConformidad(contrato.estado_prueba_final,bitacora.tipo_entrega)}).eq('id',id).is('firma_cliente',null).select('id').maybeSingle();
+  const {data:signed,error:signError}=await db.from('entregas_bitacora').update({firma_cliente:body.firma,finalizado:true,nombre_recibe:nombre,documento_recibe:documento,conformidad:textoConformidad(contrato.estado_prueba_final,bitacora.tipo_entrega,bitacora.piezas_entregadas)}).eq('id',id).is('firma_cliente',null).select('id').maybeSingle();
   if(signError)return publicReply({error:'No se pudo guardar la firma.'},400);
   if(!signed)return publicReply({error:'Esta entrega ya fue firmada.'},409);
   const tipo=bitacora.tipo_entrega,payload:Record<string,unknown>={estado:'entregado'};
