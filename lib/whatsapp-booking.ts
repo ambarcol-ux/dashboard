@@ -115,12 +115,28 @@ export async function enviarHorarios(db:SupabaseClient,settings:Settings,c:{conv
  return true;
 }
 
+/** Optional commercial authorization (Ley 1581) with buttons, asked once per chat and never to whoever already gave it:
+ *  after booking, and when the AI sends the catalog (she showed interest; promotions need this authorization). */
+export async function pedirAutorizacionComercial(db:SupabaseClient,settings:Settings,conversacion:string,telefono:string){
+ const t=telefono.replace(/\D/g,'').slice(-10);
+ const [{count:ya},{count:pedida},{count:datos}]=await Promise.all([
+  db.from('autorizaciones_datos').select('id',{count:'exact',head:true}).ilike('telefono',`%${t}`).eq('comercial',true).is('comercial_revocada_at',null),
+  db.from('whatsapp_mensajes').select('id',{count:'exact',head:true}).eq('conversacion_id',conversacion).like('texto','%[Sí, quiero promos · No, gracias]%'),
+  db.from('autorizaciones_datos').select('id',{count:'exact',head:true}).ilike('telefono',`%${t}`).eq('estado','autorizada'),
+ ]);
+ if(ya||pedida)return;
+ const {comercial,tratamiento}=await loadAuthTexts(db);
+ // «Sí» also records the processing authorization, so whoever has not given it reads that text too.
+ const t2=`¿Quieres recibir promociones y novedades? ${comercial?.texto||'Acepto recibir de Ámbar Couture información comercial, promociones y novedades. Puedo retirar esta autorización en cualquier momento.'}${datos?'':`\n\nAl tocar «Sí» también ${tratamiento?.texto||'autorizo a Ámbar Couture a tratar mis datos personales (Ley 1581 de 2012).'}`}`;
+ await guardar(db,conversacion,await sendWhatsappButtons(settings,telefono,t2,[{id:'ag_c_si',titulo:'Sí, quiero promos'},{id:'ag_c_no',titulo:'No, gracias'}]),`${t2}\n[Sí, quiero promos · No, gracias]`,'erp');
+}
+
 /** Answers the booking buttons (ag_…): chosen slot → authorization and confirmation; «Sí, reservar» → books; «Ver más días» → more slots. */
 export async function manejarAgenda(db:SupabaseClient,settings:Settings,a:{conversacion:string;telefono:string;sede_id:string|null;accion:string}){
  const origin=(process.env.FIRST_VISIT_PUBLIC_ORIGIN||'https://erp.ambarcouture.com').replace(/\/$/,'');
  // Commercial authorization (Ley 1581), offered after booking: «Sí, quiero promos» records it with the text in force; «No, gracias» changes nothing.
  if(a.accion==='ag_c_si'||a.accion==='ag_c_no'){
-  let texto='Entendido 💛 Solo te escribiremos sobre tu cita.';
+  let texto='Entendido 💛 Solo te escribiremos para atender lo que nos pidas.';
   if(a.accion==='ag_c_si'){
    const {data:conv}=await db.from('whatsapp_conversaciones').select('nombre').eq('id',a.conversacion).maybeSingle();
    await registerAuthorization(db,{telefono:a.telefono,nombre:conv?.nombre||null,sede:a.sede_id,origen:'agendamiento',tratamiento:true,comercial:true,pendiente:false});
@@ -194,8 +210,5 @@ export async function manejarAgenda(db:SupabaseClient,settings:Settings,a:{conve
  const texto=`¡Listo, ${nombre.split(' ')[0]}! 🎉 Tu cita quedó reservada ${lugar}, ${cuando}${dir?` (${dir})`:''}. En un momento te llega la confirmación con todos los detalles.${sede?.telefono?`\n\n📞 Si tienes alguna duda, llama a la sede ${sede.nombre}: ${sede.telefono}`:''}\n\nPara tener tus datos completos, ¿me escribes tu nombre y apellido y tu correo? (si prefieres no darlos, no pasa nada 💛)`;
  await guardar(db,a.conversacion,await sendWhatsappText(settings,a.telefono,texto),texto,'erp');
  // Then the optional commercial authorization with buttons (separate from the one for the visit).
- try{const {comercial}=await loadAuthTexts(db);
-  const t2=`¿Quieres recibir promociones y novedades? ${comercial?.texto||'Acepto recibir de Ámbar Couture información comercial, promociones y novedades. Puedo retirar esta autorización en cualquier momento.'}`;
-  await guardar(db,a.conversacion,await sendWhatsappButtons(settings,a.telefono,t2,[{id:'ag_c_si',titulo:'Sí, quiero promos'},{id:'ag_c_no',titulo:'No, gracias'}]),`${t2}\n[Sí, quiero promos · No, gracias]`,'erp');
- }catch(e){console.error('Autorización comercial (WhatsApp) no enviada:',e);}
+ try{await pedirAutorizacionComercial(db,settings,a.conversacion,a.telefono);}catch(e){console.error('Autorización comercial (WhatsApp) no enviada:',e);}
 }

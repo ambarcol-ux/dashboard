@@ -14,7 +14,7 @@ import {documentsForAI} from './doc-ia';
 import {inventoryCandidates} from './dress-photo-match';
 import {estiloTexto} from './dress-style';
 import {planEnrollToken} from './plan-ahorro-contrato';
-import {enviarHorarios} from './whatsapp-booking';
+import {enviarHorarios,pedirAutorizacionComercial} from './whatsapp-booking';
 import {aiClient} from './ai-usage';
 import {avisoSinSaldoIA,finSinSaldoIA} from './ai-credit-alert';
 import {PROMO_FIELDS,promoState,promoBenefit,type Promotion} from './promotions';
@@ -485,6 +485,8 @@ export async function suggestWhatsappReply(db:SupabaseClient,conversationId:stri
   await db.from('whatsapp_mensajes').insert({conversacion_id:conversationId,wa_id:waId,direccion:'saliente',origen:'ia',tipo:'text',texto,estado:'sent',created_at:at});
   await db.from('whatsapp_conversaciones').update({ultimo_mensaje:texto.slice(0,200),ultimo_at:at,ia_sugerencia:null,...(expired?{ia_pausada:false,ia_pausada_at:null,ia_pausada_por:null}:{})}).eq('id',conversationId);
   if(agenda)await agenda();
+  // She asked for the catalog: right after it, the optional commercial authorization (once per chat).
+  if(!social&&(texto.includes('o=ia-whatsapp')||opts.verVestidos)){const st=await loadWhatsappSettings(db);await pedirAutorizacionComercial(db,st,conversationId,conv.telefono).catch(e=>console.error('Autorización comercial tras catálogo:',e));}
  }catch(e){
   await db.from('whatsapp_conversaciones').update({ia_error:aiErrorText(e).slice(0,300),ia_at:new Date().toISOString()}).eq('id',conversationId);
   await avisoSinSaldoIA(db,aiErrorText(e)).catch(()=>null);
