@@ -9,13 +9,14 @@ import {bogotaDateTime,errorText,normalizePhone,sumMoney} from '@/lib/suppliers'
 import AccountTypeOptions from '@/components/AccountTypeOptions';
 import {accountInputMode,accountLabel,keyError} from '@/lib/bank-keys';
 import {useFieldRequired} from '@/lib/module-config';
+import MisArreglos,{type ArregloPortal} from '@/components/suppliers/MisArreglos';
 
 type Portal={proveedor:{id:string;codigo:string;nombre:string;tipo_servicio:string;celular:string|null;correo:string|null;banco:string|null;tipo_cuenta:string|null;numero_cuenta:string|null};
  servicios:{id:string;servicio:string;descripcion:string;recurso:string|null;fecha_servicio:string;estado:string;estado_pago:string;valor_empresa:number;numero_contrato:string;cliente:string;sede:string|null;lugar:string|null}[];
  tarifas:{codigo:string;servicio:string;descripcion:string;recurso:string|null;valor_empresa:number;sede:string}[];
  pagos:{id:string;fecha_pago:string;valor_total:number;medio_pago:string;referencia:string|null;comprobante_path:string|null;anulado:boolean}[];
- documentos:{id:string;tipo:string;titulo:string;archivo_path:string;vence_el:string|null}[]};
-type Tab='servicios'|'pagos'|'documentos'|'datos';
+ documentos:{id:string;tipo:string;titulo:string;archivo_path:string;vence_el:string|null}[];arreglos?:ArregloPortal[]};
+type Tab='arreglos'|'servicios'|'pagos'|'documentos'|'datos';
 const card='bg-white rounded-2xl border border-gray-100 p-4 shadow-sm';
 
 /** Supplier portal: their own services, payments and shared documents only (filtered by the database for the signed-in supplier). */
@@ -24,7 +25,7 @@ export default function SupplierPortal(){
  const [data,setData]=useState<Portal|null>(null),[tab,setTab]=useState<Tab>('servicios'),[error,setError]=useState(''),[notice,setNotice]=useState('');
  const [now,setNow]=useState(0);
  const load=useCallback(async()=>{
-  try{const {data,error}=await supabase.rpc('portal_proveedor');if(error)throw error;setData(data as Portal);setNow(Date.now());setError('');}
+  try{const {data,error}=await supabase.rpc('portal_proveedor');if(error)throw error;setData(data as Portal);if((data as Portal).arreglos?.length)setTab(t=>t==='servicios'?'arreglos':t);setNow(Date.now());setError('');}
   catch(e){setError(errorText(e,'No se pudo cargar tu portal.'));}
  },[]);
  useEffect(()=>{void load();},[load]);
@@ -51,9 +52,10 @@ export default function SupplierPortal(){
      <div className={card}><p className="text-[10px] font-black text-gray-400 uppercase">Pendiente por pagar</p><p className="text-xl font-black text-rose-600">{money(pending)}</p></div>
      <div className={card}><p className="text-[10px] font-black text-gray-400 uppercase">Pagado</p><p className="text-xl font-black text-emerald-600">{money(paid)}</p></div>
     </div>
-    <nav className="grid grid-cols-4 gap-1 bg-gray-100 p-1 rounded-2xl text-[11px] font-black">
-     {(['servicios','pagos','documentos','datos'] as Tab[]).map(t=><button key={t} onClick={()=>{setTab(t);setNotice('');}} className={`py-2.5 rounded-xl capitalize ${tab===t?'bg-white text-rose-600 shadow-sm':'text-gray-500'}`}>{t==='datos'?'Mis datos':t}</button>)}
+    <nav className={`grid ${data.arreglos?.length?'grid-cols-5':'grid-cols-4'} gap-1 bg-gray-100 p-1 rounded-2xl text-[11px] font-black`}>
+     {((data.arreglos?.length?['arreglos','servicios','pagos','documentos','datos']:['servicios','pagos','documentos','datos']) as Tab[]).map(t=><button key={t} onClick={()=>{setTab(t);setNotice('');}} className={`py-2.5 rounded-xl capitalize ${tab===t?'bg-white text-rose-600 shadow-sm':'text-gray-500'}`}>{t==='datos'?'Mis datos':t==='arreglos'?'Mis arreglos':t}</button>)}
     </nav>
+    {tab==='arreglos'&&<MisArreglos arreglos={data.arreglos||[]} onDone={m=>{setNotice(m);void load();}}/>}
     {tab==='servicios'&&<div className="space-y-3">
      <h2 className="text-xs font-black text-gray-500 uppercase">Próximos ({upcoming.length})</h2>
      {upcoming.map(s=><ServiceCard key={s.id} s={s} onConfirm={()=>void confirm(s.id)}/>)}

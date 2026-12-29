@@ -7,8 +7,12 @@ import ArregloFotos,{subirFotosArreglo} from '@/components/arreglos/ArregloFotos
 import VestidoHistorial from '@/components/arreglos/VestidoHistorial';
 import ManualVideos from '@/components/ManualVideos';
 import {supabase} from '@/lib/supabase';
+import {CAMPOS_MEDIDAS,hacerMedida,type Medidas} from '@/lib/medidas-ficha';
 
-type Arreglo={id:string;vestido_id:string;codigo:string;vestido:string|null;sede:string|null;tipo:'SASTRERÍA'|'LAVANDERÍA';estado:string|null;trabajo:string|null;descripcion:string|null;
+type Ficha={estado:string;vestido:Medidas;clienta:Medidas;notas:string|null;aceptada_at:string|null;firmo:string|null};
+const trabajoFicha=(f:Ficha)=>[...CAMPOS_MEDIDAS.map(c=>{const h=hacerMedida(c.k,f.vestido?.[c.k],f.clienta?.[c.k]);return h&&h!=='Sin cambio'?`${c.l}: ${h}`:'';}).filter(Boolean),f.notas||''].filter(Boolean).join(' · ');
+
+type Arreglo={ficha?:Ficha|null;aviso_sastre?:string|null;recibido_sastre?:string|null;terminado_sastre?:string|null;medidas_finales?:Medidas|null;devoluciones?:number;id:string;vestido_id:string;codigo:string;vestido:string|null;sede:string|null;tipo:'SASTRERÍA'|'LAVANDERÍA';estado:string|null;trabajo:string|null;descripcion:string|null;
  proveedor_id:string|null;proveedor:string|null;costo:number|null;estado_pago:string|null;fecha_entrada:string;fecha_envio:string|null;fecha_regreso:string|null;
  fotos_antes:string[]|null;fotos_despues:string[]|null;contrato:string|null;proximo_evento:string|null;hecho_por?:'asesora'|'dia'|'externo'|null;origen?:string|null;dia_trabajo?:string|null};
 type Ajuste={arreglo_id:number;tipo_arreglo:string|null;centimetros:number|null;precio:number|null;contrato_id:string;contrato:string;cliente:string|null;fecha_evento:string;sede:string|null;vestidos:{id:string;codigo:string}[]|null};
@@ -33,7 +37,7 @@ export default function ArreglosPage(){
 
 function Tablero({profile}:{profile:ShellProfile}){
  const [sedes,setSedes]=useState<{id:string;nombre:string}[]>([]),[sede,setSede]=useState<string>(profile.sede_id||'');
- const [data,setData]=useState<{arreglos:Arreglo[];del_contrato:Ajuste[];proveedores:Prov[];jornada_sedes?:string[]}|null>(null),[error,setError]=useState('');
+ const [data,setData]=useState<{fichas?:{contrato_id:string;contrato:string;cliente:string|null;fecha_evento:string;sede:string|null;ficha:Ficha;vestidos:{id:string;codigo:string}[]|null}[];arreglos:Arreglo[];del_contrato:Ajuste[];proveedores:Prov[];jornada_sedes?:string[]}|null>(null),[error,setError]=useState('');
  // Done in the store (advisor or per-day person) and the per-day person's day (pilot stores).
  const [tienda,setTienda]=useState<Arreglo|null>(null),[jornada,setJornada]=useState(false),[videos,setVideos]=useState(false);
  const [form,setForm]=useState<Form|null>(null),[recibir,setRecibir]=useState<Arreglo|null>(null),[historial,setHistorial]=useState<{id:string;codigo:string}|null>(null);
@@ -44,6 +48,7 @@ function Tablero({profile}:{profile:ShellProfile}){
  useEffect(()=>{void supabase.from('sedes').select('id,nombre').order('nombre').then(({data:s})=>setSedes(s||[]));},[]);
  useEffect(()=>{const t=setTimeout(()=>void load(),0);return()=>clearTimeout(t);},[load]);
  const accion=async(fn:()=>PromiseLike<{error:unknown}>)=>{const {error:e}=await fn();if(e)alert(motivo(e));else void load();};
+ const devolver=(a:Arreglo)=>{const m=prompt('¿Qué no quedó bien? (ej.: cintura quedó en 70, debía quedar en 68)');if(m)void accion(()=>supabase.rpc('arreglo_devolver_sastre',{p_id:a.id,p_motivo:m}));};
  const enviar=(a:Arreglo)=>accion(()=>supabase.rpc('arreglo_enviar',{p_id:a.id}));
  const cancelar=(a:Arreglo)=>{const m=prompt('¿Por qué se cancela este arreglo?');if(m)void accion(()=>supabase.rpc('arreglo_cancelar',{p_id:a.id,p_motivo:m}));};
  const editar=(a:Arreglo)=>setForm({id:a.id,vestido_id:a.vestido_id,codigo:a.codigo,tipo:a.tipo==='LAVANDERÍA'?'LAVANDERÍA':'SASTRERÍA',proveedor_id:a.proveedor_id||'',trabajo:a.trabajo||'',descripcion:a.descripcion||'',costo:a.costo!=null?String(a.costo):''});
@@ -62,6 +67,11 @@ function Tablero({profile}:{profile:ShellProfile}){
    <p className="text-xs text-gray-700">{a.trabajo||a.descripcion||(a.origen==='devolucion'?'Lavandería al recibir el vestido de la clienta: elige quién lo lava':'Sin descripción')}{a.contrato?<span className="text-gray-400"> · {a.contrato}</span>:null}</p>
    <p className="text-xs text-gray-500">{a.hecho_por==='asesora'?<>👩 Lo hizo la asesora en la tienda</>:a.hecho_por==='dia'?<>🧺 Persona por día: {a.proveedor}{a.dia_trabajo?` · ${dia(a.dia_trabajo)}`:''}</>:a.proveedor?<>👤 {a.proveedor}</>:<span className="text-amber-700 font-bold">Falta elegir quién lo hace</span>}{a.costo!=null&&Number(a.costo)>0?<> · {cop(a.costo)}</>:null}
     {a.fecha_envio?<> · salió {dia(a.fecha_envio)}</>:null}{a.fecha_regreso?<> · volvió {dia(a.fecha_regreso)}</>:null}{a.estado_pago?<> · pago: <b>{a.estado_pago}</b></>:null}</p>
+   {a.ficha&&<div className="rounded-xl bg-rose-50 p-2 text-[11px] space-y-1"><p className="font-black text-rose-800">📏 Medidas {a.ficha.estado==='Aceptada'?`firmadas por ${a.ficha.firmo||'la clienta'}`:`sin aceptar (${a.ficha.estado})`}{a.devoluciones?` · ↩️ devuelto ${a.devoluciones} ${a.devoluciones===1?'vez':'veces'}`:''}</p>
+    <table className="w-full"><thead><tr className="text-gray-500"><th className="text-left">Medida</th><th>Clienta</th><th>Hacer</th>{a.medidas_finales&&<th>Quedó</th>}</tr></thead><tbody>{CAMPOS_MEDIDAS.filter(c=>a.ficha!.clienta?.[c.k]).map(c=>{const fin=a.medidas_finales?.[c.k],mal=!!fin&&Number(String(fin).replace(',','.'))!==Number(String(a.ficha!.clienta[c.k]).replace(',','.'));
+     return <tr key={c.k}><td>{c.l}</td><td className="text-center">{a.ficha!.clienta[c.k]}</td><td className="text-center">{hacerMedida(c.k,a.ficha!.vestido?.[c.k],a.ficha!.clienta[c.k])}</td>{a.medidas_finales&&<td className={`text-center font-black ${mal?'text-red-600':'text-emerald-700'}`}>{fin||'—'}{mal?' ❌':' ✅'}</td>}</tr>;})}</tbody></table></div>}
+   {a.aviso_sastre&&<p className="text-xs font-black text-red-700 bg-red-50 rounded-xl p-2">⚠️ La sastre avisa: «{a.aviso_sastre}». Consulta con la clienta antes de que corte.</p>}
+   {a.terminado_sastre&&abierto&&<p className="text-xs font-bold text-emerald-700">✅ La sastre lo marcó terminado: revisa medida por medida al recibir.</p>}
    <ArregloFotos antes={a.fotos_antes} despues={a.fotos_despues}/>
    {abierto&&<div className="flex flex-wrap gap-1.5">
     <button type="button" onClick={()=>editar(a)} className="px-3 py-1.5 rounded-xl border text-xs font-black text-gray-700">Editar</button>
@@ -69,6 +79,7 @@ function Tablero({profile}:{profile:ShellProfile}){
     <button type="button" onClick={()=>setRecibir(a)} className="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs font-black">Recibir</button>
     {!a.fecha_envio&&<button type="button" onClick={()=>setTienda(a)} className="px-3 py-1.5 rounded-xl bg-sky-600 text-white text-xs font-black">Hecho en tienda</button>}
     {wa&&<a href={wa} target="_blank" rel="noopener noreferrer" className="px-3 py-1.5 rounded-xl border text-xs font-black text-emerald-700">WhatsApp</a>}
+    {a.tipo==='SASTRERÍA'&&a.fecha_envio&&<button type="button" onClick={()=>devolver(a)} className="px-3 py-1.5 rounded-xl border border-red-200 text-xs font-black text-red-700">↩️ Devolver a la sastre</button>}
     <button type="button" onClick={()=>cancelar(a)} className="px-3 py-1.5 rounded-xl border text-xs font-black text-red-600">Cancelar</button>
    </div>}
   </li>;
@@ -82,6 +93,13 @@ function Tablero({profile}:{profile:ShellProfile}){
   </div>
   {error&&<p role="alert" className="text-red-600 text-sm font-bold">{error}</p>}
   {!provs.some(p=>['Costura y arreglos','Lavandería'].includes(p.tipo_servicio||''))&&data&&<p className="rounded-2xl bg-blue-50 border border-blue-100 p-3 text-xs text-blue-900">Para elegir a la costurera, el sastre o la lavandería, regístralos en <b>Finanzas › Gestión de proveedores</b> con el servicio «Costura y arreglos» o «Lavandería».</p>}
+  {!!data?.fichas?.length&&<section className="bg-white rounded-2xl border border-rose-100 p-4 space-y-2">
+   <h2 className="text-sm font-black text-rose-700">📏 Medidas aceptadas por la clienta, sin arreglo</h2>
+   <ul className="space-y-1.5">{data.fichas.map(c=><li key={c.contrato_id} className="flex flex-wrap items-center gap-2 text-xs">
+    <b>{c.contrato}</b><span className="text-gray-600">{c.cliente} · evento {dia(c.fecha_evento)} · {trabajoFicha(c.ficha)||'sin cambios'}</span>
+    <button type="button" className="ml-auto px-3 py-1 rounded-xl bg-rose-600 text-white font-black" onClick={()=>{const v=c.vestidos?.[0];setForm({vestido_id:v?.id||'',codigo:v?.codigo||'',tipo:'SASTRERÍA',proveedor_id:'',
+     trabajo:trabajoFicha(c.ficha),descripcion:'',costo:'',contrato_id:c.contrato_id,opciones:c.vestidos||[]});}}>Crear arreglo</button></li>)}</ul>
+  </section>}
   {!!data?.del_contrato.length&&<section className="bg-white rounded-2xl border border-rose-100 p-4 space-y-2">
    <h2 className="text-sm font-black text-rose-700">Ajustes de contratos sin enviar a la costurera</h2>
    <ul className="space-y-1.5">{data.del_contrato.map(c=><li key={c.arreglo_id} className="flex flex-wrap items-center gap-2 text-xs">
