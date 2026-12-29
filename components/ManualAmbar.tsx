@@ -184,7 +184,7 @@ export const PROTOCOLOS=[
    '**Paso 1 · Paz y salvo:** verifica que el contrato tenga **saldo y multas en cero**.',
    '**Paso 2 · Depósito:** registra cada pago del depósito en **Depósitos › Pago de depósito** (paso a paso abajo). El ERP **solo deja entregar** con el depósito **pagado completo** (estado «Pagado – pendiente de devolución»).',
    '**Paso 3 · Revisar con la clienta:** revisa el vestido con ella y toma **fotos** del estado y de los accesorios.',
-   '**Paso 4 · Registrar la entrega:** registra la entrega en el ERP.',
+   '**Paso 4 · Registrar la entrega:** registra la entrega en el ERP. En **🧩 Piezas que deben salir con el vestido** marca **cada pieza** (mangas, moño, guantes, collar…) mientras la empacas frente a la clienta. Si una no va, escribe por qué. **Sin marcar todas, el ERP no deja entregar**, y la clienta firma «La recibo con: …».',
    '**Paso 5 · Fecha de devolución:** recuérdale a la clienta la fecha en que debe devolverlo.']},
   {type:'steps',title:'💰 Paso a paso: registrar un depósito recibido',items:[
    '**Paso 1 · Menú:** en el menú de la izquierda (☰ en el celular) toca **DEPÓSITOS Y DEVOLUCIONES**. Se abre la pantalla **«Depósitos y devoluciones»**.',
@@ -220,7 +220,7 @@ export const PROTOCOLOS=[
   {type:'warning',title:'⚠️ Nunca',content:'**Nunca** entregues un vestido con saldo pendiente.'}]),
  P('pa-devolucion','🔄 Protocolo 6 · Devolución, lavandería y depósito','Recibir, revisar y devolver el depósito a tiempo.',<RotateCcw className="w-5 h-5"/>,'devolucion',[
   {type:'steps',title:'📝 Cómo se hace',items:[
-   '**Paso 1 · Recibir:** recibe el vestido y revísalo frente a las fotos de la entrega.',
+   '**Paso 1 · Recibir:** recibe el vestido y revísalo frente a las fotos de la entrega. En **Registrar devolución**, en **🧩 Piezas que deben volver con el vestido**, marca cada pieza que volvió. Si falta una, escribe qué pasó: queda en el contrato y, al devolver el depósito, el ERP propone solo el **descuento** por su valor de reposición.',
    '**Paso 2 · Daños o retraso:** en **Recibir devolución (Triage)** toma hasta 5 fotos (frente, espalda y de cerca cualquier mancha o roto) y, si quieres, un video corto de hasta 50 MB. Con **Sastrería** (daños) la foto es obligatoria. Quedan en la ficha del contrato junto a las fotos de la entrega para compararlas y sustentar un cobro o la retención del depósito. Si llegó tarde, la multa se calcula sola. Con dos vestidos en fechas distintas, la mora se cuenta desde la **última fecha** del contrato.',
    '**Paso 3 · Lavandería o arreglo:** al tocar **Recibir devolución (Triage)** el ERP crea sola la tarjeta en **Adaptaciones y confección › Por enviar**. Complétala ese mismo día: si lo hace un externo, **Editar** (quién lo hace) y **Enviar**; si se hizo en la tienda, **Hecho en tienda** (la asesora, sin costo, o la persona por día).',
    '**Paso 3b · Persona por día:** el día de la persona que lava o arregla en la tienda se registra con **Registrar jornada por día** (persona, día y valor) y se paga en **Pagos a proveedores**; en efectivo la salida de caja se crea sola. Nunca se paga por la caja.',
@@ -302,6 +302,7 @@ export const PROTOCOLOS=[
    '**Paso 2 · Datos:** escribe talla, color, tipo y precio de alquiler.',
    '**Paso 3 · Fotos:** sube las **3 fotos**: frente, espalda y detalle.',
    '**Paso 4 · Estilo y tela:** la IA los llena desde la foto de frente (silueta, corpiño, escote, mangas, detalles y tela). Revísalos y corrígelos si no coinciden: con eso la IA de WhatsApp recomienda vestidos.',
+   '**Paso 5 · Piezas que van con el vestido:** en **Editar vestido** marca cada pieza suelta (mangas desmontables, moño, guantes, collar, capa, cola, cancán, tocado, cinturón, estola, aretes u **Otra**) y su **valor de reposición**. Si no lleva ninguna, marca **«No lleva piezas sueltas»**. El filtro **«Sin piezas revisadas»** muestra los que faltan. Las piezas salen en el contrato, en el acta de entrega y en la etiqueta QR.',
    '**Página web:** los catálogos de XV Años de **ambarcouture.com** (Villavicencio, Bogotá, Barranquilla y Pereira) salen del ERP. Si cambias el precio, la foto o el color aquí, la página se actualiza sola en unos 10 a 20 minutos. El vestido aparece si es de XV Años, tiene foto y precio de alquiler, y está marcado para alquilar. **Revisa los ceros del precio:** lo ve la clienta. No se edita nada en WordPress.',
    '**Paso 4b · Revisar la marca:** al lado de cada artículo sale **✓ Completo** (verde) o **✗ Falta** (rojo) con lo que le falta. Complétalo hasta que quede en ✓: con ✗ no se puede incluir en contratos. **Recomendado** (gris) es el estilo o el precio de venta: no bloquea, pero llénalo.',
    '**Paso 5 · Cambio de sede:** usa **Traslados**.',

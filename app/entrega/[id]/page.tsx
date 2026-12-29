@@ -373,7 +373,7 @@ export default function EntregaPublicPage() {
 
           <label className="flex gap-3 items-start mb-4 p-4 rounded-2xl border-2 border-amber-200 bg-amber-50 text-sm font-bold text-gray-800 cursor-pointer">
             <input type="checkbox" checked={conforme} onChange={e => setConforme(e.target.checked)} className="mt-1 w-5 h-5" />
-            <span>{textoConformidad(contrato?.estado_prueba_final, bitacora?.tipo_entrega)}</span>
+            <span>{textoConformidad(contrato?.estado_prueba_final, bitacora?.tipo_entrega, bitacora?.piezas_entregadas)}</span>
           </label>
           <p className="text-xs text-gray-500 mb-6 leading-relaxed">
             Al firmar, confirmo que he recibido la(s) prenda(s) y accesorios en perfecto estado y que las fotografías adjuntas representan fielmente lo entregado por <strong>Ámbar Couture</strong>.

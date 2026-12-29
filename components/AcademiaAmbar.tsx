@@ -40,9 +40,11 @@ export const EVALUACIONES:Record<string,{titulo:string;preguntas:Q[]}>={
   q('e1','¿Se puede entregar un vestido con saldo pendiente?',['Sí, si promete pagar','Nunca','Solo a clientas conocidas'],1),
   q('e2','Para poder entregar el vestido, el depósito debe estar…',['Pagado completo y registrado en «Pago de depósito»','Solo escrito en el contrato','Pendiente: se cobra después'],0),
   q('e3','¿Para qué se toman fotos en la entrega?',['Para redes','Para comparar el estado en la devolución','No se toman'],1),
-  q('e4','Al final de la entrega se le recuerda…',['La fecha de devolución','El precio de otros vestidos','Nada'],0)]},
+  q('e4','Al final de la entrega se le recuerda…',['La fecha de devolución','El precio de otros vestidos','Nada'],0),
+  q('e5','El vestido lleva mangas desmontables y moño. ¿Cómo evitas entregarlo sin ellos?',['Confío en la memoria','Marco cada pieza en «Piezas que deben salir con el vestido» mientras empaco; sin marcarlas el ERP no deja entregar','Se las mando después'],1)]},
  'pa-devolucion':{titulo:'Devolución, lavandería y depósito',preguntas:[
   q('f1','El vestido devuelto se revisa contra…',['Las fotos de la entrega','La memoria de la asesora','Nada'],0),
+  q('f8','El vestido volvió sin el collar. ¿Qué haces?',['Nada','En la devolución lo dejo sin marcar y escribo qué pasó; se descuenta del depósito por su valor de reposición','Lo cobro en efectivo sin registrar'],1),
   q('f2','¿En cuántos días máximo se devuelve el depósito?',['8 días','30 días','Cuando la clienta lo pida'],0),
   q('f5','Si el vestido vuelve con daños, el valor retenido del depósito…',['Se registra como descuento en «Aprobar devolución» con su motivo','Se devuelve igual y se cobra después','No se registra'],0),
   q('f3','Si llegó tarde, la multa…',['Se calcula sola en el ERP','Se inventa','No se cobra nunca'],0),
@@ -67,7 +69,8 @@ export const EVALUACIONES:Record<string,{titulo:string;preguntas:Q[]}>={
   q('h1','Si hay varias tallas del mismo modelo, el código es…',['El mismo para todas','Referencia-talla (ej.: 1046-S)','Un número al azar'],1),
   q('h2','Cada vestido debe tener…',['Fotos y costo','Solo nombre','Nada más'],0),
   q('h3','Si el vestido cambia de sede se usa…',['Traslados','WhatsApp','Nada'],0),
-  q('h4','Si se daña o se vende…',['Se actualiza su estado','Se deja igual','Se archiva sin motivo'],0)]},
+  q('h4','Si se daña o se vende…',['Se actualiza su estado','Se deja igual','Se archiva sin motivo'],0),
+  q('h5','¿Dónde se registran las piezas sueltas de un vestido (mangas, moño, guantes, collar)?',['En Editar vestido › Piezas que van con el vestido, con su valor de reposición','En un papel','No se registran'],0)]},
  'pa-seguimiento':{titulo:'Seguimiento, reseñas y aliados',preguntas:[
   q('i1','¿Cuántos toques de seguimiento como máximo?',['2','5','Ilimitados'],1),
   q('i2','¿Qué haces para que a la clienta le llegue la encuesta y la reseña?',['Marcarla como «Asistió» apenas la atiendo','Nada, solo a las que alquilan','Pedírsela yo por mi WhatsApp'],0),

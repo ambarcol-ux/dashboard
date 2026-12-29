@@ -1,5 +1,6 @@
 import { includedPrexv, type PrexvData } from '@/lib/prexv';
 import type { ContractExtras } from '@/lib/contract-extras';
+import { piezasDe, piezasTexto } from '@/lib/dress-pieces';
 import React, { useEffect, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { contractOwner } from '@/lib/contract-owner';
@@ -263,6 +264,8 @@ export default function ContractTemplate({ data, plantillas: propPlantillas }: C
                     data.vestidos.map((v, i) => (
                       <li key={i}>
                         <span className="font-bold">{v.vestido?.codigo || '—'}</span> - {v.tipo_uso || '—'}
+                        {/* Kit de piezas: el contrato dice con qué sale el vestido (orden del dueño, 29/12/2026). */}
+                        {piezasTexto(piezasDe(v.vestido?.piezas)) && <span className="block text-[10px] text-gray-700">Incluye: {piezasTexto(piezasDe(v.vestido?.piezas))}</span>}
                         {v.observaciones && v.observaciones.trim() !== '' && (
                           <span className="block text-[10px] italic text-gray-500">Nota: {v.observaciones}</span>
                         )}

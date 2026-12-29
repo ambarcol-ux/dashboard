@@ -30,6 +30,8 @@ import DressSaleDialog from '@/components/DressSaleDialog';
 import VestidoHistorial from '@/components/arreglos/VestidoHistorial';
 import ArregloFotos from '@/components/arreglos/ArregloFotos';
 import EstiloVestido, { estiloDe, estiloFalta, estiloVacio, type Estilo } from '@/components/EstiloVestido';
+import PiezasVestido from '@/components/PiezasVestido';
+import { piezasDe, type Pieza } from '@/lib/dress-pieces';
 
 // Pesos colombianos with thousands separator in price inputs (3.500.000); only digits are saved.
 const soloDigitos = (t: string) => t.replace(/\D/g, '');
@@ -74,7 +76,8 @@ export default function InventoryPage() {
     sede_actual_id: '',
     para_alquiler: true,
     para_venta: false,
-    estilo: estiloVacio() as Estilo
+    estilo: estiloVacio() as Estilo,
+    piezas: null as Pieza[] | null
   });
   const [clasificaciones, setClasificaciones] = useState<DressClassification[]>([]);
   const [clasificacionFilter, setClasificacionFilter] = useState<string>(''); // '' todas, 'none' sin clasificar, o id
@@ -184,6 +187,7 @@ export default function InventoryPage() {
         silueta: newDress.estilo.silueta, corpino: newDress.estilo.corpino, escote: newDress.estilo.escote, mangas: newDress.estilo.mangas, detalles: newDress.estilo.detalles, tela: newDress.estilo.tela || null,
         para_alquiler: newDress.para_alquiler,
         para_venta: newDress.para_venta,
+        piezas: newDress.piezas,
         clasificacion_id: Number(newDress.clasificacion_id),
         sede_principal_id: newDress.sede_actual_id,
         sede_actual_id: newDress.sede_actual_id,
@@ -227,7 +231,8 @@ export default function InventoryPage() {
         sede_actual_id: '',
         para_alquiler: true,
         para_venta: false,
-        estilo: estiloVacio()
+        estilo: estiloVacio(),
+        piezas: null
       });
       loadData();
     } catch (err: any) {
@@ -293,7 +298,7 @@ export default function InventoryPage() {
     try {
       const { data, error } = await todasLasFilas(() => supabase
         .from('vestidos')
-        .select('id, codigo, nombre, talla, color, sede_principal_id, sede_actual_id, estado, precio_sugerido, precio_venta, costo_compra, para_alquiler, para_venta, stock_total, clasificacion_id, categoria, archivado, archivado_at, motivo_archivo, qr_token, imagen_url, foto_frente, foto_espalda, foto_detalle, silueta, corpino, escote, mangas, detalles, tela')
+        .select('id, codigo, nombre, talla, color, sede_principal_id, sede_actual_id, estado, precio_sugerido, precio_venta, costo_compra, para_alquiler, para_venta, stock_total, clasificacion_id, categoria, archivado, archivado_at, motivo_archivo, qr_token, imagen_url, foto_frente, foto_espalda, foto_detalle, piezas, silueta, corpino, escote, mangas, detalles, tela')
         .order('codigo', { ascending: true }).order('id'));
       
       if (error) {
@@ -583,6 +588,7 @@ export default function InventoryPage() {
     if (!String(v.talla || '').trim()) n.push('Sin talla');
     if (!String(v.color || '').trim()) n.push('Sin color');
     if (!(v as {silueta?: unknown}).silueta) n.push('Sin estilo');
+    if ((v as {piezas?: unknown}).piezas == null) n.push('Sin piezas revisadas');
     if (!String(v.nombre || '').trim()) n.push('Sin nombre');
     if (!(Number(v.precio_sugerido) > 0)) n.push('Sin precio de alquiler');
     if (v.precio_venta == null) n.push('Sin precio de venta');
@@ -741,7 +747,7 @@ export default function InventoryPage() {
               <option value="">⚠️ Novedades: todas</option>
               <option value="any">Con alguna novedad</option>
               <option value="ficha">Ficha incompleta (no se puede contratar)</option>
-              {['Sin clasificación','Código inválido','Sin sede','Sin talla','Sin color','Sin estilo','Sin nombre','Sin precio de alquiler','Sin precio de venta','Sin fotos','Faltan fotos'].map(n => <option key={n} value={n}>{n}</option>)}
+              {['Sin clasificación','Código inválido','Sin sede','Sin talla','Sin color','Sin estilo','Sin piezas revisadas','Sin nombre','Sin precio de alquiler','Sin precio de venta','Sin fotos','Faltan fotos'].map(n => <option key={n} value={n}>{n}</option>)}
             </select>
           </div>}
           <div className="w-full md:w-auto">
@@ -902,6 +908,7 @@ export default function InventoryPage() {
                     />
                   </div>
                   <EstiloVestido value={newDress.estilo} onChange={estilo => setNewDress({...newDress, estilo})} input="w-full px-4 py-3 bg-gray-50 border border-gray-100 rounded-xl focus:ring-2 focus:ring-rose-200 font-bold text-gray-700 outline-none" label="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1" />
+                  <PiezasVestido value={newDress.piezas} onChange={piezas => setNewDress({...newDress, piezas})} label="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1" />
                   <div className="space-y-1 col-span-full">
                     <span className="text-[10px] font-black text-gray-400 uppercase tracking-widest ml-1">Disponible para *</span>
                     <div className="flex gap-4 px-1 py-2 text-sm font-bold text-gray-700">
@@ -1711,10 +1718,11 @@ function FixList({ items }: { items: string[] }) {
   return <div role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-700 space-y-1"><p className="font-black uppercase tracking-widest text-[10px]">Para guardar, corrige:</p><ul className="list-disc ml-4 space-y-0.5">{items.map(t => <li key={t}>{t}</li>)}</ul></div>;
 }
 
-type EditableDress = { id: number; codigo: string; nombre: string | null; clasificacion_id: number | null; talla: string | null; color: string | null; precio_sugerido: number | null; precio_venta?: number | null; para_alquiler?: boolean | null; para_venta?: boolean | null };
+type EditableDress = { piezas?: unknown; id: number; codigo: string; nombre: string | null; clasificacion_id: number | null; talla: string | null; color: string | null; precio_sugerido: number | null; precio_venta?: number | null; para_alquiler?: boolean | null; para_venta?: boolean | null };
 /** Edit every data field of an existing dress (same rules as a new one; sede and estado keep their own flows). */
 function EditDressModal({ dress, clasificaciones, onClose, onSaved }: { dress: EditableDress; clasificaciones: { id: number; nombre: string; activo: boolean }[]; onClose: () => void; onSaved: () => void }) {
   const [f, setF] = useState({ codigo: dress.codigo.trim(), clasificacion_id: dress.clasificacion_id ? String(dress.clasificacion_id) : '', nombre: dress.nombre || '', talla: dress.talla || '', color: dress.color || '', precio: dress.precio_sugerido ? String(dress.precio_sugerido) : '', precio_venta: dress.precio_venta ? String(dress.precio_venta) : '', sede_actual_id: 'x', para_alquiler: dress.para_alquiler !== false, para_venta: !!dress.para_venta , estilo: estiloDe(dress as never) });
+  const [piezas, setPiezas] = useState<Pieza[] | null>(() => piezasDe(dress.piezas));
   const [saving, setSaving] = useState(false);
   // An old code with a format no longer allowed does not block editing other data (only a new code must follow the rule).
   const faltan = dressMissing(f).filter(m => !(m.startsWith('Código: debe') && f.codigo === dress.codigo.trim()));
@@ -1735,6 +1743,7 @@ function EditDressModal({ dress, clasificaciones, onClose, onSaved }: { dress: E
     { const o = estiloDe(dress as never); for (const k of ['silueta', 'corpino', 'escote', 'mangas'] as const) if (f.estilo[k] !== o[k]) changes[k] = f.estilo[k];
       if (f.estilo.tela !== o.tela) changes.tela = f.estilo.tela || null;
       if (f.estilo.detalles.join('|') !== o.detalles.join('|')) changes.detalles = f.estilo.detalles; }
+    if (JSON.stringify(piezas) !== JSON.stringify(piezasDe(dress.piezas))) changes.piezas = piezas;
     if (!Object.keys(changes).length) { setSaving(false); onClose(); return; }
     const { error } = await supabase.from('vestidos').update(changes).eq('id', dress.id);
     setSaving(false);
@@ -1756,6 +1765,7 @@ function EditDressModal({ dress, clasificaciones, onClose, onSaved }: { dress: E
         <label className={label}>4. Talla *<input className={input} value={f.talla} onChange={(e) => setF({ ...f, talla: e.target.value.toUpperCase() })} /></label>
         <label className={label}>5. Color *<input className={input} value={f.color} onChange={(e) => setF({ ...f, color: e.target.value.toUpperCase() })} /></label>
         <EstiloVestido value={f.estilo} onChange={estilo => setF({ ...f, estilo })} input={input} label={label} />
+        <PiezasVestido value={piezas} onChange={setPiezas} label={label} />
         <div className={`${label} col-span-3`}>Disponible para *<div className="flex gap-4 py-2 text-sm font-bold text-gray-700 normal-case tracking-normal"><label className="flex items-center gap-2"><input type="checkbox" checked={f.para_alquiler} onChange={(e) => setF({ ...f, para_alquiler: e.target.checked })} /> Alquiler</label><label className="flex items-center gap-2"><input type="checkbox" checked={f.para_venta} onChange={(e) => setF({ ...f, para_venta: e.target.checked })} /> Venta</label></div></div>
         <label className={label}>6. Precio de alquiler {f.para_alquiler ? '*' : '(opcional)'}<input type="text" inputMode="numeric" className={input} value={miles(f.precio)} onChange={(e) => setF({ ...f, precio: soloDigitos(e.target.value) })} /></label>
         <label className={label}>Precio de venta {f.para_venta ? '*' : 'sugerido'}<input type="text" inputMode="numeric" placeholder="Opcional" className={input} value={miles(f.precio_venta)} onChange={(e) => setF({ ...f, precio_venta: soloDigitos(e.target.value) })} /></label>

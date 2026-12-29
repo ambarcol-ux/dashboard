@@ -414,6 +414,7 @@ const MANUAL_DATA = [
         '**Paso 4 · Comprobante del depósito:** en **Comprobante del depósito para esta entrega** sube el soporte del depósito ya recibido y elige el **Método del depósito**. No suma dinero otra vez.',
         '**Paso 5 · Tipo de entrega:** si el contrato tiene Pre-XV, elige **PRE-XV (Sesión)**, **EVENTO PRINCIPAL** o la entrega **Conjunta**.',
         '**Paso 6 · Asesora:** elige la **Asesora Responsable**.',
+        '**Paso 6b · Piezas del vestido:** en **🧩 Piezas que deben salir con el vestido** marca cada pieza (mangas, moño, guantes, collar…) mientras la empacas. Si una no va, escribe por qué. Sin esto **Sellar Acta** sale bloqueado. Si el vestido no tiene sus piezas registradas, regístralas primero en **Inventario › Editar vestido**.',
         '**Paso 7 · Estado del vestido:** en **Estado Físico y Accesorios** describe cómo sale el vestido y qué accesorios lleva.',
         '**Paso 8 · Fotos:** sube al menos una foto del vestido (máximo 5) en **Evidencias Fotográficas**.',
         '**Paso 9 · Guardar:** toca **Sellar Acta y Generar Firma**. El contrato pasa a **En Evento**.',
@@ -421,6 +422,7 @@ const MANUAL_DATA = [
       ] },
       { type: 'steps', title: '📥 Recibir el vestido (Registrar Devolución)', items: [
         '**Paso 1 · Abrir:** en la pestaña **En Evento**, toca **Gestionar** 👉 **Registrar Devolución**. Se abre **Control de Calidad e Inventario**.',
+        '**Paso 1a · Piezas que volvieron:** en **🧩 Piezas que deben volver con el vestido** marca cada pieza que llegó. Si falta una, escribe qué pasó: queda en el contrato y en **Depósitos › Devolver depósito** el descuento sale propuesto con su valor de reposición.',
         '**Paso 1b · Fecha real de regreso:** deja hoy si el vestido acaba de llegar. Si volvió otro día y no se registró (sale en **Vestidos fuera de tienda**), elige el día en que realmente llegó: la mora y el historial se calculan con esa fecha. En ese caso escribe en **Observación** qué pasó (obligatoria si la fecha no es hoy); queda en el historial del contrato.',
         '**Paso 2 · Mora:** si volvió tarde, aparece **Mora detectada** con la multa. Toca **💰 Cargar Multa al Saldo** para sumarla al contrato.',
         '**Paso 3 · Destino:** elige **Lavandería** (bloqueo de 2 días) o **Sastrería** (reparación).',
