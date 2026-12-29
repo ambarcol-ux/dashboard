@@ -1191,25 +1191,38 @@ const MANUAL_DATA = [
         '**Paso 5 · Ver condiciones:** toca **Condiciones** para leer los documentos del proveedor antes de ofrecerlo.'
       ] },
       { type: 'steps', title: '📝 Asignar un proveedor a un contrato', items: [
-        '**Paso 1 · Abrir el contrato:** busca el contrato y ubica el bloque **Proveedores del contrato**.',
+        '**Paso 1 · Abrir el contrato:** busca el contrato y ubica el bloque **Proveedores del contrato**. Si el servicio se facturó en el contrato, ya aparece **«Por asignar»** con lo que quedó apartado en el bolsillo: toca **Asignar proveedor** en esa tarjeta.',
         '**Paso 2 · Servicio:** en **Servicio** elige el tipo de servicio.',
         '**Paso 3 · Tarifa:** en **Proveedor y tarifa** elige el proveedor; revisa el **Precio al cliente** y, si quieres, toca **Ver condiciones del proveedor**.',
         '**Paso 4 · Fecha y hora:** escribe la **Fecha** y la **Hora** del servicio.',
         '**Paso 5 · Lugar:** en **Lugar y notas para el proveedor** escribe la dirección o punto de encuentro.',
         '**Paso 6 · Asignar:** toca **Asignar proveedor**. Los valores se copian de la tarifa.',
-        '**Paso 7 · Cerrar el servicio:** cuando el proveedor cumpla, toca **Marcar realizado** (o **Cancelar** si no se hizo).'
+        '**Paso 7 · Cerrar el servicio:** cuando el proveedor cumpla, toca **Marcar realizado** (o **Cancelar** si no se hizo). Si nadie lo marca, el ERP lo marca solo al día siguiente de la fecha del servicio.'
       ] },
       { type: 'steps', title: '📝 Crear un proveedor y sus tarifas (administración)', items: [
         '**Paso 1 · Nuevo:** en **GESTIÓN DE PROVEEDORES**, pestaña **Proveedores**, toca **Nuevo proveedor**.',
         '**Paso 2 · Datos básicos:** revisa el **Código** (sale solo), elige el **Tipo de servicio** y escribe el **Nombre**, **Celular** (10 dígitos) y **Correo**.',
         '**Paso 3 · Sedes:** marca las **Sedes donde trabaja** y toca **Crear proveedor**. Se abre su ficha.',
-        '**Paso 4 · Pestaña Datos:** completa **Cédula o NIT**, **Banco**, **Tipo de cuenta o llave** y el número; toca **Guardar datos**.',
+        '**Paso 4 · Pestaña Datos:** completa **Correo**, **Cédula o NIT**, **Banco**, **Tipo de cuenta o llave** y el número; en **Cuenta de cobro** elige **Semanal** (corte viernes 12:00 m) o **Se le paga el mismo día**, y en **¿Expide factura electrónica?** marca Sí si es empresa o persona que factura. Toca **Guardar datos**. Sin correo, documento y cuenta bancaria su cuenta de cobro no se puede enviar.',
         '**Paso 5 · Pestaña Tarifas:** toca **Nueva tarifa**, elige **Sede** y **Servicio** y escribe la **Descripción del paquete**.',
         '**Paso 6 · Valores:** escribe el **Valor a empresa (se le paga al proveedor)**, el **Valor al cliente** y, si aplica, el **Adicional obligatorio** con su detalle o el **Adicional opcional**.',
         '**Paso 7 · Guardar:** toca **Guardar tarifa**. Revisa la columna **Margen**: si sale «⚠ Precio menor que el costo», corrige.',
         '**Paso 8 · Cambiar precio:** para subir o bajar un valor usa **Cambiar precio** (no edites la tarifa vieja); para quitarla usa **Desactivar**.',
         '**Paso 9 · Documentos:** en la pestaña **Documentos** elige **Tipo**, escribe el **Título**, la **Visibilidad**, el **Vence el (opcional)**, adjunta el archivo y toca **Subir documento**.',
         '**Paso 10 · Acceso al portal (opcional):** con el correo guardado, toca **Crear usuario** y comparte el usuario y la contraseña temporal con el proveedor.'
+      ] },
+      { type: 'steps', title: '📝 Cuentas de cobro semanales (contadora y franquiciado)', items: [
+        '**Cómo se arma:** el **viernes a las 12:00 m** el ERP cierra el corte y arma la cuenta de cobro de cada proveedor de corte semanal, por sede, con los servicios y arreglos realizados en la semana. Lo que se cumpla después de las 12:00 m queda para la semana siguiente. A quien revisa le llega un correo.',
+        '**Quién revisa y paga:** la **contadora** las sedes propias y el **franquiciado** la suya (Pereira). Cada uno ve solo las cuentas que le tocan; las demás salen como «La revisa y paga…».',
+        '**Paso 1 · Abrir:** entra a **SALIDAS DE DINERO › Proveedores**, bloque **Cuentas de cobro**, pestaña **Por revisar**.',
+        '**Paso 2 · Revisar:** toca **Ver detalle** y mira los servicios, el neto y los chequeos de **Correo**, **Documento** y **Cuenta bancaria**. Si falta un dato, complétalo en la ficha del proveedor.',
+        '**Paso 3 · Enviar:** toca **Enviar al proveedor** lo más pronto posible. Le llega al correo su cuenta ya armada para revisar y firmar desde el celular.',
+        '**Paso 4 · Si algo está mal:** toca **Devolver a la sede** y escribe qué corregir. A la líder le llega el aviso; cuando corrige el servicio o el arreglo, el ERP arma la cuenta de nuevo en minutos. Si el proveedor toca «No estoy de acuerdo», su observación sale en **Por revisar**.',
+        '**Paso 5 · Firmada:** cuando firma, pasa a **Firmadas · por pagar** con su **PDF firmado** y su planilla **PILA** si la adjuntó. El sábado a las 9:00 a. m. el ERP le recuerda al que no ha firmado y avisa a la líder.',
+        '**Paso 6 · Pagar el sábado:** marca las cuentas, escribe la **Fecha del pago** y el **Medio**, adjunta el comprobante (sirve uno para todo el lote) y toca **Aprobar y pagar**. Al proveedor le llega el aviso de pago.',
+        '**Paso 7 · Siigo:** cada pago queda en **Pagos registrados**; envíalo con **Enviar a Siigo** como documento soporte (o con el número de factura si el proveedor factura electrónicamente).',
+        '**Bolsillo de proveedores:** arriba del bloque ves, por sede, la plata que ya es de los proveedores (por asignar, asignada y por pagar). Esa plata no se gasta.',
+        '**Datos de la empresa por sede:** en **Datos de la empresa por sede** escribe la **Razón social** y el **NIT** que salen en la cuenta, marca **Agente retenedor** si la sede practica retención en la fuente y revisa el **Correo de quien revisa**. Los porcentajes y la UVT están en Configuración › Parámetros.'
       ] },
       { type: 'steps', title: '📝 Pagar a un proveedor (administración)', items: [
         '**Paso 1 · Abrir:** entra a **SALIDAS DE DINERO › Proveedores** y filtra por **Sede** o **Proveedor** si quieres.',
@@ -1220,7 +1233,7 @@ const MANUAL_DATA = [
         '**Paso 6 · Guardar:** toca **Guardar pago**. Queda en **Pagos registrados**, donde puedes ver el **Comprobante** o **Enviar a Siigo**.',
         '**Paso 7 · Si te equivocaste:** toca **Anular** y escribe el motivo; los servicios vuelven a Pendiente.'
       ] },
-      { type: 'warning', title: '⚠️ ¡Ojo con esto!', content: '**El costo del proveedor y el margen son internos:** solo administración los ve; la asesora solo ve el precio al cliente. **Solo se pagan servicios marcados Realizado**, y cada pago es para un solo proveedor. Las asesoras solo ven proveedores con tarifas activas en la sede del contrato. **Un proveedor nunca se borra:** se marca Inactivo y deja de salir en el catálogo. Los documentos «Interno» solo los ve administración.' },
+      { type: 'warning', title: '⚠️ ¡Ojo con esto!', content: '**El costo del proveedor y el margen son internos:** solo administración los ve; la asesora solo ve el precio al cliente. **Solo se pagan servicios marcados Realizado**, y cada pago es para un solo proveedor. **Lo que ya está en una cuenta de cobro solo se paga desde Cuentas de cobro, cuando el proveedor la firma:** sin firma no hay pago. Las asesoras solo ven proveedores con tarifas activas en la sede del contrato. **Un proveedor nunca se borra:** se marca Inactivo y deja de salir en el catálogo. Los documentos «Interno» solo los ve administración.' },
       { type: 'example', title: '💡 Ejemplo práctico', content: 'Una clienta quiere sesión de fotos: abres el catálogo, filtras Fotografía en tu sede, le muestras el precio al cliente y en el contrato asignas el proveedor con fecha y lugar. Después de la sesión lo marcas Realizado y administración se lo paga con el comprobante.' }
     ]
   },

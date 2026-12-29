@@ -8,7 +8,7 @@ import {bogotaDateTime,bogotaInstant,errorText,serviceActions,sumMoney,type Cata
 import SupplierConditions from './SupplierConditions';
 
 const ACTION_LABEL={Confirmado:'Confirmar',Realizado:'Marcar realizado',Cancelado:'Cancelar'} as const;
-const STATE_STYLE:Record<string,string>={Asignado:'bg-sky-50 text-sky-700',Confirmado:'bg-indigo-50 text-indigo-700',Realizado:'bg-emerald-50 text-emerald-700',Cancelado:'bg-gray-100 text-gray-500 line-through'};
+const STATE_STYLE:Record<string,string>={'Por asignar':'bg-amber-50 text-amber-700',Asignado:'bg-sky-50 text-sky-700',Confirmado:'bg-indigo-50 text-indigo-700',Realizado:'bg-emerald-50 text-emerald-700',Cancelado:'bg-gray-100 text-gray-500 line-through'};
 
 /** "Proveedores del contrato": the advisor picks service → tariff → date and assigns; values are copied from the tariff. */
 export default function ContractSuppliers({contract}:{contract:{id:string;sede_id:string|null;fecha_evento?:string|null}}){
@@ -85,11 +85,12 @@ export default function ContractSuppliers({contract}:{contract:{id:string;sede_i
   <div className="space-y-2">
    {services.map(s=><div key={s.id} className="bg-gray-50 rounded-2xl p-4 border border-gray-100 text-sm">
     <div className="flex justify-between gap-2"><div><p className="font-black text-gray-900">{s.servicio} · {s.proveedor}</p>
-     <p className="text-xs text-gray-500">{bogotaDateTime(s.fecha_servicio)}{s.recurso?` · ${s.recurso}`:''}{s.notas?` · ${s.notas}`:''}</p>
-     <p className="text-xs text-gray-500">Cliente paga {money(s.valor_cliente)}{s.valor_empresa!==undefined?` · Costo ${money(s.valor_empresa)}`:''} · Pago al proveedor: {s.estado_pago}</p>
+     {s.estado==='Por asignar'?<p className="text-xs text-amber-700 font-bold">Facturado: confirma la disponibilidad del proveedor y asígnalo.{s.sin_tarifa?' La sede no tiene tarifa de este servicio: cárgala en Proveedores › Tarifas.':''}</p>
+      :<p className="text-xs text-gray-500">{bogotaDateTime(s.fecha_servicio)}{s.recurso?` · ${s.recurso}`:''}{s.notas?` · ${s.notas}`:''}</p>}
+     <p className="text-xs text-gray-500">Cliente paga {money(s.valor_cliente)}{s.valor_empresa!==undefined?` · ${s.estado==='Por asignar'?'Apartado en el bolsillo':'Costo'} ${money(s.valor_empresa)}`:''}{s.estado==='Por asignar'?'':` · Pago al proveedor: ${s.estado_pago}`}</p>
      {s.motivo_cancelacion&&<p className="text-xs text-gray-400">Cancelado: {s.motivo_cancelacion}</p>}</div>
      <span className={`h-fit px-2 py-0.5 rounded-full text-[10px] font-black ${STATE_STYLE[s.estado]||''}`}>{s.estado}</span></div>
-    {serviceActions(s.estado,s.estado_pago).length>0&&<div className="flex flex-wrap gap-2 mt-2">{serviceActions(s.estado,s.estado_pago).map(a=>
+    {(serviceActions(s.estado,s.estado_pago).length>0||s.estado==='Por asignar')&&<div className="flex flex-wrap gap-2 mt-2">{s.estado==='Por asignar'&&<button onClick={()=>{setServicio(s.servicio);setTarifa('');setOpen(true);}} className="px-2.5 py-1 rounded-lg text-[11px] font-black bg-violet-600 text-white">Asignar proveedor</button>}{serviceActions(s.estado,s.estado_pago).map(a=>
      <button key={a} onClick={()=>void change(s,a)} className={`px-2.5 py-1 rounded-lg text-[11px] font-black border ${a==='Cancelado'?'border-rose-200 text-rose-600':'border-gray-200 text-gray-700 bg-white'}`}>{ACTION_LABEL[a]}</button>)}</div>}
    </div>)}
    {!services.length&&<p className="text-xs font-bold text-gray-400">Sin proveedores asignados.</p>}

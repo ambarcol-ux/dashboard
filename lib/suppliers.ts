@@ -5,14 +5,15 @@ export const SUPPLIER_PAYMENT_METHODS=['Transferencia','Efectivo','Nequi','Davip
 export const SUPPLIER_FILE_TYPES:Record<string,string>={'application/pdf':'pdf','image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
 
 export type Supplier={id:string;codigo:string;nombre:string;tipo_servicio:string;celular:string|null;celular_2?:string|null;correo:string|null;documento?:string|null;
- banco?:string|null;tipo_cuenta?:string|null;numero_cuenta?:string|null;estado:'Activo'|'Inactivo';usuario_id?:string|null;notas?:string|null};
+ banco?:string|null;tipo_cuenta?:string|null;numero_cuenta?:string|null;estado:'Activo'|'Inactivo';usuario_id?:string|null;notas?:string|null;
+ corte?:'semanal'|'mismo_dia';factura_electronica?:boolean;declarante?:boolean|null};
 export type SupplierSummary=Pick<Supplier,'id'|'codigo'|'nombre'|'tipo_servicio'|'celular'|'correo'|'estado'>&{tiene_usuario:boolean;sedes:string[];servicios_mes:number;por_pagar:number};
 export type Tariff={id:string;codigo:string;proveedor_id:string;sede_id:string;servicio:string;descripcion:string;recurso:string|null;valor_empresa:number;valor_cliente:number;
  adicional_valor:number;adicional_detalle:string|null;adicional_opcional:string|null;vigente_desde:string;vigente_hasta:string|null;activa:boolean};
 export type CatalogItem={tarifa_id:string;codigo:string;servicio:string;descripcion:string;recurso:string|null;valor_cliente:number;adicional_opcional:string|null;
  proveedor_id:string;proveedor:string;celular:string|null;tiene_condiciones:boolean;valor_empresa?:number;adicional_valor?:number;adicional_detalle?:string|null};
 export type ContractService={id:string;servicio:string;descripcion:string;recurso:string|null;fecha_servicio:string;valor_cliente:number;estado:string;estado_pago:string;
- notas:string|null;proveedor_id:string;proveedor:string;celular:string|null;asignado_por:string|null;motivo_cancelacion:string|null;valor_empresa?:number;adicional_valor?:number};
+ notas:string|null;proveedor_id:string|null;proveedor:string;celular:string|null;asignado_por:string|null;motivo_cancelacion:string|null;valor_empresa?:number;adicional_valor?:number;sin_tarifa?:boolean};
 
 const cents=(v:unknown)=>Math.round(Number(v||0)*100);
 /** Margin is never stored: client price − cost to the company − mandatory extra. */

@@ -7,6 +7,7 @@ import {useSearchParams} from 'next/navigation';
 import {Banknote} from 'lucide-react';
 import SupplierShell,{openSupplierFile} from '@/components/suppliers/SupplierShell';
 import SiigoCompra from '@/components/SiigoCompra';
+import CuentasCobro from '@/components/suppliers/CuentasCobro';
 import {supabase} from '@/lib/supabase';
 import {money} from '@/lib/deposits';
 import {bogotaDay} from '@/lib/contract-calendar';
@@ -94,10 +95,11 @@ function Payments({admin}:{admin:boolean}){
   </div>
   {error&&<p role="alert" className={styles.error}>{error}</p>}
   {notice&&<p role="status" className={styles.notice}>{notice}</p>}
+  <CuentasCobro onPaid={()=>void load()}/>
   <div className={styles.grid2}>
    <section className={styles.card}>
     <h2>Servicios por pagar</h2>
-    <p>Solo se pagan servicios marcados como Realizados. Los demás aparecen para que sepas lo que viene.</p>
+    <p>Solo se pagan servicios marcados como Realizados. Los demás aparecen para que sepas lo que viene. Lo que ya está en una cuenta de cobro se paga desde «Cuentas de cobro», cuando el proveedor la firma; aquí se pagan los proveedores de pago el mismo día.</p>
     <div className={styles.tableScroll}><table className={styles.table}>
      <thead><tr><th></th><th>Proveedor</th><th>Servicio</th><th>Contrato</th><th>Valor</th><th>Estado</th></tr></thead>
      <tbody>{pending.map(p=><tr key={p.id} className={payable(p)?styles.clickable:''} onClick={()=>toggle(p)}>
