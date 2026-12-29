@@ -5,6 +5,7 @@ import {useCallback,useEffect,useMemo,useState} from 'react';
 import {Receipt} from 'lucide-react';
 import SupplierShell from '@/components/suppliers/SupplierShell';
 import SiigoGasto from '@/components/SiigoGasto';
+import SiigoCompra from '@/components/SiigoCompra';
 import EstadoResultados from '@/components/EstadoResultados';
 import DescargarReporte from '@/components/DescargarReporte';
 import {nombreArchivo,sumaColumna,type Reporte,type ReporteSoporte} from '@/lib/reporte-descarga';
@@ -70,6 +71,16 @@ export default function GastosPage(){
 function Gastos({tab,setFinanzasTop}:{tab:Tab;setFinanzasTop:(v:boolean)=>void}){
  const [desde,setDesde]=useState(()=>`${hoyBogota().slice(0,7)}-01`),[hasta,setHasta]=useState(hoyBogota),[filtro,setFiltro]=useState('todas');
  const [siigoG,setSiigoG]=useState<Record<string,{tipo:string;estado:string;numero:string|null;error:string|null}>>({});
+ // Siigo from this panel (contadora's request, 29/12/2026): each expense's cash outflow and its Siigo purchase, the same as Cierres de caja.
+ type MovG={id:string;origen_id:string;sede_id:string;valor:number;descripcion:string|null;categoria:string|null};
+ type CompraG={estado:string;numero:string|null;error:string|null;datos?:Record<string,unknown>};
+ const [movG,setMovG]=useState<Record<string,MovG>>({}),[compraG,setCompraG]=useState<Record<string,CompraG>>({}),[siigoAbrir,setSiigoAbrir]=useState<{mov:MovG;beneficiario:string|null}|null>(null);
+ const cargarSiigo=async(ids:string[])=>{
+  const {data:ms}=await supabase.rpc('gastos_movimientos_caja',{p_ids:ids});
+  const map:Record<string,MovG>={};for(const m of (ms||[]) as MovG[])if(!map[m.origen_id])map[m.origen_id]=m;setMovG(map);
+  const mids=Object.values(map).map(m=>m.id);if(mids.length){const {data:c}=await supabase.rpc('siigo_compras_estado',{p_ids:mids});setCompraG((c||{}) as Record<string,CompraG>);}else setCompraG({});
+  return map;
+ };
  const [gastos,setGastos]=useState<Gasto[]|null>(null),[movs,setMovs]=useState<Mov[]>([]),[deudas,setDeudas]=useState<Deuda[]>([]),[finanzas,setFinanzas]=useState(false);
  const [sedes,setSedes]=useState<Sede[]>([]),[cuentas,setCuentas]=useState<CashAccount[]>([]),[error,setError]=useState('');
  const [editar,setEditar]=useState<Gasto|null>(null);
@@ -83,7 +94,7 @@ function Gastos({tab,setFinanzasTop}:{tab:Tab;setFinanzasTop:(v:boolean)=>void})
   setSocios((ps as Socios|null)||null);
   if(e)setError(e.message);else{setError('');setGastos((g||[]) as Gasto[]);
    // What each expense already has in Siigo (Configuración › Facturación por sede).
-   const ids=((g||[]) as Gasto[]).map(x=>x.id);if(ids.length){const {data:sg}=await supabase.rpc('siigo_gastos_registrados',{p_ids:ids});setSiigoG((sg||{}) as typeof siigoG);}}
+   const ids=((g||[]) as Gasto[]).map(x=>x.id);if(ids.length){const {data:sg}=await supabase.rpc('siigo_gastos_registrados',{p_ids:ids});setSiigoG((sg||{}) as typeof siigoG);void cargarSiigo(ids);}}
   setSedes((s||[]) as Sede[]);setCuentas((Array.isArray(k)?k:[]) as CashAccount[]);
   setFinanzas(!em);if(!em&&m){const x=m as {movimientos:Mov[];deudas:Deuda[]};setMovs(x.movimientos||[]);setDeudas(x.deudas||[]);}
  },[desde,hasta]);
@@ -149,7 +160,9 @@ function Gastos({tab,setFinanzasTop}:{tab:Tab;setFinanzasTop:(v:boolean)=>void})
       <p className="text-xs text-gray-500">{g.descripcion}{g.beneficiario?` · ${g.beneficiario}`:''} · {g.medio}{g.cuenta?` · ${g.cuenta}`:''}{g.registrado_por?` · por ${g.registrado_por}`:''}{g.anulado&&g.motivo_anulacion?` · anulado: ${g.motivo_anulacion}`:''}</p></div>
      <div className="flex flex-wrap gap-2"><button type="button" onClick={()=>void verComprobante(g.comprobante_path)} className="px-3 py-1.5 rounded-xl border text-xs font-black text-gray-600">Comprobante</button>
       {(g.comprobantes_extra||[]).map((c,i)=><button key={c} type="button" onClick={()=>void verComprobante(c)} className="px-3 py-1.5 rounded-xl border text-xs font-black text-gray-600">Comprobante {i+2}</button>)}
-      {!g.anulado&&<SiigoGasto gastoId={g.id} beneficiario={g.beneficiario} estado={siigoG[g.id]} onDone={()=>void load()}/>}
+      {!g.anulado&&(siigoG[g.id]||!movG[g.id]?<SiigoGasto gastoId={g.id} beneficiario={g.beneficiario} estado={siigoG[g.id]} onDone={()=>void load()}/>
+       :(()=>{const c=compraG[movG[g.id].id];return c?.estado==='enviado'?<span title={c.error||''} className="px-3 py-1.5 rounded-xl text-xs font-black bg-emerald-50 text-emerald-700">Siigo: enviado{c.numero?` ${c.numero}`:''}</span>
+        :<button type="button" title={c?.error||(c?'Guardado para Siigo: se envía al cerrar la caja del día. Puedes corregirlo.':'Elige compra o documento soporte, la cuenta y la forma de pago.')} onClick={()=>setSiigoAbrir({mov:movG[g.id],beneficiario:g.beneficiario})} className={`px-3 py-1.5 rounded-xl border text-xs font-black ${c?.estado==='error'?'text-rose-700 border-rose-200':c?'text-amber-700':'text-indigo-700'}`}>{c?.estado==='error'?'Siigo: corregir error':c?'Siigo: guardado · corregir':'Enviar a Siigo'}</button>;})())}
       {!g.anulado&&g.puede_editar&&<button type="button" onClick={()=>setEditar(g)} className="px-3 py-1.5 rounded-xl border text-xs font-black text-blue-700">Editar</button>}
       {!g.anulado&&<button type="button" onClick={()=>void anular('gastos_anular',g.id)} className="px-3 py-1.5 rounded-xl border text-xs font-black text-red-600">Anular</button>}</div></div>)}
    </div></>}
@@ -174,7 +187,10 @@ function Gastos({tab,setFinanzasTop}:{tab:Tab;setFinanzasTop:(v:boolean)=>void})
   {saldoSedes&&<FormSaldoSedes sedes={sedes} onClose={()=>setSaldoSedes(false)} onDone={()=>{setSaldoSedes(false);void load();}}/>}
   {nuevoSocio&&<FormSocio modo={nuevoSocio} sedes={sedes} cuentas={cuentas} onClose={()=>setNuevoSocio(null)} onDone={()=>{setNuevoSocio(null);void load();}}/>}
   {editar&&<FormEditarGasto g={editar} sedes={sedes} cuentas={cuentas} enSiigo={!!siigoG[editar.id]&&siigoG[editar.id].estado!=='anulado'} onClose={()=>setEditar(null)} onDone={()=>{setEditar(null);void load();}}/>}
-  {(nuevo||!!pagoFijo)&&<FormGasto sedes={sedes} cuentas={cuentas} finanzas={finanzas} pagoFijo={pagoFijo} onClose={()=>{setNuevo(false);setPagoFijo(null);}} onDone={()=>{setNuevo(false);setPagoFijo(null);void load();}}/>}
+  {(nuevo||!!pagoFijo)&&<FormGasto sedes={sedes} cuentas={cuentas} finanzas={finanzas} pagoFijo={pagoFijo} onClose={()=>{setNuevo(false);setPagoFijo(null);}} onDone={async(gid?:string,beneficiario?:string|null)=>{setNuevo(false);setPagoFijo(null);void load();
+   // Right after registering, the Siigo data is asked in the same flow (contadora's request): no second trip to send it.
+   if(gid){const map=await cargarSiigo([gid]);if(map[gid])setSiigoAbrir({mov:map[gid],beneficiario:beneficiario||null});}}}/>}
+  {siigoAbrir&&<SiigoCompra movimiento={siigoAbrir.mov} proveedor={{nombre:siigoAbrir.beneficiario}} existente={(compraG[siigoAbrir.mov.id]?.datos||null) as never} onClose={()=>setSiigoAbrir(null)} onDone={m=>{setSiigoAbrir(null);window.alert(m);void load();}}/>}
   {nuevoMov&&<FormMovimiento cuentas={cuentas} onClose={()=>setNuevoMov(false)} onDone={()=>{setNuevoMov(false);void load();}}/>}
  </div>;
 }
@@ -189,7 +205,7 @@ function Modal({titulo,children,onClose}:{titulo:string;children:React.ReactNode
 
 type PagoFijoPrefill={id:string;sede_id:string;categoria:string;valor:string;beneficiario:string;descripcion:string};
 const FRECUENCIAS:[string,string][]=[['mensual','Mensual'],['bimestral','Cada 2 meses'],['trimestral','Cada 3 meses'],['semestral','Cada 6 meses'],['anual','Anual']];
-function FormGasto({sedes,cuentas,finanzas,onClose,onDone,pagoFijo}:{sedes:Sede[];cuentas:CashAccount[];finanzas:boolean;onClose:()=>void;onDone:()=>void;pagoFijo?:PagoFijoPrefill|null}){
+function FormGasto({sedes,cuentas,finanzas,onClose,onDone,pagoFijo}:{sedes:Sede[];cuentas:CashAccount[];finanzas:boolean;onClose:()=>void;onDone:(gid?:string,beneficiario?:string|null)=>void;pagoFijo?:PagoFijoPrefill|null}){
  const [f,setF]=useState({clase:'gasto',sede_id:pagoFijo?.sede_id||(sedes.length===1&&!finanzas?sedes[0].id:''),categoria:pagoFijo?.categoria||CATEGORIAS[0],fecha:hoyBogota(),valor:pagoFijo?.valor?String(Math.round(Number(pagoFijo.valor))):'',medio:'Transferencia',cuenta_id:'',beneficiario:pagoFijo?.beneficiario||'',descripcion:pagoFijo?.descripcion||''});
  // Shared among stores (owner's order, 22/12/2026): the paying store keeps the expense, the others owe it their part in Entre sedes.
  const [compartido,setCompartido]=useState(false),[reparto,setReparto]=useState<Record<string,string>>({}),[fijo,setFijo]=useState('');
@@ -216,7 +232,7 @@ function FormGasto({sedes,cuentas,finanzas,onClose,onDone,pagoFijo}:{sedes:Sede[
    if(e)throw e;let pf='';
    if(pagoFijo){const {error:ev}=await supabase.rpc('pagos_fijos_vincular',{p_cuota:pagoFijo.id,p_gasto:gid});pf=ev?`El gasto quedó registrado, pero no se pudo marcar el pago fijo: ${ev.message}`:'Pago fijo marcado como pagado con este gasto.';}
    else if(!fijo)pf=await ofrecerPagoFijo({gasto:gid as string});
-   else pf='Gasto fijo creado en Pagos fijos: este mes queda pagado y los próximos vencimientos aparecen en el calendario.';if(pf)window.alert(pf);setBusy(false);onDone();return true;
+   else pf='Gasto fijo creado en Pagos fijos: este mes queda pagado y los próximos vencimientos aparecen en el calendario.';if(pf)window.alert(pf);setBusy(false);onDone(gid as string,f.beneficiario||null);return true;
   }catch(e){const m=motivo(e,'No se pudo registrar el gasto.');setError(m);setCerrado(/ya está cerrada/i.test(m));}
   setBusy(false);return false;
  };
