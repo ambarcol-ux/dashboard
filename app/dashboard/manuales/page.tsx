@@ -869,6 +869,7 @@ const MANUAL_DATA = [
         '**Paso 3 · Motivo:** escribe el **Motivo del cambio (obligatorio)** y toca **Guardar cambio**.',
         '**Paso 4 · Varios sin cuenta:** en **¿Dónde quedó el dinero de este día?**, si hay movimientos «Sin cuenta», toca **Asignar cuenta a todos los movimientos sin cuenta**, elige la cuenta, escribe el motivo y toca **Asignar cuenta**.',
         '**Paso 5 · Anular:** toca **Anular** y escribe el motivo (mínimo 5 letras). El movimiento queda tachado con su motivo; no se borra.',
+        '**Paso 5b · Revertir una anulación:** si se anuló por error, en el movimiento tachado toca **Revertir anulación** y escribe por qué (líder o administración, con la caja de ese día abierta). Vuelve a contar en la caja y, si era un abono, vuelve a sumar al contrato. Si el pago del contrato también se anuló, regístralo de nuevo como abono.',
         '**Paso 6 · Día cerrado:** para cambiar algo de un día cerrado, toca **Reabrir caja de este día** y escribe el motivo (mínimo 5 letras). El cierre anterior queda guardado en el historial.'
       ] },
       { type: 'steps', title: '🛠️ Casos frecuentes que la sede corrige sola (sin pedir ayuda)', items: [
