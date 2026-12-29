@@ -471,9 +471,12 @@ export async function sendJob(db:SupabaseClient,c:SiigoCred,j:Job):Promise<Sent>
   const fe=String(d.factura_numero||''),pf=/^([A-Za-z0-9]*?)-?(\d+)$/.exec(fe.replace(/\s+/g,''));
   // El documento soporte (DS) va a /v1/purchase-support-documents (Siigo, 29/12/2026): /v1/purchases solo recibe compras (FC) y rechaza el
   // tipo DS con «document.id inválido». La factura del proveedor (provider_invoice) es solo de la compra.
-  const r=await siigo(c,fc?'/v1/purchases':'/v1/purchase-support-documents',{method:'POST',body:{document:documento,date:fecha(d.fecha),supplier:{identification:id,branch_office:0},
+  // El documento soporte es electrónico (DIAN): Siigo no deja emitirlo con fecha atrasada («invalid_date»). Se emite con la fecha de envío y la
+  // fecha real del gasto queda en las observaciones.
+  const hoy=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Bogota'}).format(new Date()),fechaDoc=fc||String(d.fecha)>=hoy?fecha(d.fecha):fecha(hoy);
+  const r=await siigo(c,fc?'/v1/purchases':'/v1/purchase-support-documents',{method:'POST',body:{document:documento,date:fechaDoc,supplier:{identification:id,branch_office:0},
    ...(fc?{provider_invoice:{prefix:pf?.[1]||'FE',number:pf?pf[2]:fe.replace(/\D/g,'')||fe}}:{}),items,
-   payments:[{id:Number(d.forma_pago),value:Number(d.total),due_date:fecha(d.fecha)}],observations:`${d.descripcion||d.categoria||'Gasto de caja'} · ERP Ámbar`.slice(0,500)}});
+   payments:[{id:Number(d.forma_pago),value:Number(d.total),due_date:fechaDoc}],observations:`${d.descripcion||d.categoria||'Gasto de caja'} · ERP Ámbar${!fc&&String(d.fecha)<hoy?` · gasto del ${String(d.fecha).split('-').reverse().join('/')}`:''}`.slice(0,500)}});
   // Accounts typed by code that Siigo accepted join the store's catalog.
   const nuevas=((d.items||[]) as Value[]).filter(it=>it.tipo==='Account'&&it.nueva).map(it=>({codigo:String(it.codigo),nombre:String(it.descripcion||'')}));
   if(nuevas.length)await db.rpc('siigo_cuentas_agregar_servidor',{p_sede:j.sede_id,p_cuentas:nuevas});
