@@ -116,7 +116,8 @@ function SupplierFile({id,admin}:{id:string;admin:boolean}){
 
 function DataTab({supplier,sedes,mySedes,onDone,onError}:{supplier:Supplier;sedes:Sede[];mySedes:string[];onDone:(m:string)=>void;onError:(m:string)=>void}){
  const [f,setF]=useState({nombre:supplier.nombre,tipo_servicio:supplier.tipo_servicio,celular:supplier.celular||'',celular_2:supplier.celular_2||'',correo:supplier.correo||'',documento:supplier.documento||'',
-  banco:supplier.banco||'',tipo_cuenta:supplier.tipo_cuenta||'',numero_cuenta:supplier.numero_cuenta||'',estado:supplier.estado,notas:supplier.notas||''});
+  banco:supplier.banco||'',tipo_cuenta:supplier.tipo_cuenta||'',numero_cuenta:supplier.numero_cuenta||'',estado:supplier.estado,notas:supplier.notas||'',
+  corte:supplier.corte||'semanal',factura_electronica:supplier.factura_electronica?'si':'no'});
  const [selected,setSelected]=useState(mySedes),[busy,setBusy]=useState(false);
  const cuentaObligatoria=useFieldRequired('cuenta_proveedor','cuenta');
  const set=(k:keyof typeof f)=>(e:{target:{value:string}})=>setF({...f,[k]:e.target.value});
@@ -130,7 +131,8 @@ function DataTab({supplier,sedes,mySedes,onDone,onError}:{supplier:Supplier;sede
   const badKey=f.numero_cuenta.trim()?keyError(f.tipo_cuenta,f.numero_cuenta):null;if(badKey)return onError(badKey);
   setBusy(true);
   const {error}=await supabase.from('proveedores').update({nombre:f.nombre.trim(),tipo_servicio:f.tipo_servicio,celular,celular_2,correo:f.correo.trim()||null,documento:f.documento.trim()||null,
-   banco:f.banco.trim()||null,tipo_cuenta:f.tipo_cuenta.trim()||null,numero_cuenta:f.numero_cuenta.trim()||null,estado:f.estado,notas:f.notas.trim()||null}).eq('id',supplier.id);
+   banco:f.banco.trim()||null,tipo_cuenta:f.tipo_cuenta.trim()||null,numero_cuenta:f.numero_cuenta.trim()||null,estado:f.estado,notas:f.notas.trim()||null,
+   corte:f.corte,factura_electronica:f.factura_electronica==='si'}).eq('id',supplier.id);
   const sedesResult=error?null:await supabase.rpc('guardar_sedes_proveedor',{p_proveedor:supplier.id,p_sedes:elegidas});
   setBusy(false);
   if(error||sedesResult?.error)return onError((error||sedesResult?.error)!.message);
@@ -145,6 +147,9 @@ function DataTab({supplier,sedes,mySedes,onDone,onError}:{supplier:Supplier;sede
   <div className={styles.row}><label>{accountLabel(f.tipo_cuenta)}<input value={f.numero_cuenta} onChange={set('numero_cuenta')}/></label>
    <label>Estado<select value={f.estado} onChange={set('estado')}><option>Activo</option><option>Inactivo</option></select></label></div>
   <div><p className={styles.help}>Sedes donde trabaja</p><div className={styles.actions}>{sedes.map(s=><label key={s.id} className={styles.check}><input type="checkbox" checked={selected.includes(s.id)} onChange={e=>setSelected(e.target.checked?[...selected,s.id]:selected.filter(x=>x!==s.id))}/>{s.nombre}</label>)}</div></div>
+  <div className={styles.row}><label>Cuenta de cobro<select value={f.corte} onChange={set('corte')}><option value="semanal">Semanal: corte viernes 12:00 m, se paga el sábado</option><option value="mismo_dia">Se le paga el mismo día del servicio (sin cuenta semanal)</option></select></label>
+   <label>¿Expide factura electrónica?<select value={f.factura_electronica} onChange={set('factura_electronica')}><option value="no">No: firma la cuenta de cobro (documento soporte)</option><option value="si">Sí: envía su factura electrónica</option></select></label></div>
+  <p className={styles.help}>La cuenta de cobro llega al correo de arriba. Sin correo, cédula o NIT y cuenta bancaria no se puede enviar.</p>
   <label>Notas<textarea rows={3} value={f.notas} onChange={set('notas')}/></label>
   <p className={styles.help}>Un proveedor nunca se borra: se marca Inactivo y deja de aparecer en el catálogo.</p>
   <div className={styles.actions}><button className={`${styles.button} ${styles.primary}`} onClick={save} disabled={busy}>{busy?'Guardando…':'Guardar datos'}</button></div>
