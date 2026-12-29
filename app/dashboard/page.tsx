@@ -198,7 +198,8 @@ export default function DashboardPage() {
     detalles_danos: '',
     dias_estimados: 2,
     // Real day the dress came back (owner's order 29/12/2026): a store recording a late return sets it, so late days and history match reality.
-    fecha_regreso: new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' })
+    fecha_regreso: new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' }),
+    observacion: ''
   });
   const [triageFotos, setTriageFotos] = useState<File[]>([]);
   const [triageVideo, setTriageVideo] = useState<File | null>(null);
@@ -1078,7 +1079,8 @@ export default function DashboardPage() {
       tipo: 'Lavandería',
       detalles_danos: '',
       dias_estimados: 2,
-      fecha_regreso: new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' })
+      fecha_regreso: new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' }),
+      observacion: ''
     });
     setTriageModalOpen(true);
   };
@@ -1100,6 +1102,10 @@ export default function DashboardPage() {
     const salida = String(triageContract.fecha_entrega_envio || '').slice(0, 10);
     if (!triageForm.fecha_regreso || triageForm.fecha_regreso > hoyCo || (salida && triageForm.fecha_regreso < salida)) {
       toast.error(`La fecha real de regreso debe estar entre la salida${salida ? ` (${salida})` : ''} y hoy.`);
+      return;
+    }
+    if (triageForm.fecha_regreso !== hoyCo && triageForm.observacion.trim().length < 5) {
+      toast.error('El vestido se registra tarde: escribe en Observación qué pasó (por qué no se registró ese día, cómo llegó).');
       return;
     }
     if (triageForm.tipo === 'Sastrería' && !triageForm.detalles_danos) {
@@ -1194,7 +1200,7 @@ export default function DashboardPage() {
       await supabase.from('bitacora_cambios').insert({
         contrato_id: triageContract.id,
         tipo_evento: `🛠️ Recepción: ${triageForm.tipo.toUpperCase()}`,
-        motivo: `Por ${editorName}. Regresó el ${regresoTexto}${triageForm.fecha_regreso !== hoyCo ? ' (registrado tarde)' : ''}. Retorno a tienda: ${fechaFin.toLocaleDateString('es-CO')}. ${triageForm.tipo === 'Sastrería' ? `Arreglos: ${triageForm.detalles_danos}` : 'Limpieza.'}`,
+        motivo: `Por ${editorName}. Regresó el ${regresoTexto}${triageForm.fecha_regreso !== hoyCo ? ' (registrado tarde)' : ''}. Retorno a tienda: ${fechaFin.toLocaleDateString('es-CO')}. ${triageForm.tipo === 'Sastrería' ? `Arreglos: ${triageForm.detalles_danos}` : 'Limpieza.'}${triageForm.observacion.trim() ? ` Observación: ${triageForm.observacion.trim()}` : ''}`,
         usuario_id: user?.id
       });
 
@@ -4559,6 +4565,13 @@ export default function DashboardPage() {
                          onChange={(e) => setTriageForm({ ...triageForm, fecha_regreso: e.target.value })}
                          className="w-full px-4 py-3 bg-gray-50 border-2 border-gray-100 rounded-xl font-bold text-gray-800 outline-none focus:border-rose-300" />
                        <p className="text-xs text-gray-500 mt-1 ml-1">Si el vestido volvió otro día y no se registró, elige ese día: la mora y el historial se calculan con esa fecha.</p>
+                    </div>
+
+                    <div>
+                       <label className="block text-sm font-black text-gray-700 uppercase tracking-wider mb-2 ml-1">Observación{triageForm.fecha_regreso !== new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' }) ? ' *' : ' (opcional)'}</label>
+                       <textarea value={triageForm.observacion} onChange={(e) => setTriageForm({ ...triageForm, observacion: e.target.value })} rows={2}
+                         placeholder="Qué pasó: quién lo trajo, por qué no se registró ese día, cómo llegó, qué dijo la clienta…"
+                         className="w-full px-4 py-3 bg-gray-50 border-2 border-gray-100 rounded-xl font-medium text-gray-800 outline-none focus:border-rose-300" />
                     </div>
 
                     <div className="grid grid-cols-2 gap-4">
