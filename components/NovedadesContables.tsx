@@ -36,6 +36,10 @@ export default function NovedadesContables({sedeId=null}:{sedeId?:string|null}){
  // Retry a Siigo document with an error from here (owner's order 23/12/2026): «Ir a resolver» opens Facturación por sede, which only administración sees.
  const reintentar=async(r:Novedad)=>{setBusy(r.clave);const {error}=await supabase.rpc('siigo_documento_accion',{p_id:r.clave.split(':')[1],p_accion:'reintentar'});setBusy('');
   if(error){toast.error(error.message);return;}toast.success('Listo: el ERP lo vuelve a enviar a Siigo en unos minutos.');void load();};
+ // Posible duplicado: contabilidad confirma que es otro movimiento y el ERP lo envía sin volver a frenarlo.
+ const enviarIgual=async(r:Novedad)=>{if(!window.confirm('¿Confirmas que NO es el mismo movimiento que ya está en Siigo? Se enviará igual.'))return;
+  setBusy(r.clave);const {error}=await supabase.rpc('siigo_documento_accion',{p_id:r.clave.split(':')[1],p_accion:'enviar_igual'});setBusy('');
+  if(error){toast.error(error.message);return;}toast.success('Listo: se envía a Siigo en unos minutos.');void load();};
  const resolver=async(r:Novedad)=>{setBusy(r.clave);const {error}=await supabase.rpc('novedad_resolver',{p_clave:r.clave});setBusy('');
   if(error){toast.error(error.message);return;}toast.success('Marcada como resuelta.');void load();};
  return <section id="novedades-contables" aria-label="Novedades contables" className="bg-white rounded-2xl border border-amber-200 shadow-sm p-4 space-y-3">
@@ -57,7 +61,8 @@ export default function NovedadesContables({sedeId=null}:{sedeId?:string|null}){
     <Link href={r.href} className="rounded-lg bg-amber-600 px-3 py-1.5 font-bold text-white">Ir a resolver</Link>
     {como(r.clave)&&<Link href={como(r.clave)!} className="rounded-lg border border-amber-300 px-3 py-1.5 font-bold text-amber-800">Cómo lo resuelvo</Link>}
     {revisor&&revisable(r.clave)&&<button type="button" disabled={busy===r.clave} onClick={()=>void revisar(r)} className="rounded-lg border border-gray-300 px-3 py-1.5 font-bold text-gray-700 disabled:opacity-50">Marcar revisada</button>}
-    {r.clave.startsWith('docerr:')&&<button type="button" disabled={busy===r.clave} onClick={()=>void reintentar(r)} className="rounded-lg bg-amber-600 px-3 py-1.5 font-bold text-white disabled:opacity-50">Reintentar</button>}
+    {r.clave.startsWith('docerr:')&&!r.detalle.startsWith('Posible duplicado')&&<button type="button" disabled={busy===r.clave} onClick={()=>void reintentar(r)} className="rounded-lg bg-amber-600 px-3 py-1.5 font-bold text-white disabled:opacity-50">Reintentar</button>}
+    {revisor&&r.clave.startsWith('docerr:')&&r.detalle.startsWith('Posible duplicado')&&<button type="button" disabled={busy===r.clave} onClick={()=>void enviarIgual(r)} className="rounded-lg bg-amber-600 px-3 py-1.5 font-bold text-white disabled:opacity-50">Enviar igual</button>}
     {revisor&&r.clave.startsWith('docerr:')&&<button type="button" disabled={busy===r.clave} onClick={()=>void yaEnSiigo(r)} className="rounded-lg border border-gray-300 px-3 py-1.5 font-bold text-gray-700 disabled:opacity-50">Ya está en Siigo</button>}
     {r.resoluble&&<button type="button" disabled={busy===r.clave} onClick={()=>void resolver(r)} className="rounded-lg border border-amber-300 px-3 py-1.5 font-bold text-amber-800 disabled:opacity-50">Ya lo hice en Siigo</button>}
    </div>)}

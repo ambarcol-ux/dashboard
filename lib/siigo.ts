@@ -524,6 +524,9 @@ export async function processSiigoQueue(db:SupabaseClient,limite=50){
   if(j.tipo==='recibo_caja'&&j.contrato_id&&facturados.has(j.contrato_id))continue;
   try{
    if(!c)throw new SiigoError('La sede no tiene credenciales de Siigo.');
+   // Freno antiduplicados (30/12/2026): si en Siigo ya hay un documento hecho a mano del mismo cliente, valor y fecha cercana, no se envía.
+   if(['anticipo','recibo_caja','devolucion_anticipo'].includes(j.tipo)){const {data:dup}=await db.rpc('siigo_duplicado_de',{p_id:j.id});
+    if(dup)throw new SiigoError(`Posible duplicado: en Siigo ya existe ${dup} del mismo cliente, por el mismo valor y con fecha cercana. Si es el mismo movimiento, toca «Ya está en Siigo» y escribe ${dup}; si es otro, toca «Enviar igual».`);}
    const r=await sendJob(db,c,j);
    if(j.tipo==='factura'&&!r.esperar&&j.contrato_id)facturados.add(j.contrato_id);
    await db.rpc('siigo_resultado_servidor',{p_id:j.id,p_ok:!r.esperar,p_siigo_id:r.siigoId,p_numero:r.numero,p_error:r.mensaje||null,p_respuesta:r.respuesta,p_esperar:!!r.esperar});
