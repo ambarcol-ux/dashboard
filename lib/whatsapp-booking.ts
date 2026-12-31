@@ -94,6 +94,10 @@ export async function enviarHorarios(db:SupabaseClient,settings:Settings,c:{conv
  if(!c.sede_id)return false;
  const libres=await horariosLibres(db,c.sede_id,modalidad,9,desde);
  const t=TIPO_COD[tipo]||'Q',m=modalidad==='virtual'?'v':'p';
+ // One tap books (owner's order 30/12/2026: Bogotá lost chats between choosing and «Sí, reservar»): the Ley 1581 text goes here, before she chooses,
+ // and choosing the slot is the unequivocal acceptance (Decreto 1377 de 2013, art. 7). Buttons «ag_r_…» book directly; old «ag_s_…» keep the confirmation.
+ const {tratamiento}=await loadAuthTexts(db);
+ const aviso=`\n\nAl tocar un horario tu cita queda reservada y aceptas: ${tratamiento?.texto||'autorizo a Ámbar Couture a usar mis datos personales para gestionar mi cita (Ley 1581 de 2012).'}`;
  if(!libres.length){
   const texto='En los próximos días no quedan horarios libres por aquí. Escríbeme qué día te sirve y lo revisamos con la sede 💛';
   await guardar(db,c.conversacion,await sendWhatsappText(settings,c.telefono,texto),texto,origen);return true;
@@ -103,14 +107,14 @@ export async function enviarHorarios(db:SupabaseClient,settings:Settings,c:{conv
  if(!desde){
   const otro=libres.find(s=>s.fecha!==libres[0].fecha)||libres[1];
   const dos=[libres[0],...(otro?[otro]:[])];
-  const botones=[...dos.map(s=>({id:`ag_s_${m}_${compacta(s.fecha)}_${s.hora.slice(0,2)}_${t}`,titulo:etiquetaBoton(s.fecha,s.hora)})),{id:`ag_o_${m}_${t}_${compacta(hoyMas(-1))}`,titulo:'Más horarios'}];
-  const texto=`Tengo estos horarios para tu cita ${modalidad==='virtual'?'virtual':'en la sede'} (1 hora, sin costo). Toca el que te sirva o «Más horarios» para ver otros 📅`;
+  const botones=[...dos.map(s=>({id:`ag_r_${m}_${compacta(s.fecha)}_${s.hora.slice(0,2)}_${t}`,titulo:etiquetaBoton(s.fecha,s.hora)})),{id:`ag_o_${m}_${t}_${compacta(hoyMas(-1))}`,titulo:'Más horarios'}];
+  const texto=`Tengo estos horarios para tu cita ${modalidad==='virtual'?'virtual':'en la sede'} (1 hora, sin costo). Toca el que te sirva o «Más horarios» para ver otros 📅${aviso}`;
   await guardar(db,c.conversacion,await sendWhatsappButtons(settings,c.telefono,texto,botones),`${texto}\n[${botones.map(b=>b.titulo).join(' · ')}]`,origen);
   return true;
  }
- const filas=libres.map(s=>({id:`ag_s_${m}_${compacta(s.fecha)}_${s.hora.slice(0,2)}_${t}`,titulo:etiquetaHorario(s.fecha,s.hora)}));
+ const filas=libres.map(s=>({id:`ag_r_${m}_${compacta(s.fecha)}_${s.hora.slice(0,2)}_${t}`,titulo:etiquetaHorario(s.fecha,s.hora)}));
  filas.push({id:`ag_o_${m}_${t}_${compacta(libres[libres.length-1].fecha)}`,titulo:'Ver más días'});
- const texto=`Estos son los horarios libres para tu cita ${modalidad==='virtual'?'virtual':'en la sede'} (1 hora, sin costo). Toca «Elegir horario» y escoge el que te sirva 📅`;
+ const texto=`Estos son los horarios libres para tu cita ${modalidad==='virtual'?'virtual':'en la sede'} (1 hora, sin costo). Toca «Elegir horario» y escoge el que te sirva 📅${aviso}`;
  await guardar(db,c.conversacion,await sendWhatsappList(settings,c.telefono,texto,'Elegir horario',filas),`${texto}\n[${filas.map(f=>f.titulo).join(' · ')}]`,origen);
  return true;
 }
@@ -173,7 +177,7 @@ export async function manejarAgenda(db:SupabaseClient,settings:Settings,a:{conve
  }
  const mas=a.accion.match(/^ag_o_([pv])_([QGN])_(\d{8})$/);
  if(mas){await enviarHorarios(db,settings,a,mas[1]==='v'?'virtual':'presencial',TIPO[mas[2]],larga(mas[3]),'erp');return;}
- const p=a.accion.match(/^ag_([sk])_([pv])_(\d{8})_(\d{2})_([QGN])$/);if(!p||!a.sede_id)return;
+ const p=a.accion.match(/^ag_([skr])_([pv])_(\d{8})_(\d{2})_([QGN])$/);if(!p||!a.sede_id)return;
  const [,paso,m,f,h,t]=p,fecha=larga(f),hora=`${h}:00`,modalidad=m==='v'?'virtual':'presencial';
  const {data:sede}=await db.from('sedes').select('nombre,direccion_clientes,direccion,telefono').eq('id',a.sede_id).maybeSingle();
  const lugar=modalidad==='virtual'?'virtual':`en ${sede?.nombre||'la sede'}`,cuando=etiquetaHorario(fecha,hora);
@@ -202,7 +206,7 @@ export async function manejarAgenda(db:SupabaseClient,settings:Settings,a:{conve
   await enviarHorarios(db,settings,a,modalidad,TIPO[t],undefined,'erp');return;
  }
  await db.from('primeras_citas').update({origen_enlace:'whatsapp-chat'}).eq('id',id).is('origen_enlace',null);
- await db.from('primeras_citas_historial').insert({cita_id:id,accion:'Reserva por WhatsApp',detalle:'Reservada por la clienta con los botones del chat de WhatsApp (aceptó la autorización de datos con «Sí, reservar»).'});
+ await db.from('primeras_citas_historial').insert({cita_id:id,accion:'Reserva por WhatsApp',detalle:paso==='r'?'Reservada por la clienta con un toque en el horario del chat de WhatsApp (aceptó la autorización de datos que acompañaba los horarios).':'Reservada por la clienta con los botones del chat de WhatsApp (aceptó la autorización de datos con «Sí, reservar»).'});
  try{const {tratamiento}=await loadAuthTexts(db);
   await registerAuthorization(db,{telefono:a.telefono,nombre,sede:a.sede_id,origen:'agendamiento',tratamiento:true,comercial:false,pendiente:false,versionTratamiento:tratamiento?String(tratamiento.version):null});
  }catch(e){console.error('Autorización de datos (WhatsApp) no registrada:',e);}
