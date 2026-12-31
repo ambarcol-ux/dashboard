@@ -1,6 +1,6 @@
 'use client';
 import MoneyInput from '@/components/MoneyInput';
-import {useCallback,useEffect,useState} from 'react';
+import {useCallback,useEffect,useMemo,useState} from 'react';
 import {Clapperboard} from 'lucide-react';
 import SupplierShell from '@/components/suppliers/SupplierShell';
 import {supabase} from '@/lib/supabase';
@@ -42,14 +42,14 @@ async function toJpeg(f:File):Promise<Blob>{
 /** Marketing › Estudio de contenido: pieces made by the AI with the real inventory and the library, approved by administration and published on Instagram and Facebook. */
 export default function EstudioContenidoPage(){
  return <SupplierShell activePage="estudio_contenido" crumb="Marketing / Estudio de contenido" title="Estudio de contenido" icon={<Clapperboard/>}
-  description="Pídele a la IA historias, publicaciones y carruseles con fotos reales del inventario y de tu biblioteca. Administración aprueba y el ERP publica en Instagram y Facebook a la hora programada; los estados de WhatsApp quedan listos para descargar.">
+  description="Sube tu foto o video, escribe el texto y publica en Instagram, Facebook y TikTok con un toque, como en Instagram. Después, «Promocionar» lo pauta en Meta con botón al WhatsApp. La IA y las reglas automáticas siguen en sus pestañas, si las quieres.">
   {()=><Estudio/>}
  </SupplierShell>;
 }
 
 function Estudio(){
  const [kit,setKit]=useState<Kit|null>(null);
- const [tab,setTab]=useState<'piezas'|'nueva'|'reglas'|'biblioteca'|'marca'>('piezas'),[reglas,setReglas]=useState<Regla[]>([]),[vista,setVista]=useState('aprobar');
+ const [tab,setTab]=useState<'publicar'|'piezas'|'nueva'|'reglas'|'biblioteca'|'marca'>('publicar'),[reglas,setReglas]=useState<Regla[]>([]),[vista,setVista]=useState('aprobar');
  const [resultados,setResultados]=useState<Record<string,Resultado>>({}),[piezas,setPiezas]=useState<Pieza[]|null>(null),[lib,setLib]=useState<Lib[]>([]),[sedes,setSedes]=useState<Sede[]>([]),[admin,setAdmin]=useState(false);
  const [error,setError]=useState(''),[busy,setBusy]=useState('');
  const load=useCallback(async()=>{
@@ -72,9 +72,10 @@ function Estudio(){
  const cuenta=(estados:string[])=>(piezas||[]).filter(p=>estados.includes(p.estado)).length;
  return <div className="space-y-4">
   <div className="flex gap-2 flex-wrap">
-   {([['piezas','Piezas'],['nueva','Crear con IA'],['reglas',`Reglas · ${reglas.filter(r=>r.activa).length}`],['biblioteca',`Biblioteca · ${lib.length}`],['marca','Kit de marca']] as const).map(([k,l])=><button key={k} type="button" onClick={()=>setTab(k)} className={`px-4 py-2 rounded-xl text-sm font-black ${tab===k?'bg-rose-600 text-white':'bg-white border'}`}>{l}</button>)}
+   {([['publicar','＋ Publicar'],['piezas','Piezas'],['nueva','Crear con IA'],['reglas',`Reglas · ${reglas.filter(r=>r.activa).length}`],['biblioteca',`Biblioteca · ${lib.length}`],['marca','Kit de marca']] as const).map(([k,l])=><button key={k} type="button" onClick={()=>setTab(k)} className={`px-4 py-2 rounded-xl text-sm font-black ${tab===k?'bg-rose-600 text-white':'bg-white border'}`}>{l}</button>)}
   </div>
   {error&&<p className="text-red-600 font-bold text-sm">{error}</p>}
+  {tab==='publicar'&&<Publicar sedes={sedes} piezas={piezas} resultados={resultados} admin={admin} busy={busy} run={run} setError={setError}/>}
   {tab==='nueva'&&<Nueva sedes={sedes} busy={busy} onCrear={body=>run('crear',{accion:'crear',...body},()=>{setTab('piezas');setVista('aprobar');})}/>}
   {tab==='reglas'&&<Reglas reglas={reglas} sedes={sedes} admin={admin} busy={busy} run={run}/>}
   {tab==='marca'&&kit&&<Marca kit={kit} admin={admin} muestra={lib.find(l=>l.tipo==='imagen')?.url||null} busy={busy} run={run} setError={setError}/>}
@@ -87,6 +88,107 @@ function Estudio(){
     return !lista.length?<p className="text-sm text-gray-500">No hay piezas aquí. Usa «Crear con IA» para pedir una.</p>:
     <div className="grid gap-4 lg:grid-cols-2">{lista.map(p=><Tarjeta key={`${p.id}:${p.estado}:${p.texto}:${p.programada_at}`} p={p} res={resultados[p.id]} kit={kit} admin={admin} sede={sede(p.sede_id)} sedes={sedes} busy={busy} run={run} setError={setError}/>)}</div>;})()}
   </>}
+ </div>;
+}
+
+const TIPOS:[string,string,string][]=[['post','Post','Foto o carrusel (hasta 10)'],['reel','Reel','Un video'],['historia','Historia','Una foto o un video']];
+/** «＋ Publicar» (owner's order 30/12/2026): like posting on Instagram. Choose the format, upload, write (or ask the AI), choose the networks
+ *  and publish now or at a time. Each publication below has «Promocionar» (ad with button to WhatsApp) and its results. */
+function Publicar({sedes,piezas,resultados,admin,busy,run,setError}:{sedes:Sede[];piezas:Pieza[]|null;resultados:Record<string,Resultado>;admin:boolean;busy:string;run:(k:string,b:Record<string,unknown>,ok?:()=>void)=>Promise<void>;setError:(e:string)=>void}){
+ const vacio={tipo:'post',texto:'',redes:['instagram','facebook'] as string[],sede_id:'',cuando:'ahora',fecha:'',nota:''};
+ const [f,setF]=useState(vacio),[files,setFiles]=useState<File[]>([]),[subiendo,setSubiendo]=useState(''),[ia,setIa]=useState(false);
+ const urls=useMemo(()=>files.map(x=>URL.createObjectURL(x)),[files]);
+ useEffect(()=>()=>urls.forEach(u=>URL.revokeObjectURL(u)),[urls]);
+ const max=f.tipo==='post'?10:1,acepta=f.tipo==='reel'?'video/mp4,video/quicktime':f.tipo==='historia'?'image/*,video/mp4,video/quicktime':'image/*';
+ const error=!files.length?'Sube tu foto o video.':f.tipo==='reel'&&!files[0].type.startsWith('video/')?'El reel lleva un video.':!f.redes.length?'Marca al menos una red.':f.cuando==='programar'&&!f.fecha?'Elige el día y la hora.':'';
+ const toggle=(r:string)=>setF({...f,redes:f.redes.includes(r)?f.redes.filter(x=>x!==r):[...f.redes,r]});
+ const publicar=async()=>{
+  setSubiendo('Subiendo…');
+  try{
+   const rutas:string[]=[];
+   for(const file of files){
+    const video=file.type.startsWith('video/'),blob=video?file:await toJpeg(file),tipo=video?(file.type==='video/quicktime'?'video/quicktime':'video/mp4'):'image/jpeg';
+    const {ruta,token}=await api({accion:'subir',tipo});
+    const {error:e}=await supabase.storage.from('contenido_marketing').uploadToSignedUrl(ruta,token,blob,{contentType:tipo});if(e)throw e;
+    rutas.push(ruta);
+   }
+   setSubiendo('');
+   await run('publicar_directo',{accion:'publicar_directo',tipo:f.tipo,rutas,texto:f.texto,redes:f.redes,sede_id:f.sede_id||null,programada_at:f.cuando==='programar'?f.fecha:null},()=>{setF(vacio);setFiles([]);});
+  }catch(e){setError(e instanceof Error?e.message:'No se pudo subir.');setSubiendo('');}
+ };
+ const ayuda=async()=>{setIa(true);try{const d=await api({accion:'texto_ia',tipo:f.tipo,nota:f.nota,sede_id:f.sede_id||null});setF(x=>({...x,texto:(d as {texto?:string}).texto||x.texto}));}catch(e){setError(e instanceof Error?e.message:'La IA no respondió.');}setIa(false);};
+ const mias=(piezas||[]).filter(p=>['publicada','publicando','aprobada','error'].includes(p.estado)).slice(0,12);
+ const enviando=!!subiendo||busy==='publicar_directo';
+ return <div className="grid gap-5 lg:grid-cols-[minmax(0,26rem)_1fr]">
+  <section className="bg-white rounded-2xl border border-gray-100 p-5 space-y-4 h-fit">
+   <p className="font-black text-gray-900 text-lg">Crear publicación</p>
+   <div className="grid grid-cols-3 gap-2">{TIPOS.map(([k,l,d])=><button key={k} type="button" onClick={()=>{setF({...f,tipo:k});setFiles([]);}} className={`rounded-xl border p-2 text-left ${f.tipo===k?'border-rose-500 bg-rose-50':'border-gray-200'}`}><span className="block text-sm font-black">{l}</span><span className="block text-[10px] text-gray-500">{d}</span></button>)}</div>
+   <label className="block rounded-2xl border-2 border-dashed border-gray-200 p-4 text-center cursor-pointer hover:border-rose-300">
+    <input type="file" className="hidden" accept={acepta} multiple={max>1} onChange={e=>setFiles(Array.from(e.target.files||[]).slice(0,max))}/>
+    {files.length?<div className={`mx-auto overflow-hidden rounded-xl bg-black ${f.tipo==='post'?'aspect-[4/5]':'aspect-[9/16] max-h-96'} flex snap-x overflow-x-auto`}>
+     {files.map((x,i)=>x.type.startsWith('video/')?<video key={i} src={urls[i]} className="h-full w-full shrink-0 snap-center object-cover" controls muted/>:/* eslint-disable-next-line @next/next/no-img-element */<img key={i} src={urls[i]} alt="" className="h-full w-full shrink-0 snap-center object-cover"/>)}
+    </div>:<span className="text-sm font-bold text-gray-500">📷 Toca para subir {f.tipo==='post'?'tus fotos':f.tipo==='reel'?'tu video':'tu foto o video'}</span>}
+    {files.length>1&&<span className="mt-1 block text-[11px] text-gray-500">{files.length} fotos · desliza para verlas</span>}
+   </label>
+   <label className="block text-sm font-black text-gray-700">Texto
+    <textarea className={`${input} mt-1 min-h-28`} value={f.texto} maxLength={2100} placeholder="Escribe lo que acompaña tu publicación…" onChange={e=>setF({...f,texto:e.target.value})}/></label>
+   <div className="flex gap-2"><input className={input} value={f.nota} maxLength={300} placeholder="¿Qué muestra? (ej.: vestido rosa de XV, sede Bogotá)" onChange={e=>setF({...f,nota:e.target.value})}/>
+    <button type="button" disabled={ia} onClick={()=>void ayuda()} className="shrink-0 px-3 py-2 rounded-xl bg-rose-50 text-rose-700 text-xs font-black disabled:opacity-50">{ia?'Escribiendo…':'✨ Ayúdame'}</button></div>
+   {f.tipo!=='historia'&&<p className="text-[11px] text-gray-500">Al final se agrega «Escríbenos al WhatsApp con el código P…» para medir cuántos chats, citas y contratos trae.</p>}
+   <div className="flex gap-4 flex-wrap text-sm font-bold text-gray-700">{(['instagram','facebook','tiktok'] as const).map(k=><label key={k} className="flex items-center gap-2"><input type="checkbox" checked={f.redes.includes(k)} onChange={()=>toggle(k)}/>{RED[k]}</label>)}</div>
+   <label className="block text-sm font-black text-gray-700">Sede<select className={`${input} mt-1`} value={f.sede_id} onChange={e=>setF({...f,sede_id:e.target.value})}><option value="">Todas las sedes</option>{sedes.map(x=><option key={x.id} value={x.id}>{x.nombre}</option>)}</select></label>
+   <div className="flex gap-2">{([['ahora','Publicar ahora'],['programar','Programar']] as const).map(([k,l])=><button key={k} type="button" onClick={()=>setF({...f,cuando:k})} className={`flex-1 rounded-xl border px-3 py-2 text-sm font-black ${f.cuando===k?'border-gray-900 bg-gray-900 text-white':'border-gray-200'}`}>{l}</button>)}</div>
+   {f.cuando==='programar'&&<label className="block text-xs font-bold text-gray-600">Día y hora (Colombia)<input type="datetime-local" className={`${input} mt-1`} value={f.fecha} onChange={e=>setF({...f,fecha:e.target.value})}/></label>}
+   <button type="button" disabled={!!error||enviando} onClick={()=>void publicar()} className="w-full py-3 rounded-xl bg-rose-600 text-white font-black disabled:opacity-40">{subiendo||(busy==='publicar_directo'?'Publicando…':f.cuando==='programar'?'Programar publicación':'Publicar')}</button>
+   {error&&files.length>0&&<p className="text-xs font-bold text-amber-700">{error}</p>}
+   <p className="text-[11px] text-gray-400">Instagram no permite por la app música de su biblioteca, stickers, encuestas ni enlaces en historias: si el reel lleva música, súbelo con la música incluida. En TikTok sale privado hasta que TikTok apruebe la cuenta.</p>
+  </section>
+  <section className="space-y-3">
+   <p className="font-black text-gray-900">Tus publicaciones</p>
+   {!piezas?<p className="text-gray-400 font-bold">Cargando…</p>:!mias.length?<p className="text-sm text-gray-500">Aún no hay publicaciones. Crea la primera a la izquierda.</p>:
+   <div className="grid gap-3 sm:grid-cols-2">{mias.map(p=><article key={`${p.id}:${p.estado}`} className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+    <div className="relative bg-gray-100 aspect-[4/5]">{p.medios[0]?.tipo==='video'?<video src={p.medios[0].url} className="h-full w-full object-cover" muted controls preload="metadata"/>:p.medios[0]?/* eslint-disable-next-line @next/next/no-img-element */<img src={p.medios[0].url} alt="" className="h-full w-full object-cover"/>:null}
+     <span className={`absolute top-2 left-2 text-[11px] font-black px-2 py-1 rounded-full ${ESTADO[p.estado]?.[1]}`}>{ESTADO[p.estado]?.[0]||p.estado}</span>
+     <span className="absolute top-2 right-2 bg-black/60 text-white text-[10px] font-black px-2 py-1 rounded-full">{FORMATO[p.formato]}</span></div>
+    <div className="p-3 space-y-2">
+     <p className="text-xs text-gray-500">{p.estado==='aprobada'?`Sale ${verFecha(p.programada_at)}`:verFecha(p.programada_at)} · {p.redes.map(r=>RED[r]).join(', ')}</p>
+     {p.texto&&<p className="text-xs text-gray-700 line-clamp-3 whitespace-pre-wrap">{p.texto}</p>}
+     {Object.entries(p.resultado||{}).length>0&&<p className="text-xs text-gray-600">{Object.entries(p.resultado).map(([red,r])=><span key={red} className="mr-3">{RED[red]}: {r.estado==='publicada'?<>✓ {r.enlace&&<a href={r.enlace} target="_blank" rel="noopener noreferrer" className="underline">ver</a>}</>:r.estado==='error'?<span className="text-red-700">error</span>:r.estado||'en proceso'}</span>)}</p>}
+     {p.error&&<p className="text-xs font-bold text-red-700 bg-red-50 rounded-lg px-2 py-1">{p.error}</p>}
+     {admin&&p.estado==='error'&&<button type="button" disabled={!!busy} onClick={()=>void run(`reintentar:${p.id}`,{accion:'reintentar',id:p.id})} className="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-black disabled:opacity-40">Reintentar</button>}
+     {p.estado==='publicada'&&<Medicion p={p} res={resultados[p.id]}/>}
+     {p.estado==='publicada'&&p.formato!=='historia'&&(p.resultado?.instagram?.id||p.resultado?.facebook?.id||p.anuncio)&&<PromoRapida p={p} sedes={sedes} admin={admin} busy={busy} run={run}/>}
+    </div>
+   </article>)}</div>}
+  </section>
+ </div>;
+}
+
+/** «Promocionar» like Instagram: objective (messages on WhatsApp), audience (my store, several or all Colombia), daily budget and days. */
+function PromoRapida({p,sedes,admin,busy,run}:{p:Pieza;sedes:Sede[];admin:boolean;busy:string;run:(k:string,b:Record<string,unknown>)=>Promise<void>}){
+ const tope=admin?100000:12500;
+ const [abierto,setAbierto]=useState(false),[donde,setDonde]=useState<'mi_sede'|'varias'|'colombia'>(p.sede_id?'mi_sede':'varias'),[varias,setVarias]=useState<string[]>([]),[presupuesto,setPresupuesto]=useState('12500'),[dias,setDias]=useState('7');
+ if(p.anuncio)return <p className="text-xs font-bold text-indigo-700 bg-indigo-50 rounded-lg px-2 py-1">📣 {p.anuncio.activo?'Promocionada':'Anuncio en pausa'}{p.anuncio.lugar?` · ${p.anuncio.lugar}`:''} · ${p.anuncio.presupuesto.toLocaleString('es-CO')}/día · {p.anuncio.dias} días</p>;
+ if(!abierto)return <button type="button" disabled={!!busy} onClick={()=>setAbierto(true)} className="w-full py-2 rounded-xl bg-indigo-600 text-white text-sm font-black">📣 Promocionar</button>;
+ const sedesSel=donde==='mi_sede'?[p.sede_id!]:donde==='varias'?varias:[],valor=Number(presupuesto),n=Number(dias);
+ const listo=valor>=5000&&valor<=tope&&n>=1&&n<=30&&(donde==='colombia'||sedesSel.length>0);
+ const lugar=donde==='colombia'?'toda Colombia':sedes.filter(x=>sedesSel.includes(x.id)).map(x=>x.nombre).join(', ');
+ const k=`promocionar:${p.id}`;
+ return <div className="rounded-xl border border-indigo-100 bg-indigo-50/50 p-3 space-y-3 text-xs">
+  <p className="font-black text-indigo-900">Promocionar · objetivo: recibir mensajes en WhatsApp</p>
+  <div className="space-y-1 font-bold text-gray-700">
+   {p.sede_id&&<label className="flex items-center gap-2"><input type="radio" checked={donde==='mi_sede'} onChange={()=>setDonde('mi_sede')}/>Mi sede ({sedes.find(x=>x.id===p.sede_id)?.nombre}, 40 km)</label>}
+   <label className="flex items-center gap-2"><input type="radio" checked={donde==='varias'} onChange={()=>setDonde('varias')}/>Varias sedes</label>
+   {donde==='varias'&&<div className="ml-6 flex flex-wrap gap-x-3">{sedes.map(x=><label key={x.id} className="flex items-center gap-1 font-normal"><input type="checkbox" checked={varias.includes(x.id)} onChange={e=>setVarias(v=>e.target.checked?[...v,x.id]:v.filter(y=>y!==x.id))}/>{x.nombre}</label>)}</div>}
+   <label className="flex items-center gap-2"><input type="radio" checked={donde==='colombia'} onChange={()=>setDonde('colombia')}/>Toda Colombia</label>
+  </div>
+  <div className="grid grid-cols-2 gap-2">
+   <label className="block font-bold text-gray-600">Presupuesto diario<MoneyInput inputMode="numeric" className={`${input} mt-1`} value={presupuesto} onChange={e=>setPresupuesto(e.target.value.replace(/\D/g,''))}/></label>
+   <label className="block font-bold text-gray-600">Días<select className={`${input} mt-1`} value={dias} onChange={e=>setDias(e.target.value)}>{['3','5','7','14','30'].map(d=><option key={d} value={d}>{d} días</option>)}</select></label>
+  </div>
+  <p className="text-gray-600">Mujeres de 18 a 55 años en {lugar||'…'}, con botón a WhatsApp. Gasto total máximo: <b>${(valor*n||0).toLocaleString('es-CO')}</b>{valor>tope?<span className="text-red-700 font-bold"> · el máximo es ${tope.toLocaleString('es-CO')} al día</span>:''}. Meta lo revisa y arranca en minutos u horas.</p>
+  <div className="flex gap-2"><button type="button" disabled={!!busy||!listo} onClick={()=>{if(window.confirm(`¿Promocionar en ${lugar} con $${valor.toLocaleString('es-CO')} diarios por ${n} días (máximo $${(valor*n).toLocaleString('es-CO')})?`))void run(k,{accion:'promocionar',id:p.id,activar:true,publico:'abierto',audiencias:[],...(donde==='colombia'?{colombia:true}:{sedes:sedesSel}),radio:40,edad_min:18,edad_max:55,presupuesto:valor,dias:n});}} className="flex-1 py-2 rounded-lg bg-indigo-600 text-white font-black disabled:opacity-40">{busy===k?'Creando…':'Promocionar'}</button>
+   <button type="button" onClick={()=>setAbierto(false)} className="px-3 py-2 rounded-lg border font-black text-gray-600">Cancelar</button></div>
  </div>;
 }
 
