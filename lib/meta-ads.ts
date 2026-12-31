@@ -127,7 +127,7 @@ export async function adsChange({id,tipo,valor,tope,maxPct}:AdChange){
  *  are created PAUSED: nothing spends until administration activates it in the portfolio (fase 2). Campaign budget (daily) and end date
  *  on the ad set. Audience: lookalike or renters (looked up by name in the account), or open, in the city of the piece's sede. */
 export const PUBLICOS={similar:'Similar 1% | ERP Alquiló 180D',clientas:'ERP | Alquiló | 180D',abierto:''} as const;
-export type Promocion={nombre:string;ciudad:string|null;ciudades?:string[];radio?:number;edadMin?:number;edadMax?:number;audienciaId?:string;audienciaIds?:string[];presupuesto:number;dias:number;publico:keyof typeof PUBLICOS;pageId:string;igId?:string;igMediaId?:string;fbPostId?:string;whatsapp?:string;tope:number};
+export type Promocion={nombre:string;ciudad:string|null;ciudades?:string[];radio?:number;edadMin?:number;edadMax?:number;audienciaId?:string;audienciaIds?:string[];presupuesto:number;dias:number;publico:keyof typeof PUBLICOS;pageId:string;igId?:string;igMediaId?:string;fbPostId?:string;tope:number};
 /** Saved audiences of the ad account (for the «Público» list when promoting). */
 export async function adsAudiences(){
  const token=process.env.META_ADS_TOKEN;if(!token)throw Error('Falta META_ADS_TOKEN');
@@ -173,7 +173,7 @@ export async function adsPromote(p:Promocion){
  const camp=String((await call(`${act}/campaigns`,{name:nombre,objective:'OUTCOME_ENGAGEMENT',status:'PAUSED',special_ad_categories:[],daily_budget:String(Math.round(p.presupuesto)*metaOffset(currency)),bid_strategy:'LOWEST_COST_WITHOUT_CAP'})).id);
  try{
   const set=String((await call(`${act}/adsets`,{name:nombre,campaign_id:camp,status:'PAUSED',billing_event:'IMPRESSIONS',optimization_goal:'CONVERSATIONS',destination_type:'WHATSAPP',
-   promoted_object:{page_id:p.pageId,...(p.whatsapp?{whatsapp_phone_number:p.whatsapp}:{})},targeting,end_time:fin})).id);
+   promoted_object:{page_id:p.pageId},targeting,end_time:fin})).id);
   const cta={type:'WHATSAPP_MESSAGE',value:{app_destination:'WHATSAPP'}};
   const creative=p.igMediaId&&p.igId?{name:nombre,object_id:p.pageId,instagram_user_id:p.igId,source_instagram_media_id:p.igMediaId,call_to_action:cta}:{name:nombre,object_story_id:p.fbPostId,call_to_action:cta};
   const cr=String((await call(`${act}/adcreatives`,creative)).id);
