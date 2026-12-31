@@ -1,6 +1,6 @@
 import {createClient} from '@supabase/supabase-js';
 import {publicServerClient,publicReply} from '@/lib/public-db';
-import {createPiece,publishPiece,captionAI,type Formato,type Red,type Pieza,type Medio} from '@/lib/content-studio';
+import {createPiece,publishPiece,type Formato,type Red,type Pieza} from '@/lib/content-studio';
 import {loadSocialSettings,pageToken} from '@/lib/social-inbox';
 import {adsPromote,adsAudiences,adsChange,PUBLICOS} from '@/lib/meta-ads';
 import {FUENTES} from '@/components/BrandDesign';
@@ -10,7 +10,6 @@ export const maxDuration=60;
 const FORMATO_TXT:Record<string,string>={historia:'Historia',publicacion:'Publicación',carrusel:'Carrusel',reel:'Reel'};
 const FORMATOS=['historia','publicacion','carrusel','reel'],REDES=['instagram','facebook','tiktok','whatsapp'];
 const MIME:Record<string,string>={'image/jpeg':'jpg','video/mp4':'mp4','video/quicktime':'mov'};
-const TOPE_EQUIPO=12500;
 const uuid=(v:unknown)=>typeof v==='string'&&/^[0-9a-f-]{36}$/i.test(v)?v:null;
 /** Bogotá local date-time from the form (YYYY-MM-DDTHH:mm) to ISO. */
 const bogota=(v:unknown)=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v)?new Date(`${v}:00-05:00`).toISOString():null;
@@ -38,34 +37,6 @@ export async function POST(request:Request){
    const id=await createPiece(db,{orden,formato,redes,sede_id:uuid(b.sede_id),programada_at:bogota(b.programada_at)},uid);
    return publicReply({ok:true,id});
   }
-  // Publicar (owner's order 30/12/2026, «como Instagram»): she uploads her own photo or video, writes the text and it goes out now or at
-  // the chosen time, without the AI or an approval step. The piece code is added so its chats, visits and contracts are counted.
-  if(b.accion==='publicar_directo'){
-   const tipo=String(b.tipo),redes=(Array.isArray(b.redes)?b.redes:[]).map(String).filter(r=>REDES.includes(r)) as Red[];
-   const rutas=(Array.isArray(b.rutas)?b.rutas:[]).map(String).filter(x=>/^\d{4}-\d{2}\/[0-9a-f-]{36}\.(jpg|mp4|mov)$/.test(x)).slice(0,10);
-   if(!['historia','reel','post'].includes(tipo)||!redes.length||!rutas.length)return publicReply({error:'Elige el formato, sube la foto o el video y marca al menos una red.'},400);
-   const medios:Medio[]=rutas.map(ruta=>({url:db.storage.from('contenido_marketing').getPublicUrl(ruta).data.publicUrl,tipo:/\.jpg$/.test(ruta)?'imagen':'video',fuente:'biblioteca',ref:ruta}));
-   if(tipo==='reel'&&(medios.length!==1||medios[0].tipo!=='video'))return publicReply({error:'El reel lleva un solo video.'},400);
-   if(tipo==='historia'&&medios.length!==1)return publicReply({error:'La historia lleva una sola foto o un solo video.'},400);
-   const formato:Formato=tipo==='post'?(medios.length>1?'carrusel':'publicacion'):tipo as Formato;
-   const programada=bogota(b.programada_at),now=new Date().toISOString();
-   if(programada&&programada<now)return publicReply({error:'La fecha programada ya pasó.'},400);
-   const codigo='P'+Array.from(crypto.getRandomValues(new Uint8Array(5)),x=>'0123456789ABCDEFGHJKLMNPQRSTUVWXYZ'[x%34]).join('');
-   const base=String(b.texto||'').trim().slice(0,2100);
-   const texto=formato==='historia'?base:`${base}${base?'\n\n':''}Escríbenos al WhatsApp con el código ${codigo} 💛`;
-   const {data:p,error}=await db.from('contenido_piezas').insert({codigo,formato,redes,sede_id:uuid(b.sede_id),orden:'Publicada desde «Publicar» (subida por el equipo)',texto:texto||null,medios,
-    programada_at:programada||now,estado:programada?'aprobada':'publicando',creado_por:uid,aprobado_por:uid,aprobado_at:now}).select('id,formato,redes,sede_id,texto,medios,estado,resultado,error').single();
-   if(error)throw error;
-   if(programada)return publicReply({ok:true,estado:'aprobada'});
-   const estado=await publishPiece(db,await loadSocialSettings(db),{...p,resultado:p.resultado||{}} as Pieza);
-   return publicReply({ok:true,estado});
-  }
-  if(b.accion==='texto_ia'){
-   const sedeId=uuid(b.sede_id);let sede:string|null=null;
-   if(sedeId){const {data:sd}=await db.from('sedes').select('nombre').eq('id',sedeId).maybeSingle();sede=(sd as {nombre?:string}|null)?.nombre||null;}
-   const tipo=String(b.tipo);
-   return publicReply({ok:true,texto:await captionAI(db,{formato:tipo==='historia'?'historia':tipo==='reel'?'reel':'publicación',nota:String(b.nota||'').slice(0,500),sede})});
-  }
   if(b.accion==='editar'){
    const id=uuid(b.id);if(!id)return publicReply({error:'Pieza no válida.'},400);
    const cambios:Record<string,unknown>={updated_at:new Date().toISOString()};
@@ -83,9 +54,9 @@ export async function POST(request:Request){
    await db.from('contenido_piezas').update({estado:'descartada',updated_at:new Date().toISOString()}).eq('id',id).in('estado',['por_aprobar','aprobada','error']);
    return publicReply({ok:true});
   }
-  // Anuncios fase 3: promote a published piece as a click-to-WhatsApp ad. Since 30/12/2026 («Promocionar» like Instagram) the team can do it too,
-  // capped at $12.500 a day (owner's rule per store); administration keeps the Configuración cap.
+  // Anuncios fase 3: promote a published piece as a click-to-WhatsApp ad, created paused (activated later in the portfolio). Administration only.
   if(b.accion==='promocionar'){
+   if(!esAdmin)return soloAdmin();
    const id=uuid(b.id);if(!id)return publicReply({error:'Pieza no válida.'},400);
    const {data:p}=await db.from('contenido_piezas').select('id,sede_id,estado,resultado,codigo,formato,anuncio').eq('id',id).single();
    if(!p||p.estado!=='publicada')return publicReply({error:'Solo se promocionan piezas publicadas.'},400);
@@ -93,10 +64,8 @@ export async function POST(request:Request){
    if(p.formato==='historia')return publicReply({error:'Las historias no se promocionan; usa una publicación, carrusel o reel.'},400);
    const s=await loadSocialSettings(db);if(!s)return publicReply({error:'Instagram y Facebook no están conectados (Integraciones).'},400);
    const r=(p.resultado||{}) as Record<string,Record<string,string>>;
-   const [{data:sd},{data:tp},{data:wi}]=await Promise.all([p.sede_id?db.from('sedes').select('nombre').eq('id',p.sede_id).maybeSingle():Promise.resolve({data:null}),
-    db.from('config_parametros').select('valor').eq('clave','anuncios_tope_diario').maybeSingle(),db.from('integraciones').select('config').eq('id','whatsapp').maybeSingle()]);
-   // The ad opens the ERP's WhatsApp number (today the 301), never another line.
-   const digitos=String(((wi as {config?:{numero_visible?:string}}|null)?.config?.numero_visible)||'').replace(/\D/g,''),wa=digitos.length>=10?`+${digitos}`:undefined;
+   const [{data:sd},{data:tp}]=await Promise.all([p.sede_id?db.from('sedes').select('nombre').eq('id',p.sede_id).maybeSingle():Promise.resolve({data:null}),
+    db.from('config_parametros').select('valor').eq('clave','anuncios_tope_diario').maybeSingle()]);
    const audienciaId=/^\d+$/.test(String(b.audiencia||''))?String(b.audiencia):undefined;
    const audiencias=(Array.isArray(b.audiencias)?b.audiencias:[]).filter((a):a is {id:string;nombre?:string}=>!!a&&/^\d+$/.test(String((a as {id?:unknown}).id))).slice(0,20);
    const publico=String(b.publico||'abierto') as keyof typeof PUBLICOS;if(!(publico in PUBLICOS))return publicReply({error:'Elige el público.'},400);
@@ -111,11 +80,11 @@ export async function POST(request:Request){
    const ciudad=ciudades.length===1?ciudades[0]:null,lugar=!ciudades.length?'Colombia':ciudades.length===1?ciudades[0]:`${ciudades.length} sedes`;
    try{
     const ids=await adsPromote({nombre:`ERP ${p.codigo||''} · ${lugar} · ${FORMATO_TXT[p.formato as string]||p.formato}`,ciudad,ciudades,radio:Number(b.radio),edadMin:Number(b.edad_min),edadMax:Number(b.edad_max),audienciaId,audienciaIds:audiencias.map(a=>String(a.id)),presupuesto:Number(b.presupuesto),dias:Number(b.dias),publico,
-     pageId:s.pageId,igId:s.instagramId,igMediaId:r.instagram?.id,fbPostId:r.facebook?.id,whatsapp:wa,tope:esAdmin?Number((tp as {valor?:unknown}|null)?.valor)||100000:TOPE_EQUIPO});
+     pageId:s.pageId,igId:s.instagramId,igMediaId:r.instagram?.id,fbPostId:r.facebook?.id,tope:Number((tp as {valor?:unknown}|null)?.valor)||100000});
     // «Crear y activar ya»: the ad, its ad set and its campaign go ACTIVE right away (same audited change as the portfolio's «Activar»).
     let activo=false;
     if(b.activar===true){
-     try{for(const id of [ids.anuncio_id,ids.conjunto_id,ids.campana_id]){const {antes,despues}=await adsChange({id,tipo:'activar',tope:esAdmin?Number((tp as {valor?:unknown}|null)?.valor)||100000:TOPE_EQUIPO,maxPct:100});
+     try{for(const id of [ids.anuncio_id,ids.conjunto_id,ids.campana_id]){const {antes,despues}=await adsChange({id,tipo:'activar',tope:Number((tp as {valor?:unknown}|null)?.valor)||100000,maxPct:100});
       const {error:ea}=await userDb.rpc('anuncios_registrar',{p_id:id,p_accion:'activar',p_antes:antes,p_despues:despues});if(ea)console.error('anuncios_registrar',ea.message);}activo=true;}
      catch(e){console.error('activar anuncio',e);}
     }

@@ -117,16 +117,11 @@ async function publishInstagram(s:SocialSettings,tk:string,p:Pieza,state:Record<
  return true;
 }
 
-/** Facebook page: photo, several photos in one post, photo story, and (since 30/12/2026) a video or reel as a page video. Video stories are published by hand. */
+/** Facebook page: photo, several photos in one post, or photo story. Videos and reels are published by hand for now. */
 async function publishFacebook(s:SocialSettings,tk:string,p:Pieza,state:Record<string,string>){
  if(state.id)return true;
+ if(p.medios.some(m=>m.tipo==='video'))throw Error('Los videos en Facebook todavía se publican a mano (descárgalo desde la pieza).');
  const page=s.pageId,message=p.texto||'';
- if(p.medios.some(m=>m.tipo==='video')){
-  if(p.formato==='historia'||p.medios.length>1)throw Error('Las historias en video y los carruseles con video en Facebook se publican a mano (descárgalo desde la pieza).');
-  state.id=String((await graph(`${page}/videos`,tk,{file_url:p.medios[0].url,description:message})).id);
-  state.enlace=`https://www.facebook.com/${state.id}`;
-  return true;
- }
  if(p.formato==='historia'){
   const photo=String((await graph(`${page}/photos`,tk,{url:p.medios[0].url,published:'false'})).id);
   state.id=String((await graph(`${page}/photo_stories`,tk,{photo_id:photo})).post_id||photo);
@@ -156,15 +151,4 @@ export async function publishPiece(db:SupabaseClient,s:SocialSettings|null,p:Pie
  const estado=errores.length?'error':pendiente?'publicando':'publicada';
  await db.from('contenido_piezas').update({resultado,estado,error:errores.join(' · ')||null,publicado_at:estado==='publicada'?new Date().toISOString():null,updated_at:new Date().toISOString()}).eq('id',p.id);
  return estado;
-}
-
-/** «✨ Ayúdame con el texto» (Publicar): a caption for what she uploaded, with the brand documents and the promotions in force. */
-export async function captionAI(db:SupabaseClient,p:{formato:string;nota:string;sede:string|null}){
- const [docs,promos]=await Promise.all([documentsForAI(db).catch(()=>''),promotionsForAI(db).catch(()=>'')]);
- const system=`Eres la creadora de contenido de Ámbar Couture (alquiler y venta de vestidos de XV años, gala, novia y pajecitas en Colombia). Escribe SOLO el texto (caption) de una ${p.formato} para Instagram y Facebook.
-Reglas: español de Colombia, cálido, elegante y corto; emojis moderados; llamado a la acción a escribir al WhatsApp para agendar la primera cita sin costo; ${p.formato==='historia'?'máximo 2 líneas y sin hashtags':'5 a 8 hashtags al final'}. No inventes precios, descuentos ni datos: menciona una promoción solo si está vigente y con sus condiciones exactas. Respeta el tono y las reglas de los documentos de la marca. Responde solo con el texto.`;
- const r=await aiClient('contenido_texto').messages.create({model:MODEL,max_tokens:600,system,
-  messages:[{role:'user',content:`<documentos_marca>\n${docs.slice(0,12000)}\n</documentos_marca>\n<promociones>\n${promos||'Ninguna vigente'}\n</promociones>\nSede: ${p.sede||'todas'}\nLo que muestra la publicación: ${p.nota||'vestidos de Ámbar Couture'}`}]});
- const block=r.content.find((b):b is Anthropic.TextBlock=>b.type==='text');
- return (block?.text||'').trim().slice(0,2200);
 }

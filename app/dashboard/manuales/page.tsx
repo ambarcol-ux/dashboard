@@ -1302,17 +1302,7 @@ const MANUAL_DATA = [
     icon: <Sparkles className="w-5 h-5" />,
     sections: [
       { type: 'intro', title: '🎯 ¿Para qué sirve?', content: 'Le pides a la IA historias, publicaciones, carruseles y reels con fotos reales del inventario y de la biblioteca. Administración las aprueba y el ERP las publica en Instagram y Facebook a la hora programada; los estados de WhatsApp quedan listos para descargar.' },
-      { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **MARKETING** › **ESTUDIO DE CONTENIDO**. Abre en **＋ Publicar**. Otras pestañas: Piezas, Crear con IA, Reglas, Biblioteca y Kit de marca.' },
-      { type: 'steps', title: '📲 Publicar como en Instagram (＋ Publicar)', items: [
-        '**Paso 1 · Formato:** toca **Post** (foto o carrusel de hasta 10), **Reel** (un video) o **Historia** (una foto o un video).',
-        '**Paso 2 · Subir:** toca el recuadro y elige tu foto o video. Ves cómo va a quedar.',
-        '**Paso 3 · Texto:** escríbelo, o pon en una línea qué muestra y toca **✨ Ayúdame** para que la IA lo proponga (con las promociones vigentes). Al final se agrega solo el código P… para medir chats, citas y contratos.',
-        '**Paso 4 · Redes y sede:** deja marcadas Instagram y Facebook (y TikTok si quieres) y elige la sede.',
-        '**Paso 5 · Cuándo:** **Publicar ahora** o **Programar** (día y hora de Colombia). Toca **Publicar**: sale en las redes elegidas sin aprobación.',
-        '**Paso 6 · Promocionar:** en **Tus publicaciones**, cuando ya está publicada, toca **📣 Promocionar**: elige **Mi sede**, **Varias sedes** o **Toda Colombia**, el **presupuesto diario** (máximo $12.500 para el equipo) y los **días**, y toca **Promocionar**. El anuncio lleva botón al WhatsApp del ERP; Meta lo revisa y arranca en minutos u horas.',
-        '**Paso 7 · Resultados:** la misma tarjeta muestra alcance, chats, citas, asistencias y contratos que trajo.',
-        '**Ojo:** por la app de Meta no se pueden poner música de Instagram, stickers, encuestas ni enlaces en historias; si el reel lleva música, súbelo con la música incluida. En Facebook las historias en video se suben a mano. En TikTok sale privado hasta que TikTok apruebe la cuenta.',
-        '**¿No ves el menú?** El acceso lo da administración en **Configuración › Roles** con el permiso **Estudio de contenido**.' ] },
+      { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **MARKETING** › **ESTUDIO DE CONTENIDO**. Pestañas: Piezas, Crear con IA, Reglas, Biblioteca y Kit de marca.' },
       { type: 'steps', title: '📝 Crear una pieza con IA', items: [
         '**Paso 1 · Abrir:** toca la pestaña **Crear con IA**.',
         '**Paso 2 · Pedido:** en **¿Qué quieres publicar?** escribe lo que necesitas o toca uno de los ejemplos.',
