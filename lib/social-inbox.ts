@@ -50,7 +50,17 @@ export async function storeSocialEvents(db:SupabaseClient,s:SocialSettings,paylo
   const m=ev.message;if(!m?.mid)continue;
   const echo=!!m.is_echo||own.has(String(ev.sender?.id));
   const contact=String(echo?ev.recipient?.id:ev.sender?.id||'');if(!/^\d{3,40}$/.test(contact))continue;
-  const key=socialKey(canal,contact),at=new Date(Number(ev.timestamp)||Date.now()).toISOString(),body=text(m);
+  const key=socialKey(canal,contact),at=new Date(Number(ev.timestamp)||Date.now()).toISOString();let body=text(m);
+  // Reply to one of our stories (owner's order 01/01/2027): the AI is told which story and dress she answers, and the chat counts for that piece.
+  const historia=!echo&&canal==='instagram'?String(m.reply_to?.story?.id||''):'';
+  let piezaHistoria:string|null=null;
+  if(historia){
+   const {data:pz}=await db.from('contenido_piezas').select('id,codigo,medios,sede_id').eq('resultado->instagram->>id',historia).maybeSingle();
+   const vestido=((pz?.medios||[]) as {fuente?:string;nota?:string}[]).find(x=>x.fuente==='vestido')?.nota;
+   let sede='';if(pz?.sede_id){const {data:sd}=await db.from('sedes').select('nombre').eq('id',pz.sede_id).maybeSingle();sede=(sd as {nombre?:string}|null)?.nombre||'';}
+   piezaHistoria=pz?.id||null;
+   body=`↩️ Respondió a tu historia${vestido?` del vestido ${vestido}`:''}${sede?` (${sede})`:''}${pz?.codigo?` · código ${pz.codigo}`:''}: ${body}`;
+  }
   let {data:conv}=await db.from('whatsapp_conversaciones').select('id,nombre,no_leidos').eq('telefono',key).maybeSingle();
   if(!conv){
    const nombre=echo?null:await profileName(s,canal,contact);
@@ -60,7 +70,7 @@ export async function storeSocialEvents(db:SupabaseClient,s:SocialSettings,paylo
   const {error}=await db.from('whatsapp_mensajes').insert({conversacion_id:conv.id,wa_id:String(m.mid),direccion:echo?'saliente':'entrante',origen:echo?'celular':'clienta',tipo:m.attachments?.[0]?.type||'text',texto:body,created_at:at,...(echo?{estado:'sent'}:{})});
   if(error){if(error.code==='23505')continue;throw error;}
   if(echo){await db.from('whatsapp_conversaciones').update({ultimo_mensaje:body.slice(0,200),ultimo_at:at,ia_pausada:true,ia_pausada_at:at,ia_sugerencia:null}).eq('id',conv.id);continue;}
-  await db.from('whatsapp_conversaciones').update({ultimo_mensaje:body.slice(0,200),ultimo_at:at,ultimo_entrante_at:at,no_leidos:(conv.no_leidos||0)+1}).eq('id',conv.id);
+  await db.from('whatsapp_conversaciones').update({ultimo_mensaje:body.slice(0,200),ultimo_at:at,ultimo_entrante_at:at,no_leidos:(conv.no_leidos||0)+1,...(piezaHistoria?{contenido_pieza_id:piezaHistoria,contenido_pieza_at:at}:{})}).eq('id',conv.id);
   touched.add(conv.id);
  }
  return [...touched];
@@ -83,13 +93,13 @@ export async function pollInstagramMessages(db:SupabaseClient,s:SocialSettings){
   const ids=(((await graph(`${c.id}?fields=messages.limit(5){id,created_time}`)).messages?.data||[]) as Value[]).filter(x=>new Date(x.created_time).getTime()>=since);
   const known=new Set(((await db.from('whatsapp_mensajes').select('wa_id').in('wa_id',ids.map(x=>String(x.id)))).data||[]).map(x=>x.wa_id));
   const list:Value[]=[];
-  for(const x of ids)if(!known.has(String(x.id)))list.push(await graph(`${x.id}?fields=id,created_time,from,to,message,attachments`));
+  for(const x of ids)if(!known.has(String(x.id)))list.push(await graph(`${x.id}?fields=id,created_time,from,to,message,attachments,story`).catch(()=>graph(`${x.id}?fields=id,created_time,from,to,message,attachments`)));
   for(const m of list){
    const at=new Date(m.created_time).getTime();if(!(at>=since))continue;
    const from=String(m.from?.id||''),to=String(m.to?.data?.[0]?.id||'');
    const own=from===s.instagramId||from===s.pageId;
    const att=(m.attachments?.data||[])[0] as Value|undefined;
-   const message:Value={mid:m.id,...(m.message?{text:m.message}:{}),...(att?{attachments:[{type:att.image_data?'image':att.video_data?'video':'file',payload:{url:att.image_data?.url||att.video_data?.url||att.file_url||''}}]}:{})};
+   const message:Value={mid:m.id,...(m.message?{text:m.message}:{}),...(m.story?.reply_to?.id?{reply_to:{story:{id:String(m.story.reply_to.id),url:m.story.reply_to.link||''}}}:{}),...(att?{attachments:[{type:att.image_data?'image':att.video_data?'video':'file',payload:{url:att.image_data?.url||att.video_data?.url||att.file_url||''}}]}:{})};
    if(own){
     // Already in the inbox when the ERP (AI or team) sent it: same text to this chat in the last hour.
     const {data:conv}=await db.from('whatsapp_conversaciones').select('id').eq('telefono',socialKey('instagram',to)).maybeSingle();
