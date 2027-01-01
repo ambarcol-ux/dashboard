@@ -2,6 +2,7 @@ import {createHmac,timingSafeEqual} from 'node:crypto';
 import {Buffer} from 'node:buffer';
 import {whatsappPhone} from './first-visit-links';
 import {visitDate,visitSite,visitTime,type VisitSite} from './first-visit-sites';
+import {isColombianHoliday} from './first-visit-calendar';
 export function validMetaSignature(raw:string,signature:string,secret:string){
  if(!secret||!/^sha256=[a-f0-9]{64}$/.test(signature))return false;
  const expected='sha256='+createHmac('sha256',secret).update(raw).digest('hex');
@@ -38,6 +39,19 @@ export function recoveryV2Payload(c:NotificationVisit,lang='es_CO'){
 /** Promotion campaign to past first visits that did not rent (rows «promo_campana»): the approved promo template with
  *  «Quiero mi cita · No recibir más» (pr_vcita / pr_vbaja, answered by handleCrmButtons: the first one also sends the campaign image). «promo» is the benefit sentence. */
 export const PROMO_CAMPAIGN_TYPE='promo_campana',PROMO_CAMPAIGN_TEMPLATE='ambar_seguimiento_promo_botones';
+/** Ley 2300 de 2023: commercial messages only Monday to Friday 7:00–19:00 and Saturday 8:00–15:00 (Bogotá), never on Sundays
+ *  or holidays. Returns null when «now» is inside that window, otherwise the next moment a promotion may go out. */
+export function nextCommercialSlot(now=Date.now()):string|null{
+ for(let i=0;i<20;i++){
+  const b=new Date(now-5*3600000+i*86400000),day=b.toISOString().slice(0,10),dow=b.getUTCDay();
+  if(dow===0||isColombianHoliday(day))continue;
+  const [ini,fin]=dow===6?['08','15']:['07','19'];
+  const start=Date.parse(`${day}T${ini}:00:00-05:00`),end=Date.parse(`${day}T${fin}:00:00-05:00`);
+  if(now>=end)continue;
+  return now>=start?null:new Date(start).toISOString();
+ }
+ return null;
+}
 export const promoCampaignText=(c:NotificationVisit,site:string,promo:string)=>`Hola ${c.cliente_nombre.split(' ')[0]} 💛 Soy de Ámbar Couture ${site}. ¿Ya encontraste tu vestido? Tenemos ${promo}. Toca un botón y te ayudamos.\n[Quiero mi cita · No recibir más]`;
 export function promoCampaignPayload(c:NotificationVisit,site:string,promo:string,lang='es_CO'){
  return {messaging_product:'whatsapp',to:whatsappPhone(c.telefono),type:'template',template:{name:PROMO_CAMPAIGN_TEMPLATE,language:{code:lang},components:[

@@ -2,7 +2,7 @@ import {createClient} from '@supabase/supabase-js';
 import {visitManagementLink} from '@/lib/first-visit-links';
 import {confirmationPayload,isTemplateError,whatsappPayload,reminderConfirmPayload,postVisitPayload,reviewPayload,rescheduleChoices,todayReminderPayload,TODAY_REMINDER_TEMPLATE,REVIEW_TEMPLATE,VISIT_SURVEY_TEMPLATE,POST_VISIT_V2_TEMPLATE,openWindowPayload,inboxCopy,REMINDER_CONFIRM_TEMPLATE,REMINDER_CONFIRM_V2_TEMPLATE,RECOVERY_TEMPLATE,recoveryV2Payload} from '@/lib/first-visit-messaging';
 import {whatsappPhone} from '@/lib/first-visit-links';
-import {PROMO_CAMPAIGN_TYPE,promoCampaignPayload,promoCampaignText} from '@/lib/first-visit-messaging';
+import {PROMO_CAMPAIGN_TYPE,promoCampaignPayload,promoCampaignText,nextCommercialSlot} from '@/lib/first-visit-messaging';
 import {PROMO_FIELDS,promoBenefit,promoState,type Promotion} from '@/lib/promotions';
 import {claimVisitEmails,deliverVisitEmails} from '@/lib/first-visit-email';
 import {Resend} from 'resend';
@@ -56,6 +56,7 @@ export async function POST(request:Request){
  for(let i=0;i<5;i++){
   const {data:job,error}=await db.rpc('tomar_mensaje_primera_cita');if(error)return Response.json({error:'No se pudo consultar la cola'},{status:503});if(!job)break;if(job.omitido)continue;
   const {mensaje:m,cita:c,sede}=job;
+  let diferir:string|null=null;
   let state='revisar',providerId:string|null=null,issue:string|null=null,code:number|null=null,template:string|null=null,copy:string|null=null;
   try{
    if(m.tipo==='correo_interno'){
@@ -67,12 +68,16 @@ export async function POST(request:Request){
      if(r.error){state='error';issue='Proveedor de correo rechazó el envío';}else{state='enviado';providerId=r.data!.id;}
     }
    }else if(m.tipo===PROMO_CAMPAIGN_TYPE||String(m.tipo).startsWith(PROMO_CAMPAIGN_TYPE+'_')){
-    // Not sent when the promotion ended, she revoked commercial messages or she already signed a contract after this visit.
+    // Not sent when the promotion ended, she revoked commercial messages, she never authorized advertising (Ley 1581)
+    // or she already signed a contract after this visit. Outside the Ley 2300 hours it waits for the next allowed moment.
     const p=await promoCampana(m.campana_id||null),t=String(c.telefono).replace(/\D/g,'').slice(-10);
-    const [{count:revocada},{count:contratos}]=await Promise.all([
+    diferir=nextCommercialSlot();
+    const [{count:revocada},{count:contratos},{count:autorizada}]=await Promise.all([
      db.from('autorizaciones_datos').select('id',{count:'exact',head:true}).ilike('telefono',`%${t}`).not('comercial_revocada_at','is',null),
-     db.from('contratos').select('id',{count:'exact',head:true}).or(`cliente_whatsapp.ilike.%${t},whatsapp.ilike.%${t},primera_cita_id.eq.${c.id}`).gte('created_at',c.created_at).not('estado','in','(cancelado,anulado,borrador)')]);
-    if(!p||revocada||contratos){state='omitido';issue=!p?'La promoción de la campaña ya no está vigente':revocada?'Pidió no recibir promociones':'Ya alquiló después de esta cita';}
+     db.from('contratos').select('id',{count:'exact',head:true}).or(`cliente_whatsapp.ilike.%${t},whatsapp.ilike.%${t},primera_cita_id.eq.${c.id}`).gte('created_at',c.created_at).not('estado','in','(cancelado,anulado,borrador)'),
+     db.from('autorizaciones_datos').select('id',{count:'exact',head:true}).ilike('telefono',`%${t}`).eq('comercial',true).is('comercial_revocada_at',null).is('revocada_at',null)]);
+    if(!p||revocada||contratos||!autorizada){diferir=null;state='omitido';issue=!p?'La promoción de la campaña ya no está vigente':revocada?'Pidió no recibir promociones':contratos?'Ya alquiló después de esta cita':'No autorizó recibir publicidad (Ley 1581)';}
+    else if(diferir){state='pendiente';issue=null;}
     else{
      const fin=new Date(p.hasta+'T12:00:00Z').toLocaleDateString('es-CO',{day:'numeric',month:'long',timeZone:'UTC'});
      const promo=`${promoBenefit(p)}${p.beneficio_detalle?` ${p.beneficio_detalle}`:''} hasta el ${fin}`;
@@ -123,7 +128,7 @@ export async function POST(request:Request){
    if(chat){const at=new Date().toISOString();await db.from('whatsapp_mensajes').insert({conversacion_id:chat.id,wa_id:providerId,direccion:'saliente',origen:'erp',tipo:'automatico',texto:copy.slice(0,4000),estado:'sent',created_at:at});
     await db.from('whatsapp_conversaciones').update({ultimo_mensaje:copy.slice(0,200),ultimo_at:at}).eq('id',chat.id);}
   }catch{/* the chat copy is informative: never blocks the queue */}}
-  const {error:saveError}=await db.from('primeras_citas_mensajes').update({estado:state,provider_id:providerId,error:issue,...(code?{error_codigo:code}:{}),...(template?{plantilla:template}:{}),updated_at:new Date().toISOString(),...(state==='error'?{programado_at:new Date(Date.now()+10*60000).toISOString()}: {})}).eq('id',m.id).eq('estado','enviando');
+  const {error:saveError}=await db.from('primeras_citas_mensajes').update({estado:state,provider_id:providerId,error:issue,...(code?{error_codigo:code}:{}),...(template?{plantilla:template}:{}),updated_at:new Date().toISOString(),...(state==='error'?{programado_at:new Date(Date.now()+10*60000).toISOString()}: {}),...(diferir&&state==='pendiente'?{programado_at:diferir,intentos:Number(m.intentos)||0}:{})}).eq('id',m.id).eq('estado','enviando');
   if(saveError)return Response.json({error:'No se pudo registrar el resultado; requiere revisión'},{status:503});
   if(state==='enviado')sent++;else review++;
  }
