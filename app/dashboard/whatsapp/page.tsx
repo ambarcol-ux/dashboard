@@ -187,21 +187,47 @@ function Portafolio({desde,hasta}:{desde:string;hasta:string}){
  </div>;
 }
 
-type AdRow={anuncio_id:string;nombre:string|null;campana:string|null;sede:string|null;chats:number;citas:number;citas_virtuales:number;citas_presenciales:number;asistieron:number;contratos:number;gasto:number|null};
+type AdRow={anuncio_id:string;nombre:string|null;campana:string|null;sede:string|null;chats:number;citas:number;citas_virtuales:number;citas_presenciales:number;asistieron:number;contratos:number;gasto:number|null;citas_vencidas:number;asistieron_vencidas:number};
 const cop=(n:number)=>n.toLocaleString('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0});
 const pct=(a:number,b:number)=>b?`${Math.round(100*a/b)}%`:'—';
 const bogota=(offsetDays=0)=>new Date(Date.now()-5*3600000+offsetDays*86400000).toISOString().slice(0,10);
 
+/** Plan Ámbar 2027 · weekly measurement by sede: spend, chats, visits, real attendance (only visits already due) against the goal,
+ *  contracts and the cost of each chat, each visit that attended and each contract. Built from the same rows as «Efectividad». */
+const META_ASISTENCIA=50;
+function MedicionSede({rows,token,setRango}:{rows:AdRow[];token:boolean;setRango:(d:string,h:string)=>void}){
+ const m=new Map<string,{gasto:number;chats:number;citas:number;venc:number;asis:number;con:number}>();
+ for(const r of rows){const k=r.sede||'Sin sede';const x=m.get(k)||{gasto:0,chats:0,citas:0,venc:0,asis:0,con:0};
+  x.gasto+=r.gasto||0;x.chats+=r.chats;x.citas+=r.citas;x.venc+=r.citas_vencidas;x.asis+=r.asistieron_vencidas;x.con+=r.contratos;m.set(k,x);}
+ const filas=[...m.entries()].sort((a,b)=>b[1].gasto-a[1].gasto);
+ const t=filas.reduce((a,[,x])=>({gasto:a.gasto+x.gasto,chats:a.chats+x.chats,citas:a.citas+x.citas,venc:a.venc+x.venc,asis:a.asis+x.asis,con:a.con+x.con}),{gasto:0,chats:0,citas:0,venc:0,asis:0,con:0});
+ const c=(g:number,n:number)=>token&&g&&n?cop(g/n):'—';
+ const asistencia=(a:number,v:number)=>{if(!v)return '—';const p=Math.round(100*a/v);return <span style={{color:p>=META_ASISTENCIA?'#047857':'#b91c1c',fontWeight:700}}>{p}% <small>({a} de {v})</small></span>;};
+ return <div style={{display:'grid',gap:8}}>
+  <h2>Medición por sede</h2>
+  <p className={styles.help}>La cuenta semanal del plan: lo que costó cada chat, cada cita que <b>sí llegó</b> y cada contrato. La asistencia se cuenta solo sobre las citas cuya hora ya pasó. Meta: <b>{META_ASISTENCIA} %</b>, lo mismo que asisten las clientas que no vienen de anuncio.</p>
+  <div className={styles.toolbar}>
+   <button type="button" className={styles.button} onClick={()=>setRango(bogota(-7),bogota(-1))}>Últimos 7 días</button>
+   <button type="button" className={styles.button} onClick={()=>setRango(bogota(-14),bogota(-8))}>Semana anterior</button>
+   <button type="button" className={styles.button} onClick={()=>setRango(bogota(-28),bogota(-1))}>Últimas 4 semanas</button>
+  </div>
+  <div className={styles.tableScroll}><table className={styles.table}><thead><tr><th>Sede</th><th>Gasto</th><th>Chats</th><th>Citas</th><th>Asistencia</th><th>Contratos</th><th>Costo por chat</th><th>Costo por cita que llegó</th><th>Costo por contrato</th></tr></thead>
+   <tbody>{filas.map(([k,x])=><tr key={k}><td><strong>{k}</strong></td><td>{token?cop(x.gasto):'—'}</td><td>{x.chats}</td><td>{x.citas}</td><td>{asistencia(x.asis,x.venc)}</td><td>{x.con}</td><td>{c(x.gasto,x.chats)}</td><td>{c(x.gasto,x.asis)}</td><td>{c(x.gasto,x.con)}</td></tr>)}
+    <tr><td><strong>Total</strong></td><td><strong>{token?cop(t.gasto):'—'}</strong></td><td><strong>{t.chats}</strong></td><td><strong>{t.citas}</strong></td><td>{asistencia(t.asis,t.venc)}</td><td><strong>{t.con}</strong></td><td>{c(t.gasto,t.chats)}</td><td>{c(t.gasto,t.asis)}</td><td>{c(t.gasto,t.con)}</td></tr></tbody></table></div>
+ </div>;
+}
+
 /** WhatsApp 304 › Anuncios: which Meta ads bring chats, visits (virtual / in person), attendance and contracts, and at what cost. */
 function AdsPanel(){
  const [desde,setDesde]=useState(()=>bogota(-30)),[hasta,setHasta]=useState(()=>bogota()),[rows,setRows]=useState<AdRow[]|null>(null),[token,setToken]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState('');
- const load=useCallback(async()=>{setBusy(true);setError('');try{const r=await api({accion:'anuncios',desde,hasta}) as {token:boolean;filas:AdRow[]};setRows(r.filas.map(f=>({...f,chats:Number(f.chats),citas:Number(f.citas),citas_virtuales:Number(f.citas_virtuales),citas_presenciales:Number(f.citas_presenciales),asistieron:Number(f.asistieron),contratos:Number(f.contratos)})));setToken(r.token);}catch(e){setError(e instanceof Error?e.message:'Error');}finally{setBusy(false);}},[desde,hasta]);
+ const load=useCallback(async()=>{setBusy(true);setError('');try{const r=await api({accion:'anuncios',desde,hasta}) as {token:boolean;filas:AdRow[]};setRows(r.filas.map(f=>({...f,chats:Number(f.chats),citas:Number(f.citas),citas_virtuales:Number(f.citas_virtuales),citas_presenciales:Number(f.citas_presenciales),asistieron:Number(f.asistieron),contratos:Number(f.contratos),citas_vencidas:Number(f.citas_vencidas||0),asistieron_vencidas:Number(f.asistieron_vencidas||0)})));setToken(r.token);}catch(e){setError(e instanceof Error?e.message:'Error');}finally{setBusy(false);}},[desde,hasta]);
  useEffect(()=>{const t=setTimeout(()=>void load(),0);return()=>clearTimeout(t);},[load]);
  const tot=(rows||[]).reduce((a,r)=>({chats:a.chats+r.chats,citas:a.citas+r.citas,v:a.v+r.citas_virtuales,p:a.p+r.citas_presenciales,asis:a.asis+r.asistieron,con:a.con+r.contratos,gasto:a.gasto+(r.gasto||0)}),{chats:0,citas:0,v:0,p:0,asis:0,con:0,gasto:0});
  return <section className={styles.card} style={{display:'grid',gap:10}}>
   <InformeAnuncios/>
   <Portafolio desde={desde} hasta={hasta}/>
   <ChatsPorSede desde={desde} hasta={hasta}/>
+  {rows&&rows.length>0&&<MedicionSede rows={rows} token={token} setRango={(d,h)=>{setDesde(d);setHasta(h);}}/>}
   <h2>Efectividad de los anuncios</h2>
   <p className={styles.help}>Chats que llegaron por un anuncio de Meta con botón de WhatsApp, y lo que pasó después con esa clienta (por su celular): agendó primera cita (virtual o presencial), asistió y firmó contrato. La sede sale del nombre del anuncio.</p>
   {!token&&<p className={styles.help} style={{color:'#b45309'}}>Falta conectar la lectura de anuncios de Meta (META_ADS_TOKEN): por ahora se ven los ID de los anuncios, sin su nombre ni el gasto.</p>}
