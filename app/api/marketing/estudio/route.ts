@@ -144,9 +144,14 @@ export async function POST(request:Request){
    if(error)throw error;return publicReply({ok:true});
   }
   if(b.accion==='aprobar'||b.accion==='publicar_ya'||b.accion==='reintentar'){
-   if(!esAdmin)return soloAdmin();
    const id=uuid(b.id);if(!id)return publicReply({error:'Pieza no válida.'},400);
    const {data:p}=await db.from('contenido_piezas').select('id,formato,redes,sede_id,texto,medios,estado,resultado,error,programada_at').eq('id',id).single();
+   // Stories of her own store: the store leader approves them too (permission «contenido.aprobar_historias», owner's order 01/01/2027).
+   if(!esAdmin){
+    const {data:yo}=await db.from('profiles').select('sede_id').eq('id',uid).maybeSingle();
+    const suya=!!p&&p.formato==='historia'&&!!p.sede_id&&p.sede_id===(yo as {sede_id?:string|null}|null)?.sede_id;
+    if(!suya||!((perms||[]) as string[]).includes('contenido.aprobar_historias'))return publicReply({error:'Solo administración aprueba posts y reels; la líder aprueba las historias de su sede.'},403);
+   }
    if(!p||!['por_aprobar','aprobada','error'].includes(p.estado))return publicReply({error:'Esta pieza ya no se puede aprobar.'},400);
    if(!(p.medios as unknown[]).length)return publicReply({error:'La pieza no tiene fotos ni videos.'},400);
    if(p.formato==='reel'&&(p.medios as {tipo?:string}[])[0]?.tipo!=='video')return publicReply({error:'Este reel todavía son fotos: ármalo con «Reel con fotos» antes de aprobar.'},400);
