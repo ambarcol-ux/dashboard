@@ -103,7 +103,7 @@ const MANUAL_DATA = [
         '**Depósitos por devolver:** depósitos pendientes de devolver. 👉 Abre Depósitos y devoluciones.',
         '**Saldos por cobrar (7 días):** contratos que se entregan en 7 días o menos y todavía deben. 👉 Cobra antes de entregar.',
         '**Seguimientos · N clientas hoy · N vencidas:** clientas de primeras visitas a quienes toca escribir hoy o ya se pasó el día. Cada clienta cuenta una vez, igual que en la pestaña. 👉 Abre Primeras visitas › Seguimientos.',
-        '**Citas por confirmar (hoy y mañana): llámalas:** citas de hoy y mañana sin confirmar ni llamar. 👉 Llama a cada clienta (primero las 🔥 calientes) y registra la llamada en su cita con **📞 Contestó y viene / No contestó / Pide otra hora / No viene**; la cita sale de la alerta. Después de las 4 p. m. la alerta se pone roja: **«sin llamar · ya son las 4 p. m.»**.',
+        '**Citas por confirmar (hoy y mañana): llámalas:** citas de hoy y mañana sin confirmar ni llamar. 👉 Llama a cada clienta (primero las 🔥 calientes) y marca el resultado en **📞 Por llamar** (arriba en Primeras visitas) con **Contestó y viene / No contestó / Pide otra hora / No viene**; la cita sale de la alerta. Después de las 4 p. m. la alerta se pone roja: **«sin llamar · ya son las 4 p. m.»**.',
         '**Citas solicitadas hoy (nuevas)** y **Primeras citas de hoy:** 👉 Abre Primeras visitas con esas citas.',
         '**Agenda de hoy (medidas, pruebas, entregas)** y **Agenda de mañana:** 👉 Abre el Calendario en ese día.',
         '**Entregas sin registrar (fecha pasada):** la fecha de entrega pasó y no se registró. 👉 Registra la entrega.',
@@ -131,6 +131,14 @@ const MANUAL_DATA = [
     sections: [
       { type: 'intro', title: '🎯 ¿Para qué sirve?', content: 'Aquí están las primeras citas (presenciales y virtuales), las vitrinas (clientas que llegan sin cita) y el seguimiento a quienes no alquilaron o no llegaron, para no perder ninguna venta.' },
       { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **PRIMERAS VISITAS** (pestañas **Citas** y **Seguimientos**).' },
+      { type: 'steps', title: '📞 Por llamar (llamar ahora y llamar hoy)', items: [
+        '**Dónde:** arriba en **PRIMERAS VISITAS**, el recuadro **📞 Por llamar**. Solo aparece cuando hay a quién llamar.',
+        '**🔴 Llamar ahora:** clientas que agendaron desde un **anuncio** en las últimas 24 horas y nadie ha llamado. Llámalas en la **primera hora**: el recuadro avisa «⚠️ pasó la primera hora».',
+        '**Llamar hoy:** citas de hoy y mañana que no tocaron «Confirmo» o a las que no les llegó el recordatorio.',
+        '**Cómo:** toca **📞 Llamar** (marca desde el celular) o **💬 WhatsApp** (abre su chat) y marca el resultado con un toque: **Contestó y viene** → la cita queda **confirmada**; **No contestó** → sigue en la lista para otro intento; **Pide otra hora** → cámbiala en **Gestionar / historial**; **No viene** → se **cancela** y se libera el cupo.',
+        '**Mi bandeja:** la misma lista le llega a la líder de cada sede, con plazo hasta el mediodía. En **Quién llamó (últimos 7 días)** se ve cuántas llamadas hizo cada persona y con qué resultado.',
+        '**Cita para hoy:** a la clienta que llega por un anuncio, la IA le ofrece primero **dos horarios de hoy** (con 2 horas de anticipación) y «Más horarios». Las citas del mismo día asisten 5 veces más que las de otro día.'
+      ] },
       { type: 'steps', title: '📝 Mensajes que no salieron', items: [
         '**Dónde:** al final de **PRIMERAS VISITAS** aparece el recuadro **⚠️ Mensajes que no salieron** cuando WhatsApp no entregó una confirmación, recordatorio, encuesta, reseña u otro mensaje automático. Toca **Ver**. Cada sede ve solo sus clientas.',
         '**Aún sirven:** la cita no ha pasado o todavía está a tiempo. Toca **Reenviar** en cada uno o **Reenviar todos los que aún sirven**; salen en los próximos minutos.',

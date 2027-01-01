@@ -18,7 +18,8 @@ export const EVALUACIONES:Record<string,{titulo:string;preguntas:Q[]}>={
   q('b2','¿Cuántos vestidos como máximo se prueba?',['5','8','Los que quiera'],0),
   q('b3','¿Qué preguntas en el «descubrir»?',['Solo la talla','Fecha, lugar, colores, presupuesto y quién decide','Su dirección'],1),
   q('b4','Si el evento es en 4 meses o más, ofreces…',['Un descuento sin autorización','El Plan Ahorro XV','Volver otro día'],1),
-  q('b5','Al terminar la cita debes registrar…',['Nada','El resultado y el origen de la cita','Solo si contrató'],1)]},
+  q('b5','Al terminar la cita debes registrar…',['Nada','El resultado y el origen de la cita','Solo si contrató'],1),
+  q('b6','Una clienta agendó desde un anuncio hace 20 minutos y aparece en «🔴 Llamar ahora». ¿Qué haces?',['La llamo mañana, antes de su cita','La llamo ya (dentro de la primera hora) y marco el resultado con un toque','Espero a que confirme sola por WhatsApp'],1)]},
  'pa-contrato':{titulo:'Contrato, firma y factura',preguntas:[
   q('c1','¿Qué datos de la clienta son obligatorios?',['Solo el nombre','Cédula, celular y correo','Solo el celular'],1),
   q('c2','¿Cuándo debe firmar el contrato?',['El mismo día, en el ERP','Cuando recoja el vestido','En papel y luego se ve'],0),
