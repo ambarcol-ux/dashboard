@@ -1310,7 +1310,8 @@ const MANUAL_DATA = [
         '**Paso 4 · Vista previa:** a la derecha ves cómo se verá en Instagram. Revísala.',
         '**Paso 5 · Enviar para aprobar:** toca **Enviar para aprobar**. Queda en **Piezas › Por aprobar**.',
         '**Paso 6 · Editar (opcional):** en la pieza puedes **recortar el video** y ponerle **logo, frase y código**, **armar el reel con tus fotos** o aplicar el **diseño de marca** a una foto. Si el reel es de fotos, ármalo antes de que lo aprueben.',
-        '**Paso 7 · Aprobación:** administración la revisa y toca **Aprobar y programar** o **Publicar ya**. El ERP la publica en el **Instagram y el Facebook de Ámbar** (una sola cuenta para las 4 sedes).',
+        '**Paso 7 · Aprobación:** los **posts y reels** los aprueba **gerencia**; las **historias** las aprueba la **líder de la sede** (permiso **Aprobar historias de su sede**, en Configuración › Roles). Se toca **Aprobar y programar** o **Publicar ya** y el ERP la publica en el **Instagram y el Facebook de Ámbar** (una sola cuenta para las 4 sedes).',
+        '**Historias con sticker** (enlace a WhatsApp, encuesta, pregunta): Instagram no deja ponerlos desde el ERP. Esas las hace directo en la app de Instagram quien maneja la cuenta, con el material que subió la sede.',
         '**Ojo:** si sale una clienta, debe haber **autorizado su imagen**. La música de Instagram no se puede poner desde el ERP: si el reel lleva música, grábalo o edítalo con la música incluida.' ] },
       { type: 'steps', title: '📝 Crear una pieza con IA', items: [
         '**Paso 1 · Abrir:** toca la pestaña **Crear con IA**.',

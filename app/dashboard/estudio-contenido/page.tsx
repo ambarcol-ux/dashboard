@@ -52,6 +52,8 @@ function Estudio(){
  const [tab,setTab]=useState<'subir'|'piezas'|'nueva'|'reglas'|'biblioteca'|'marca'>('subir'),[reglas,setReglas]=useState<Regla[]>([]),[vista,setVista]=useState('aprobar');
  const [resultados,setResultados]=useState<Record<string,Resultado>>({}),[piezas,setPiezas]=useState<Pieza[]|null>(null),[lib,setLib]=useState<Lib[]>([]),[sedes,setSedes]=useState<Sede[]>([]),[admin,setAdmin]=useState(false);
  const [error,setError]=useState(''),[busy,setBusy]=useState('');
+ // Store leader: approves the stories of her own store (permission «contenido.aprobar_historias»).
+ const [liderHistorias,setLiderHistorias]=useState<string|null>(null);
  const load=useCallback(async()=>{
   const [{data:p,error:e},{data:l},{data:s},{data:a},{data:rg}]=await Promise.all([
    supabase.from('contenido_piezas').select('id,formato,redes,sede_id,orden,texto,idea,medios,programada_at,estado,resultado,error,created_at,codigo,metricas,metricas_at,anuncio').order('created_at',{ascending:false}).limit(150),
@@ -65,6 +67,9 @@ function Estudio(){
   void supabase.rpc('contenido_resultados',{p_dias:60}).then(({data:rs})=>setResultados(Object.fromEntries(((rs||[]) as Resultado[]).map(r=>[r.pieza_id,r]))));
   if(e)setError(e.message);else setPiezas((p||[]) as Pieza[]);
   setLib((l||[]) as Lib[]);setSedes((s||[]) as Sede[]);setAdmin(a===true);
+  void Promise.all([supabase.rpc('mis_permisos'),supabase.auth.getUser()]).then(async([{data:pm},{data:u}])=>{
+   if(!((pm||[]) as string[]).includes('contenido.aprobar_historias')||!u.user)return setLiderHistorias(null);
+   const {data:pr}=await supabase.from('profiles').select('sede_id').eq('id',u.user.id).maybeSingle();setLiderHistorias((pr as {sede_id?:string|null}|null)?.sede_id||null);});
  },[]);
  useEffect(()=>{const t=setTimeout(()=>void load(),0);return()=>clearTimeout(t);},[load]);
  const run=async(key:string,body:Record<string,unknown>,ok?:()=>void)=>{setBusy(key);setError('');try{await api(body);ok?.();await load();}catch(e){setError(e instanceof Error?e.message:'Error');}setBusy('');};
@@ -86,7 +91,7 @@ function Estudio(){
    {!piezas?<p className="text-gray-400 font-bold">Cargando…</p>:
    (()=>{const lista=piezas.filter(p=>VISTAS.find(v=>v[0]===vista)![2].includes(p.estado));
     return !lista.length?<p className="text-sm text-gray-500">No hay piezas aquí. Usa «Crear con IA» para pedir una.</p>:
-    <div className="grid gap-4 lg:grid-cols-2">{lista.map(p=><Tarjeta key={`${p.id}:${p.estado}:${p.texto}:${p.programada_at}`} p={p} res={resultados[p.id]} kit={kit} admin={admin} sede={sede(p.sede_id)} sedes={sedes} busy={busy} run={run} setError={setError}/>)}</div>;})()}
+    <div className="grid gap-4 lg:grid-cols-2">{lista.map(p=><Tarjeta key={`${p.id}:${p.estado}:${p.texto}:${p.programada_at}`} p={p} res={resultados[p.id]} kit={kit} admin={admin||(!!liderHistorias&&p.formato==='historia'&&p.sede_id===liderHistorias)} sede={sede(p.sede_id)} sedes={sedes} busy={busy} run={run} setError={setError}/>)}</div>;})()}
   </>}
  </div>;
 }
@@ -136,7 +141,7 @@ function Subir({sedes,kit,busy,run,setError,onListo}:{sedes:Sede[];kit:Kit|null;
    <label className="block text-xs font-bold text-gray-600">Fecha sugerida (opcional, hora Colombia)<input type="datetime-local" className={`${input} mt-1`} value={f.fecha} onChange={e=>setF({...f,fecha:e.target.value})}/></label>
    <button type="button" disabled={!!aviso||!!subiendo||busy==='subir_pieza'} onClick={()=>void enviar()} className="w-full py-3 rounded-xl bg-rose-600 text-white font-black disabled:opacity-40">{subiendo||(busy==='subir_pieza'?'Enviando…':'Enviar para aprobar')}</button>
    {aviso&&files.length>0&&<p className="text-xs font-bold text-amber-700">{aviso}</p>}
-   <p className="text-[11px] text-gray-400">Queda en <b>Piezas › Por aprobar</b>. Ahí puedes recortar el video, ponerle el logo y la frase, armar el reel con fotos o aplicar el diseño de marca. Administración lo aprueba y el ERP lo publica en Instagram y Facebook de Ámbar a la hora elegida. Si sale una clienta, debe haber autorizado su imagen.</p>
+   <p className="text-[11px] text-gray-400">Queda en <b>Piezas › Por aprobar</b>. Ahí puedes recortar el video, ponerle el logo y la frase, armar el reel con fotos o aplicar el diseño de marca. Los posts y reels los aprueba gerencia; las historias, la líder de tu sede. El ERP lo publica en Instagram y Facebook de Ámbar a la hora elegida. Las historias con sticker (enlace a WhatsApp, encuesta) se hacen en la app de Instagram. Si sale una clienta, debe haber autorizado su imagen.</p>
   </section>
   <section className="space-y-2">
    <p className="text-xs font-black uppercase tracking-widest text-gray-400">Vista previa</p>
