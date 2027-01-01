@@ -32,8 +32,8 @@ function etiquetaBoton(fecha:string,hora:string){
 
 /** Free first-visit slots after «desde» (or from today, at least 3 hours ahead), up to «max»: 21 days from that start, or further (up to a year) until it finds a free slot.
  *  The window starts at «desde»: a customer asking for February gets February slots, not an empty answer. */
-export async function horariosLibres(db:SupabaseClient,sedeId:string,modalidad:'presencial'|'virtual',max=9,desde?:string){
- const out:{fecha:string;hora:string}[]=[],limite=Date.now()+3*3600000;
+export async function horariosLibres(db:SupabaseClient,sedeId:string,modalidad:'presencial'|'virtual',max=9,desde?:string,anticipoHoras=3){
+ const out:{fecha:string;hora:string}[]=[],limite=Date.now()+anticipoHoras*3600000;
  const inicio=desde?Math.max(0,Math.round((Date.parse(`${desde}T12:00:00-05:00`)-Date.parse(`${hoyMas(0)}T12:00:00-05:00`))/864e5)+1):0;
  // Up to a year ahead: when the first 21 days from the start are full, it keeps looking until it finds free slots.
  for(let i=inicio;i<=inicio+366&&out.length<max;i++){
@@ -105,10 +105,16 @@ export async function enviarHorarios(db:SupabaseClient,settings:Settings,c:{conv
  // First offer (owner's rule 27/12/2026: every day Monday to Saturday, 9 a. m. to 7 p. m., to fill the agenda): two slots as visible buttons (the earliest and the first on another day) + «Más horarios», which sends the full list.
  // The list alone was rarely opened (Pereira, Nov 2026: 1 choice in 138 chats).
  if(!desde){
+  // Plan Ámbar 2027, paso 1 (01/01/2027): a la clienta que llegó por un anuncio (últimos 7 días) se le ofrecen primero dos horarios de HOY,
+  // con 2 horas de anticipación: las citas del mismo día asisten 25 % y las de mañana o pasado 5 %. Si hoy no hay, sigue la regla de siempre.
+  const {data:cv}=await db.from('whatsapp_conversaciones').select('anuncio_at').eq('id',c.conversacion).maybeSingle();
+  const deAnuncio=!!cv?.anuncio_at&&Date.now()-Date.parse(String(cv.anuncio_at))<7*86400000;
+  const hoy=deAnuncio?(await horariosLibres(db,c.sede_id,modalidad,4,undefined,2)).filter(s=>s.fecha===hoyMas(0)):[];
   const otro=libres.find(s=>s.fecha!==libres[0].fecha)||libres[1];
-  const dos=[libres[0],...(otro?[otro]:[])];
+  const dos=hoy.length>=2?hoy.slice(0,2):hoy.length===1?[hoy[0],...(libres.find(s=>s.fecha!==hoy[0].fecha)?[libres.find(s=>s.fecha!==hoy[0].fecha)!]:[])]:[libres[0],...(otro?[otro]:[])];
   const botones=[...dos.map(s=>({id:`ag_r_${m}_${compacta(s.fecha)}_${s.hora.slice(0,2)}_${t}`,titulo:etiquetaBoton(s.fecha,s.hora)})),{id:`ag_o_${m}_${t}_${compacta(hoyMas(-1))}`,titulo:'Más horarios'}];
-  const texto=`Tengo estos horarios para tu cita ${modalidad==='virtual'?'virtual':'en la sede'} (1 hora, sin costo). Toca el que te sirva o «Más horarios» para ver otros 📅${aviso}`;
+  const texto=hoy.length?`¡Puedes venir hoy mismo! 💛 Tengo estos horarios para tu cita ${modalidad==='virtual'?'virtual':'en la sede'} (1 hora, sin costo). Toca el que te sirva o «Más horarios» para ver otros días 📅${aviso}`
+   :`Tengo estos horarios para tu cita ${modalidad==='virtual'?'virtual':'en la sede'} (1 hora, sin costo). Toca el que te sirva o «Más horarios» para ver otros 📅${aviso}`;
   await guardar(db,c.conversacion,await sendWhatsappButtons(settings,c.telefono,texto,botones),`${texto}\n[${botones.map(b=>b.titulo).join(' · ')}]`,origen);
   return true;
  }
