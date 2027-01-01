@@ -78,7 +78,10 @@ export async function POST(request:Request){
     if(!again.error)final=(again.data||[]) as typeof list;
    }
    const gasto=await adsSpend(final.map(r=>r.anuncio_id),desde,hasta);
-   return publicReply({token:adsTokenReady(),filas:final.map(r=>({...r,gasto:gasto[r.anuncio_id]??null}))});
+   // Attendance only over visits whose time already passed (Plan Ámbar 2027, weekly measurement by sede).
+   const {data:asis}=await userDb.rpc('whatsapp_anuncios_asistencia',{p_desde:desde,p_hasta:hasta});
+   const porAnuncio=new Map(((asis||[]) as {anuncio_id:string;citas_vencidas:number;asistieron:number}[]).map(a=>[a.anuncio_id,a]));
+   return publicReply({token:adsTokenReady(),filas:final.map(r=>({...r,gasto:gasto[r.anuncio_id]??null,citas_vencidas:Number(porAnuncio.get(r.anuncio_id)?.citas_vencidas||0),asistieron_vencidas:Number(porAnuncio.get(r.anuncio_id)?.asistieron||0)}))});
   }
   // «IA de WhatsApp» › chat de conocimientos: saved conversation; changes are proposed (before → after) and applied only after confirmation.
   // «IA de WhatsApp» › Analizar la última semana now (it also runs by itself every Monday). Administration only.
