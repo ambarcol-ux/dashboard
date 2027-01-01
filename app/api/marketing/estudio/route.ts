@@ -1,6 +1,6 @@
 import {createClient} from '@supabase/supabase-js';
 import {publicServerClient,publicReply} from '@/lib/public-db';
-import {createPiece,publishPiece,type Formato,type Red,type Pieza} from '@/lib/content-studio';
+import {createPiece,publishPiece,type Formato,type Red,type Pieza,type Medio} from '@/lib/content-studio';
 import {loadSocialSettings,pageToken} from '@/lib/social-inbox';
 import {adsPromote,adsAudiences,adsChange,PUBLICOS} from '@/lib/meta-ads';
 import {FUENTES} from '@/components/BrandDesign';
@@ -36,6 +36,26 @@ export async function POST(request:Request){
    if(!FORMATOS.includes(formato)||!redes.length||orden.length<5)return publicReply({error:'Escribe la orden (qué quieres publicar), el formato y al menos una red.'},400);
    const id=await createPiece(db,{orden,formato,redes,sede_id:uuid(b.sede_id),programada_at:bogota(b.programada_at)},uid);
    return publicReply({ok:true,id});
+  }
+  // «＋ Subir» (owner's order 01/01/2027): the stores upload their own photo or video with its text; the piece waits in «Por aprobar», where it
+  // can be edited (reel, logo, design) and administration approves it with one tap. The piece code is added to measure its chats and contracts.
+  if(b.accion==='subir_pieza'){
+   const tipo=String(b.tipo),redes=(Array.isArray(b.redes)?b.redes:[]).map(String).filter(r=>REDES.includes(r)) as Red[];
+   const rutas=(Array.isArray(b.rutas)?b.rutas:[]).map(String).filter(x=>/^\d{4}-\d{2}\/[0-9a-f-]{36}\.(jpg|mp4|mov)$/.test(x)).slice(0,10);
+   if(!['historia','reel','post'].includes(tipo)||!redes.length||!rutas.length)return publicReply({error:'Elige el formato, sube la foto o el video y marca al menos una red.'},400);
+   const medios:Medio[]=rutas.map(ruta=>({url:db.storage.from('contenido_marketing').getPublicUrl(ruta).data.publicUrl,tipo:/\.jpg$/.test(ruta)?'imagen':'video',fuente:'biblioteca',ref:ruta,nota:'Subido por la sede'}));
+   if(tipo==='reel'&&(medios.length!==1||medios[0].tipo!=='video')&&!(medios.length>=2&&medios.every(m=>m.tipo==='imagen')))return publicReply({error:'El reel lleva un video, o 2 o más fotos para armarlo con el editor.'},400);
+   if(tipo==='historia'&&medios.length!==1)return publicReply({error:'La historia lleva una sola foto o un solo video.'},400);
+   const formato:Formato=tipo==='post'?(medios.length>1?'carrusel':'publicacion'):tipo as Formato;
+   const programada=bogota(b.programada_at);
+   if(programada&&programada<new Date().toISOString())return publicReply({error:'La fecha programada ya pasó.'},400);
+   const codigo='P'+Array.from(crypto.getRandomValues(new Uint8Array(5)),x=>'0123456789ABCDEFGHJKLMNPQRSTUVWXYZ'[x%34]).join('');
+   const base=String(b.texto||'').trim().slice(0,2100);
+   const texto=formato==='historia'?base:`${base}${base?'\n\n':''}Escríbenos al WhatsApp con el código ${codigo} 💛`;
+   const {error}=await db.from('contenido_piezas').insert({codigo,formato,redes,sede_id:uuid(b.sede_id),orden:'Subida por la sede desde «＋ Subir»',texto:texto||null,medios,
+    programada_at:programada,estado:'por_aprobar',creado_por:uid,
+    error:tipo==='reel'&&medios[0].tipo==='imagen'?'Arma el reel con las fotos («Reel con fotos») antes de aprobar.':null});
+   if(error)throw error;return publicReply({ok:true});
   }
   if(b.accion==='editar'){
    const id=uuid(b.id);if(!id)return publicReply({error:'Pieza no válida.'},400);
@@ -129,6 +149,7 @@ export async function POST(request:Request){
    const {data:p}=await db.from('contenido_piezas').select('id,formato,redes,sede_id,texto,medios,estado,resultado,error,programada_at').eq('id',id).single();
    if(!p||!['por_aprobar','aprobada','error'].includes(p.estado))return publicReply({error:'Esta pieza ya no se puede aprobar.'},400);
    if(!(p.medios as unknown[]).length)return publicReply({error:'La pieza no tiene fotos ni videos.'},400);
+   if(p.formato==='reel'&&(p.medios as {tipo?:string}[])[0]?.tipo!=='video')return publicReply({error:'Este reel todavía son fotos: ármalo con «Reel con fotos» antes de aprobar.'},400);
    // «Aprobar» waits for its scheduled time (now if none); «Publicar ya» and «Reintentar» publish right away (marked «publicando» so the cron does not take it too).
    const now=new Date().toISOString(),aprobar=b.accion==='aprobar';
    await db.from('contenido_piezas').update({estado:aprobar?'aprobada':'publicando',aprobado_por:uid,aprobado_at:now,programada_at:aprobar?p.programada_at||now:now,error:null,updated_at:now}).eq('id',id);
