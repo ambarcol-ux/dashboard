@@ -185,6 +185,24 @@ function Tarjeta({p,res,kit,admin,sede,sedes,busy,run,setError}:{p:Pieza;res?:Re
  const [texto,setTexto]=useState(p.texto||''),[fecha,setFecha]=useState(local(p.programada_at));
  const editable=['por_aprobar','aprobada','error'].includes(p.estado),cambio=texto!==(p.texto||'')||fecha!==local(p.programada_at);
  const b=(k:string)=>busy===`${k}:${p.id}`;
+ // A story photo without design: on approving, the brand strip with its phrase («Respóndeme 💬») goes on the image by itself
+ // (owner's order 01/01/2027: stories invite to reply; Instagram does not allow stickers through the API).
+ const [preparando,setPreparando]=useState(false);
+ const aprobarCon=async(accion:'aprobar'|'publicar_ya')=>{
+  const m=p.medios[0];
+  if(p.formato==='historia'&&kit&&m?.tipo==='imagen'&&!m.diseno){
+   setPreparando(true);
+   try{
+    const frase=(p.texto||'').split('\n').map(x=>x.trim()).find(x=>x&&!/código P[0-9A-Z]{5}/i.test(x))?.slice(0,70)||kit.frase||'Respóndeme esta historia 💬';
+    const blob=await disenar(m.original||m.url,'franja',kit,{historia:true,titulo:frase});
+    const {ruta,token}=await api({accion:'subir',tipo:'image/jpeg'}) as {ruta:string;token:string};
+    const {error}=await supabase.storage.from('contenido_marketing').uploadToSignedUrl(ruta,token,blob,{contentType:'image/jpeg'});if(error)throw error;
+    await api({accion:'disenar',id:p.id,url:m.url,ruta,plantilla:'franja'});
+   }catch(e){setPreparando(false);setError(e instanceof Error?e.message:'No se pudo preparar la historia.');return;}
+   setPreparando(false);
+  }
+  await run(`${accion}:${p.id}`,{accion,id:p.id});
+ };
  return <article className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 space-y-3">
   <div className="flex justify-between gap-2 flex-wrap">
    <p className="font-black text-gray-900">{FORMATO[p.formato]} · {p.redes.map(r=>RED[r]).join(', ')}</p>
@@ -210,8 +228,8 @@ function Tarjeta({p,res,kit,admin,sede,sedes,busy,run,setError}:{p:Pieza;res?:Re
   {p.redes.includes('whatsapp')&&p.texto&&<button type="button" onClick={()=>void navigator.clipboard.writeText(p.texto||'')} className="text-xs font-black text-emerald-700 underline">Copiar texto para el estado de WhatsApp</button>}
   {editable&&<div className="flex gap-2 flex-wrap pt-1">
    {cambio&&<button type="button" disabled={!!busy} onClick={()=>void run(`guardar:${p.id}`,{accion:'editar',id:p.id,texto,programada_at:fecha})} className="px-3 py-1.5 rounded-lg bg-gray-900 text-white text-xs font-black disabled:opacity-40">{b('guardar')?'Guardando…':'Guardar cambios'}</button>}
-   {admin&&!cambio&&p.estado==='por_aprobar'&&<button type="button" disabled={!!busy||!p.medios.length} onClick={()=>void run(`aprobar:${p.id}`,{accion:'aprobar',id:p.id})} className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-black disabled:opacity-40">{b('aprobar')?'Aprobando…':p.programada_at?'Aprobar y programar':'Aprobar y publicar'}</button>}
-   {admin&&!cambio&&(p.estado==='por_aprobar'||p.estado==='aprobada')&&<button type="button" disabled={!!busy||!p.medios.length} onClick={()=>{if(window.confirm('¿Publicar ahora en las redes elegidas?'))void run(`publicar_ya:${p.id}`,{accion:'publicar_ya',id:p.id});}} className="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-black disabled:opacity-40">{b('publicar_ya')?'Publicando…':'Publicar ya'}</button>}
+   {admin&&!cambio&&p.estado==='por_aprobar'&&<button type="button" disabled={!!busy||!p.medios.length} onClick={()=>void aprobarCon('aprobar')} className="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-black disabled:opacity-40">{preparando?'Preparando la historia…':b('aprobar')?'Aprobando…':p.programada_at?'Aprobar y programar':'Aprobar y publicar'}</button>}
+   {admin&&!cambio&&(p.estado==='por_aprobar'||p.estado==='aprobada')&&<button type="button" disabled={!!busy||!p.medios.length} onClick={()=>{if(window.confirm('¿Publicar ahora en las redes elegidas?'))void aprobarCon('publicar_ya');}} className="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-black disabled:opacity-40">{b('publicar_ya')?'Publicando…':'Publicar ya'}</button>}
    {admin&&!cambio&&p.estado==='error'&&<button type="button" disabled={!!busy} onClick={()=>void run(`reintentar:${p.id}`,{accion:'reintentar',id:p.id})} className="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-black disabled:opacity-40">{b('reintentar')?'Reintentando…':'Reintentar'}</button>}
    <button type="button" disabled={!!busy} onClick={()=>{if(window.confirm('¿Descartar esta pieza?'))void run(`descartar:${p.id}`,{accion:'descartar',id:p.id});}} className="px-3 py-1.5 rounded-lg border text-xs font-black text-gray-600">Descartar</button>
    {!admin&&p.estado==='por_aprobar'&&<span className="text-xs text-gray-500 self-center">Espera aprobación de administración.</span>}
