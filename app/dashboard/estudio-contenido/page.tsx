@@ -2,6 +2,7 @@
 import MoneyInput from '@/components/MoneyInput';
 import {useCallback,useEffect,useMemo,useState} from 'react';
 import {Clapperboard} from 'lucide-react';
+import Link from 'next/link';
 import SupplierShell from '@/components/suppliers/SupplierShell';
 import {supabase} from '@/lib/supabase';
 import {disenar,FUENTES,PLANTILLAS,type Kit} from '@/components/BrandDesign';
@@ -53,7 +54,7 @@ function Estudio(){
  const [resultados,setResultados]=useState<Record<string,Resultado>>({}),[piezas,setPiezas]=useState<Pieza[]|null>(null),[lib,setLib]=useState<Lib[]>([]),[sedes,setSedes]=useState<Sede[]>([]),[admin,setAdmin]=useState(false);
  const [error,setError]=useState(''),[busy,setBusy]=useState('');
  // Store leader: approves the stories of her own store (permission «contenido.aprobar_historias»).
- const [liderHistorias,setLiderHistorias]=useState<string|null>(null);
+ const [liderHistorias,setLiderHistorias]=useState<string|null>(null),[verAliados,setVerAliados]=useState(false);
  const load=useCallback(async()=>{
   const [{data:p,error:e},{data:l},{data:s},{data:a},{data:rg}]=await Promise.all([
    supabase.from('contenido_piezas').select('id,formato,redes,sede_id,orden,texto,idea,medios,programada_at,estado,resultado,error,created_at,codigo,metricas,metricas_at,anuncio').order('created_at',{ascending:false}).limit(150),
@@ -68,6 +69,7 @@ function Estudio(){
   if(e)setError(e.message);else setPiezas((p||[]) as Pieza[]);
   setLib((l||[]) as Lib[]);setSedes((s||[]) as Sede[]);setAdmin(a===true);
   void Promise.all([supabase.rpc('mis_permisos'),supabase.auth.getUser()]).then(async([{data:pm},{data:u}])=>{
+   setVerAliados(((pm||[]) as string[]).includes('panel.aliados_publicaciones'));
    if(!((pm||[]) as string[]).includes('contenido.aprobar_historias')||!u.user)return setLiderHistorias(null);
    const {data:pr}=await supabase.from('profiles').select('sede_id').eq('id',u.user.id).maybeSingle();setLiderHistorias((pr as {sede_id?:string|null}|null)?.sede_id||null);});
  },[]);
@@ -78,6 +80,8 @@ function Estudio(){
  return <div className="space-y-4">
   <div className="flex gap-2 flex-wrap">
    {([['subir','＋ Subir'],['piezas','Piezas'],['nueva','Crear con IA'],['reglas',`Reglas · ${reglas.filter(r=>r.activa).length}`],['biblioteca',`Biblioteca · ${lib.length}`],['marca','Kit de marca']] as const).map(([k,l])=><button key={k} type="button" onClick={()=>setTab(k)} className={`px-4 py-2 rounded-xl text-sm font-black ${tab===k?'bg-rose-600 text-white':'bg-white border'}`}>{l}</button>)}
+   {/* Publicaciones de aliados (antes «Redes sociales» en el menú): su página de siempre, abierta desde aquí. */}
+   {(admin||verAliados)&&<Link href="/dashboard/aliados-publicaciones" className="px-4 py-2 rounded-xl text-sm font-black bg-white border">Aliados ↗</Link>}
   </div>
   {error&&<p className="text-red-600 font-bold text-sm">{error}</p>}
   {tab==='subir'&&<Subir sedes={sedes} kit={kit} busy={busy} run={run} setError={setError} onListo={()=>{setTab('piezas');setVista('aprobar');}}/>}

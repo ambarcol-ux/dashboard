@@ -15,7 +15,7 @@ import { panelAccess, isAccountingProfile, isAdminProfile } from '@/lib/panel-ac
 import { isScopedOperationsAccount } from '@/lib/role-access';
 import { SALIDAS } from '@/lib/salidas';
 import {
-  Landmark, Users, Send, FileText, Package, Settings, User, LogOut, ShieldCheck, TrendingUp, Menu, X, Receipt, Handshake, Banknote, Calendar, Clock, CalendarDays, BookOpen, ShoppingBag, Frame, Ruler, HandCoins, KeyRound, CalendarCheck, Wallet, Truck, ChevronDown, Mail, Plug, ArrowLeftRight, MessageCircle, FolderOpen, KanbanSquare, Megaphone, Tag, BarChart3, Clapperboard, History, PiggyBank, Scissors, FileSignature, CalendarHeart
+  Landmark, Users, Send, FileText, Package, Settings, User, LogOut, ShieldCheck, TrendingUp, Menu, X, Receipt, Handshake, Banknote, Calendar, Clock, CalendarDays, BookOpen, ShoppingBag, Frame, Ruler, HandCoins, KeyRound, CalendarCheck, Wallet, Truck, ChevronDown, Plug, ArrowLeftRight, MessageCircle, FolderOpen, KanbanSquare, Tag, BarChart3, Clapperboard, History, PiggyBank, Scissors, FileSignature, CalendarHeart
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -95,11 +95,9 @@ export default function Sidebar({ user, handleLogout, activePage }: SidebarProps
       title: 'MARKETING',
       adminOnly: false,
       items: [
-        { id: 'estudio_contenido', label: 'ESTUDIO DE CONTENIDO', icon: Clapperboard, href: '/dashboard/estudio-contenido', color: 'rose' },
-        { id: 'aliados_publicaciones', label: 'REDES SOCIALES', icon: Megaphone, href: '/dashboard/aliados-publicaciones', color: 'rose' },
-        { id: 'correo', label: 'CORREO', icon: Mail, href: '/dashboard/correo?tab=automatizaciones', color: 'rose' },
-        { id: 'promociones', panel: 'correo', label: 'PROMOCIONES', icon: Tag, href: '/dashboard/promociones', color: 'rose' },
+        { id: 'estudio_contenido', label: 'CONTENIDO', icon: Clapperboard, href: '/dashboard/estudio-contenido', color: 'rose' },
         { id: 'campanas', panel: 'correo', label: 'CAMPAÑAS', icon: Send, href: '/dashboard/correo?tab=campanas', color: 'rose', adminOnly: true },
+        { id: 'promociones', panel: 'correo', label: 'PROMOCIONES', icon: Tag, href: '/dashboard/promociones', color: 'rose' },
         { id: 'anuncios', panel: 'whatsapp', label: 'ANUNCIOS', icon: BarChart3, href: '/dashboard/whatsapp?tab=anuncios', color: 'rose', adminOnly: true },
       ]
     },
