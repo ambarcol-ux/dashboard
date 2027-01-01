@@ -131,7 +131,7 @@ export async function pedirAutorizacionComercial(db:SupabaseClient,settings:Sett
  if(ya||pedida)return;
  const {comercial,tratamiento}=await loadAuthTexts(db);
  // «Sí» also records the processing authorization, so whoever has not given it reads that text too.
- const t2=`¿Quieres recibir promociones y novedades? ${comercial?.texto||'Acepto recibir de Ámbar Couture información comercial, promociones y novedades. Puedo retirar esta autorización en cualquier momento.'}${datos?'':`\n\nAl tocar «Sí» también ${tratamiento?.texto||'autorizo a Ámbar Couture a tratar mis datos personales (Ley 1581 de 2012).'}`}`;
+ const t2=`💛 ¿Quieres ser de las primeras en ver los vestidos nuevos y las promociones de tu sede? Te escribimos máximo una vez por semana.\n\n${comercial?.texto||'Acepto recibir de Ámbar Couture información comercial, promociones y novedades. Puedo retirar esta autorización en cualquier momento.'}${datos?'':`\n\nAl tocar «Sí» también ${tratamiento?.texto||'autorizo a Ámbar Couture a tratar mis datos personales (Ley 1581 de 2012).'}`}`;
  await guardar(db,conversacion,await sendWhatsappButtons(settings,telefono,t2,[{id:'ag_c_si',titulo:'Sí, quiero promos'},{id:'ag_c_no',titulo:'No, gracias'}]),`${t2}\n[Sí, quiero promos · No, gracias]`,'erp');
 }
 
