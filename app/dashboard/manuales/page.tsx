@@ -22,7 +22,7 @@ const MANUAL_DATA = [
         '**Paso 1 · Bloques:** el menú lateral está agrupado en bloques: **INICIO** (**DASHBOARD**, **TABLERO CEO Y REPORTES** y **DOCUMENTOS DE LA MARCA**), **VENTAS Y CRM**, **MARKETING**, **INVENTARIO**, **OPERACIONES Y LOGÍSTICA**, **FINANZAS Y CONTABILIDAD**, **RECURSOS HUMANOS** y **CONFIGURACIÓN**.',
         '**Paso 2 · Abrir un bloque:** toca el nombre del bloque para abrirlo o cerrarlo. El bloque del módulo donde estás se abre solo.',
         '**Paso 3 · Ventas y CRM:** aquí están **CLIENTES** (la ficha de cada clienta), **CONTRATOS** (la lista de contratos del Dashboard), **VENTAS DE VESTIDOS**, **PRIMERAS VISITAS**, **WHATSAPP**, **PIPELINE**, **CALENDARIO CONTRATOS**, **PEDIDOS ESTRENE**, **METAS Y VENTAS**, **ALIADOS**, **PLAN AHORRO XV** y **CATÁLOGO DE VESTIDOS**.',
-        '**Paso 4 · Marketing:** **ESTUDIO DE CONTENIDO**, **REDES SOCIALES**, **CORREO**, **PROMOCIONES**, **CAMPAÑAS** (WhatsApp) y **ANUNCIOS**.',
+        '**Paso 4 · Marketing:** **CONTENIDO** (con la pestaña **Aliados**, antes «Redes sociales»), **CAMPAÑAS** (WhatsApp y correo), **PROMOCIONES** y **ANUNCIOS**.',
         '**Paso 5 · Inventario y operaciones:** **GESTIÓN DE INVENTARIO**, **AGENDA DE VESTIDOS**, **TRASLADOS** y **COMPRAS DE VESTIDOS**; luego **RETABLOS** y **TIPOS DE RETABLO** (retablos) y **ADAPTACIONES Y CONFECCIÓN**.',
         '**Paso 6 · Finanzas:** **CUENTAS POR COBRAR**, **CIERRES DE CAJA**, **NOVEDADES CONTABLES** (abre las novedades de Cierres de caja), **BANCOS Y CONCILIACIÓN**, **SALIDAS DE DINERO** (una sola fila de pestañas que se desliza: **Gastos**, **Entre sedes**, **Préstamos de socios**, **Estado de resultados**, **Pagos fijos** y **Proveedores**; ves solo las que tienes permitidas. Debajo, una barra con las fechas, el filtro, **Descargar** y el botón principal de esa pestaña. En el celular los avisos flotantes se juntan en el botón **🔔 Avisos**), **DEPÓSITOS Y DEVOLUCIONES** y los de proveedores (**PRODUCTOS DE PROVEEDORES** y **GESTIÓN DE PROVEEDORES**).',
         '**Paso 7 · Equipo y configuración:** **CONTROL DE ASISTENCIA**, **NÓMINA**, **CONTRATOS LABORALES**, **VACACIONES E INCAPACIDADES** y **EQUIPO Y ACCESOS**; **CONFIGURACIÓN BASE**, **FACTURACIÓN POR SEDE**, **CLÁUSULAS DEL CONTRATO**, **INTEGRACIONES** e **HISTORIAL Y AUDITORÍA**.',
@@ -1275,7 +1275,7 @@ const MANUAL_DATA = [
         '**Con código = promoción de campaña:** una promoción con **Código** (por ejemplo **VUELVE30**) no se ofrece en los seguimientos generales de WhatsApp; solo la reciben las clientas de su campaña. Cuando la clienta llega con esa promoción, la asesora la elige en el contrato. Al vencer la fecha **Hasta**, los mensajes pendientes de la campaña dejan de salir solos. En la campaña «¿Y si todavía puede ser tuyo?», al tocar **Quiero mi cita** la clienta recibe la imagen de la promoción y el enlace para agendar.'
       ] },
       { type: 'steps', title: '📝 Ajustar una automatización (administración)', items: [
-        '**Paso 1 · Abrir:** entra a **CORREO**, pestaña **Automatizaciones**.',
+        '**Paso 1 · Abrir:** entra a **CAMPAÑAS**, pestaña **Correo · automáticos**.',
         '**Paso 2 · Editar:** en la automatización toca **Editar**.',
         '**Paso 3 · Momento y sedes:** ajusta el **Momento** (horas) y marca las **Sedes** (ninguna = todas).',
         '**Paso 4 · Texto:** cambia el **Asunto** y el **Texto**; puedes usar los datos automáticos que aparecen debajo.',
@@ -1303,7 +1303,7 @@ const MANUAL_DATA = [
     icon: <Sparkles className="w-5 h-5" />,
     sections: [
       { type: 'intro', title: '🎯 ¿Para qué sirve?', content: 'Le pides a la IA historias, publicaciones, carruseles y reels con fotos reales del inventario y de la biblioteca. Administración las aprueba y el ERP las publica en Instagram y Facebook a la hora programada; los estados de WhatsApp quedan listos para descargar.' },
-      { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **MARKETING** › **ESTUDIO DE CONTENIDO**. Abre en **＋ Subir**. Otras pestañas: Piezas, Crear con IA, Reglas, Biblioteca y Kit de marca. Las asesoras y líderes de todas las sedes tienen acceso.' },
+      { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **MARKETING** › **CONTENIDO**. Abre en **＋ Subir**. Otras pestañas: Piezas, Crear con IA, Reglas, Biblioteca y Kit de marca. Las asesoras y líderes de todas las sedes tienen acceso.' },
       { type: 'steps', title: '📲 Subir contenido de la sede (＋ Subir)', items: [
         '**Paso 1 · Formato:** toca **Post** (foto o carrusel de hasta 10), **Reel** (un video, o 2 o más fotos para armarlo) o **Historia** (una foto o un video).',
         '**Paso 2 · Subir:** toca el recuadro y elige tus fotos o tu video desde el celular. Graba vertical, con buena luz y de 10 a 20 segundos.',
@@ -1357,9 +1357,9 @@ const MANUAL_DATA = [
     icon: <Images className="w-5 h-5" />,
     sections: [
       { type: 'intro', title: '🎯 ¿Para qué sirve?', content: 'Es la lista de publicaciones que debemos hacer para los aliados: bienvenida al programa, historias y reel en colaboración por cada evento con vestido Ámbar, y publicación semanal para aliados constantes. Las tareas se crean solas cada día.' },
-      { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **MARKETING** › **REDES SOCIALES**.' },
+      { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **MARKETING** › **CONTENIDO** › pestaña **Aliados ↗**.' },
       { type: 'steps', title: '📝 Hacer una publicación pendiente', items: [
-        '**Paso 1 · Abrir:** entra a **REDES SOCIALES**; arriba queda marcado **Pendientes**.',
+        '**Paso 1 · Abrir:** entra a **CONTENIDO** y toca **Aliados ↗**; arriba queda marcado **Pendientes**.',
         '**Paso 2 · Leer la tarjeta:** mira el tipo de publicación, las redes, a quién **Etiquetar** y la fecha «Publicar a más tardar».',
         '**Paso 3 · Material:** si necesitas fotos del aliado, toca **Pedir material** (abre su WhatsApp).',
         '**Paso 4 · Publicar:** haz la publicación en la red indicada etiquetando al aliado.',
