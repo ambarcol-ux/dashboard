@@ -1302,7 +1302,16 @@ const MANUAL_DATA = [
     icon: <Sparkles className="w-5 h-5" />,
     sections: [
       { type: 'intro', title: '🎯 ¿Para qué sirve?', content: 'Le pides a la IA historias, publicaciones, carruseles y reels con fotos reales del inventario y de la biblioteca. Administración las aprueba y el ERP las publica en Instagram y Facebook a la hora programada; los estados de WhatsApp quedan listos para descargar.' },
-      { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **MARKETING** › **ESTUDIO DE CONTENIDO**. Pestañas: Piezas, Crear con IA, Reglas, Biblioteca y Kit de marca.' },
+      { type: 'route', title: '📍 ¿Cómo llegar aquí?', content: 'Menú lateral 👉 **MARKETING** › **ESTUDIO DE CONTENIDO**. Abre en **＋ Subir**. Otras pestañas: Piezas, Crear con IA, Reglas, Biblioteca y Kit de marca. Las asesoras y líderes de todas las sedes tienen acceso.' },
+      { type: 'steps', title: '📲 Subir contenido de la sede (＋ Subir)', items: [
+        '**Paso 1 · Formato:** toca **Post** (foto o carrusel de hasta 10), **Reel** (un video, o 2 o más fotos para armarlo) o **Historia** (una foto o un video).',
+        '**Paso 2 · Subir:** toca el recuadro y elige tus fotos o tu video desde el celular. Graba vertical, con buena luz y de 10 a 20 segundos.',
+        '**Paso 3 · Texto, redes y sede:** escribe el texto, deja marcadas Instagram y Facebook y revisa la sede. Si quieres, pon una fecha sugerida.',
+        '**Paso 4 · Vista previa:** a la derecha ves cómo se verá en Instagram. Revísala.',
+        '**Paso 5 · Enviar para aprobar:** toca **Enviar para aprobar**. Queda en **Piezas › Por aprobar**.',
+        '**Paso 6 · Editar (opcional):** en la pieza puedes **recortar el video** y ponerle **logo, frase y código**, **armar el reel con tus fotos** o aplicar el **diseño de marca** a una foto. Si el reel es de fotos, ármalo antes de que lo aprueben.',
+        '**Paso 7 · Aprobación:** administración la revisa y toca **Aprobar y programar** o **Publicar ya**. El ERP la publica en el **Instagram y el Facebook de Ámbar** (una sola cuenta para las 4 sedes).',
+        '**Ojo:** si sale una clienta, debe haber **autorizado su imagen**. La música de Instagram no se puede poner desde el ERP: si el reel lleva música, grábalo o edítalo con la música incluida.' ] },
       { type: 'steps', title: '📝 Crear una pieza con IA', items: [
         '**Paso 1 · Abrir:** toca la pestaña **Crear con IA**.',
         '**Paso 2 · Pedido:** en **¿Qué quieres publicar?** escribe lo que necesitas o toca uno de los ejemplos.',

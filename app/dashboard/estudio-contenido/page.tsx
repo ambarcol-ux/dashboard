@@ -1,6 +1,6 @@
 'use client';
 import MoneyInput from '@/components/MoneyInput';
-import {useCallback,useEffect,useState} from 'react';
+import {useCallback,useEffect,useMemo,useState} from 'react';
 import {Clapperboard} from 'lucide-react';
 import SupplierShell from '@/components/suppliers/SupplierShell';
 import {supabase} from '@/lib/supabase';
@@ -42,14 +42,14 @@ async function toJpeg(f:File):Promise<Blob>{
 /** Marketing › Estudio de contenido: pieces made by the AI with the real inventory and the library, approved by administration and published on Instagram and Facebook. */
 export default function EstudioContenidoPage(){
  return <SupplierShell activePage="estudio_contenido" crumb="Marketing / Estudio de contenido" title="Estudio de contenido" icon={<Clapperboard/>}
-  description="Pídele a la IA historias, publicaciones y carruseles con fotos reales del inventario y de tu biblioteca. Administración aprueba y el ERP publica en Instagram y Facebook a la hora programada; los estados de WhatsApp quedan listos para descargar.">
+  description="Sube tus fotos y videos, mira la vista previa y envíalos para aprobar. En Piezas puedes recortar, poner el logo, armar el reel con fotos y aplicar el diseño de marca. Administración aprueba y el ERP publica en el Instagram y el Facebook de Ámbar a la hora elegida.">
   {()=><Estudio/>}
  </SupplierShell>;
 }
 
 function Estudio(){
  const [kit,setKit]=useState<Kit|null>(null);
- const [tab,setTab]=useState<'piezas'|'nueva'|'reglas'|'biblioteca'|'marca'>('piezas'),[reglas,setReglas]=useState<Regla[]>([]),[vista,setVista]=useState('aprobar');
+ const [tab,setTab]=useState<'subir'|'piezas'|'nueva'|'reglas'|'biblioteca'|'marca'>('subir'),[reglas,setReglas]=useState<Regla[]>([]),[vista,setVista]=useState('aprobar');
  const [resultados,setResultados]=useState<Record<string,Resultado>>({}),[piezas,setPiezas]=useState<Pieza[]|null>(null),[lib,setLib]=useState<Lib[]>([]),[sedes,setSedes]=useState<Sede[]>([]),[admin,setAdmin]=useState(false);
  const [error,setError]=useState(''),[busy,setBusy]=useState('');
  const load=useCallback(async()=>{
@@ -72,9 +72,10 @@ function Estudio(){
  const cuenta=(estados:string[])=>(piezas||[]).filter(p=>estados.includes(p.estado)).length;
  return <div className="space-y-4">
   <div className="flex gap-2 flex-wrap">
-   {([['piezas','Piezas'],['nueva','Crear con IA'],['reglas',`Reglas · ${reglas.filter(r=>r.activa).length}`],['biblioteca',`Biblioteca · ${lib.length}`],['marca','Kit de marca']] as const).map(([k,l])=><button key={k} type="button" onClick={()=>setTab(k)} className={`px-4 py-2 rounded-xl text-sm font-black ${tab===k?'bg-rose-600 text-white':'bg-white border'}`}>{l}</button>)}
+   {([['subir','＋ Subir'],['piezas','Piezas'],['nueva','Crear con IA'],['reglas',`Reglas · ${reglas.filter(r=>r.activa).length}`],['biblioteca',`Biblioteca · ${lib.length}`],['marca','Kit de marca']] as const).map(([k,l])=><button key={k} type="button" onClick={()=>setTab(k)} className={`px-4 py-2 rounded-xl text-sm font-black ${tab===k?'bg-rose-600 text-white':'bg-white border'}`}>{l}</button>)}
   </div>
   {error&&<p className="text-red-600 font-bold text-sm">{error}</p>}
+  {tab==='subir'&&<Subir sedes={sedes} kit={kit} busy={busy} run={run} setError={setError} onListo={()=>{setTab('piezas');setVista('aprobar');}}/>}
   {tab==='nueva'&&<Nueva sedes={sedes} busy={busy} onCrear={body=>run('crear',{accion:'crear',...body},()=>{setTab('piezas');setVista('aprobar');})}/>}
   {tab==='reglas'&&<Reglas reglas={reglas} sedes={sedes} admin={admin} busy={busy} run={run}/>}
   {tab==='marca'&&kit&&<Marca kit={kit} admin={admin} muestra={lib.find(l=>l.tipo==='imagen')?.url||null} busy={busy} run={run} setError={setError}/>}
@@ -87,6 +88,73 @@ function Estudio(){
     return !lista.length?<p className="text-sm text-gray-500">No hay piezas aquí. Usa «Crear con IA» para pedir una.</p>:
     <div className="grid gap-4 lg:grid-cols-2">{lista.map(p=><Tarjeta key={`${p.id}:${p.estado}:${p.texto}:${p.programada_at}`} p={p} res={resultados[p.id]} kit={kit} admin={admin} sede={sede(p.sede_id)} sedes={sedes} busy={busy} run={run} setError={setError}/>)}</div>;})()}
   </>}
+ </div>;
+}
+
+const TIPOS:[string,string,string][]=[['post','Post','Foto o carrusel (hasta 10)'],['reel','Reel','Un video, o varias fotos'],['historia','Historia','Una foto o un video']];
+/** «＋ Subir» (owner's order 01/01/2027): the store uploads its photo or video, writes the text and sees the preview as it will look on
+ *  Instagram. It goes to «Piezas › Por aprobar», where it can be edited (cut, logo, reel from photos, design) and administration approves it. */
+function Subir({sedes,kit,busy,run,setError,onListo}:{sedes:Sede[];kit:Kit|null;busy:string;run:(k:string,b:Record<string,unknown>,ok?:()=>void)=>Promise<void>;setError:(e:string)=>void;onListo:()=>void}){
+ const vacio={tipo:'post',texto:'',redes:['instagram','facebook'] as string[],sede_id:'',fecha:''};
+ const [f,setF]=useState(vacio),[files,setFiles]=useState<File[]>([]),[subiendo,setSubiendo]=useState('');
+ useEffect(()=>{void supabase.auth.getUser().then(async({data})=>{if(!data.user)return;const {data:pr}=await supabase.from('profiles').select('sede_id').eq('id',data.user.id).maybeSingle();
+  const sid=(pr as {sede_id?:string|null}|null)?.sede_id;if(sid)setF(x=>x.sede_id?x:{...x,sede_id:sid});});},[]);
+ const urls=useMemo(()=>files.map(x=>URL.createObjectURL(x)),[files]);
+ useEffect(()=>()=>urls.forEach(u=>URL.revokeObjectURL(u)),[urls]);
+ const max=f.tipo==='historia'?1:10,acepta=f.tipo==='post'?'image/*':'image/*,video/mp4,video/quicktime';
+ const videos=files.filter(x=>x.type.startsWith('video/')).length;
+ const aviso=!files.length?'Sube tu foto o video.':f.tipo==='reel'&&!(videos===1&&files.length===1)&&!(videos===0&&files.length>=2)?'El reel lleva un video, o 2 o más fotos.':!f.redes.length?'Marca al menos una red.':'';
+ const toggle=(r:string)=>setF({...f,redes:f.redes.includes(r)?f.redes.filter(x=>x!==r):[...f.redes,r]});
+ const enviar=async()=>{
+  setSubiendo('Subiendo…');
+  try{
+   const rutas:string[]=[];
+   for(const file of files){
+    const video=file.type.startsWith('video/'),blob=video?file:await toJpeg(file),tipo=video?(file.type==='video/quicktime'?'video/quicktime':'video/mp4'):'image/jpeg';
+    const {ruta,token}=await api({accion:'subir',tipo});
+    const {error:e}=await supabase.storage.from('contenido_marketing').uploadToSignedUrl(ruta,token,blob,{contentType:tipo});if(e)throw e;
+    rutas.push(ruta);
+   }
+   setSubiendo('');
+   await run('subir_pieza',{accion:'subir_pieza',tipo:f.tipo,rutas,texto:f.texto,redes:f.redes,sede_id:f.sede_id||null,programada_at:f.fecha||null},()=>{setF(vacio);setFiles([]);onListo();});
+  }catch(e){setError(e instanceof Error?e.message:'No se pudo subir.');setSubiendo('');}
+ };
+ const vertical=f.tipo!=='post';
+ return <div className="grid gap-5 lg:grid-cols-[minmax(0,26rem)_minmax(0,20rem)]">
+  <section className="bg-white rounded-2xl border border-gray-100 p-5 space-y-4 h-fit">
+   <p className="font-black text-gray-900 text-lg">Subir contenido</p>
+   <div className="grid grid-cols-3 gap-2">{TIPOS.map(([k,l,d])=><button key={k} type="button" onClick={()=>{setF({...f,tipo:k});setFiles([]);}} className={`rounded-xl border p-2 text-left ${f.tipo===k?'border-rose-500 bg-rose-50':'border-gray-200'}`}><span className="block text-sm font-black">{l}</span><span className="block text-[10px] text-gray-500">{d}</span></button>)}</div>
+   <label className="block rounded-2xl border-2 border-dashed border-gray-200 p-4 text-center cursor-pointer hover:border-rose-300">
+    <input type="file" className="hidden" accept={acepta} multiple={max>1} onChange={e=>setFiles(Array.from(e.target.files||[]).slice(0,max))}/>
+    <span className="text-sm font-bold text-gray-500">{files.length?`${files.length} archivo(s) · toca para cambiar`:`📷 Toca para subir ${f.tipo==='post'?'tus fotos':f.tipo==='reel'?'tu video o tus fotos':'tu foto o video'}`}</span>
+   </label>
+   <label className="block text-sm font-black text-gray-700">Texto
+    <textarea className={`${input} mt-1 min-h-28`} value={f.texto} maxLength={2100} placeholder="Lo que acompaña la publicación…" onChange={e=>setF({...f,texto:e.target.value})}/></label>
+   {f.tipo!=='historia'&&<p className="text-[11px] text-gray-500">Al final se agrega «Escríbenos al WhatsApp con el código P…» para medir cuántos chats, citas y contratos trae.</p>}
+   <div className="flex gap-4 flex-wrap text-sm font-bold text-gray-700">{(['instagram','facebook','tiktok'] as const).map(k=><label key={k} className="flex items-center gap-2"><input type="checkbox" checked={f.redes.includes(k)} onChange={()=>toggle(k)}/>{RED[k]}</label>)}</div>
+   <label className="block text-sm font-black text-gray-700">Sede<select className={`${input} mt-1`} value={f.sede_id} onChange={e=>setF({...f,sede_id:e.target.value})}><option value="">Todas las sedes</option>{sedes.map(x=><option key={x.id} value={x.id}>{x.nombre}</option>)}</select></label>
+   <label className="block text-xs font-bold text-gray-600">Fecha sugerida (opcional, hora Colombia)<input type="datetime-local" className={`${input} mt-1`} value={f.fecha} onChange={e=>setF({...f,fecha:e.target.value})}/></label>
+   <button type="button" disabled={!!aviso||!!subiendo||busy==='subir_pieza'} onClick={()=>void enviar()} className="w-full py-3 rounded-xl bg-rose-600 text-white font-black disabled:opacity-40">{subiendo||(busy==='subir_pieza'?'Enviando…':'Enviar para aprobar')}</button>
+   {aviso&&files.length>0&&<p className="text-xs font-bold text-amber-700">{aviso}</p>}
+   <p className="text-[11px] text-gray-400">Queda en <b>Piezas › Por aprobar</b>. Ahí puedes recortar el video, ponerle el logo y la frase, armar el reel con fotos o aplicar el diseño de marca. Administración lo aprueba y el ERP lo publica en Instagram y Facebook de Ámbar a la hora elegida. Si sale una clienta, debe haber autorizado su imagen.</p>
+  </section>
+  <section className="space-y-2">
+   <p className="text-xs font-black uppercase tracking-widest text-gray-400">Vista previa</p>
+   <div className="mx-auto w-full max-w-[20rem] rounded-[2rem] border-8 border-gray-900 bg-white overflow-hidden shadow-lg">
+    <div className="flex items-center gap-2 px-3 py-2">
+     {kit?.logo_url?/* eslint-disable-next-line @next/next/no-img-element */<img src={kit.logo_url} alt="" className="h-7 w-7 rounded-full object-cover border"/>:<span className="h-7 w-7 rounded-full bg-rose-100"/>}
+     <span className="text-xs font-black">{kit?.usuario_instagram||'ambarcouture'}</span>
+     <span className="ml-auto text-[10px] font-bold text-gray-400">{FORMATO[f.tipo==='post'?(files.length>1?'carrusel':'publicacion'):f.tipo]}</span>
+    </div>
+    <div className={`bg-black flex snap-x overflow-x-auto ${vertical?'aspect-[9/16]':'aspect-[4/5]'}`}>
+     {files.length?files.map((x,i)=>x.type.startsWith('video/')?<video key={i} src={urls[i]} className="h-full w-full shrink-0 snap-center object-cover" controls muted playsInline/>:/* eslint-disable-next-line @next/next/no-img-element */<img key={i} src={urls[i]} alt="" className="h-full w-full shrink-0 snap-center object-cover"/>)
+      :<span className="m-auto text-xs font-bold text-white/60">Aquí se ve tu publicación</span>}
+    </div>
+    {files.length>1&&<p className="text-center text-[10px] text-gray-400 py-1">{files.length} · desliza para verlas</p>}
+    {f.tipo!=='historia'&&<p className="px-3 py-2 text-xs text-gray-800 whitespace-pre-wrap line-clamp-6"><b>{kit?.usuario_instagram||'ambarcouture'}</b> {f.texto||<span className="text-gray-400">Tu texto aparece aquí…</span>}{f.texto?'\n\nEscríbenos al WhatsApp con el código P… 💛':''}</p>}
+   </div>
+   <p className="text-center text-[11px] text-gray-400">Así se verá en Instagram. Revísala antes de enviar.</p>
+  </section>
  </div>;
 }
 
