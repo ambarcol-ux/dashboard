@@ -3,6 +3,7 @@ import {useCallback,useEffect,useState} from 'react';
 import {supabase} from '@/lib/supabase';
 import {PROMO_FIELDS,bogotaToday,promoBenefit,promoState,type Promotion} from '@/lib/promotions';
 import {cop} from '@/lib/rental-price';
+import {isColombianHoliday} from '@/lib/first-visit-calendar';
 import styles from '@/app/dashboard/caja/caja.module.css';
 
 /** Marketing › Campañas: WhatsApp campaigns to first visits that did not come or did not rent. They go out through the
@@ -20,6 +21,8 @@ const estadoTexto=(c:Campana)=>c.estado==='cancelada'?'⚪ Cancelada':c.estado==
 const entregaTexto:Record<string,string>={sent:'Enviado',delivered:'Entregado',read:'Leído',failed:'No entregado'};
 const promoFrase=(p:Promotion)=>`${promoBenefit(p)}${p.beneficio_detalle?` ${p.beneficio_detalle}`:''} hasta el ${new Date(p.hasta+'T12:00:00Z').toLocaleDateString('es-CO',{day:'numeric',month:'long',timeZone:'UTC'})}`;
 const addDays=(d:string,n:number)=>{const x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10);};
+// Ley 2300: no promotions on Sundays or holidays, so the campaign ends «n» sending days after the start.
+const addSendingDays=(d:string,n:number)=>{let x=d;const ok=(y:string)=>new Date(y+'T12:00:00Z').getUTCDay()!==0&&!isColombianHoliday(y);while(!ok(x))x=addDays(x,1);for(let i=0;i<n;i++){x=addDays(x,1);while(!ok(x))x=addDays(x,1);}return x;};
 
 export function WhatsappCampaigns(){
  const [rows,setRows]=useState<Campana[]>([]),[ver,setVer]=useState<string|null>(null),[nueva,setNueva]=useState(false),[msg,setMsg]=useState(''),[busy,setBusy]=useState(false);
@@ -95,8 +98,9 @@ function NuevaCampana({onClose}:{onClose:(ok:boolean)=>void}){
  const calc=async()=>{setBusy(true);setMsg('');const {data,error}=await supabase.rpc('campana_contar',{p_segmento:seg});setBusy(false);if(error){setMsg('No se pudo calcular.');return;}setCount(data as typeof count);};
  const promo=promos.find(p=>p.id===f.promocion),sede=sedes.find(s=>s.id===seg.sede)?.nombre||'Bogotá';
  const porDia=Math.max(1,Math.min(250,Number(f.por_dia)||60)),dias=count?Math.max(1,Math.ceil(count.incluidas/porDia)):0;
- const finEstimado=count?addDays(f.inicio,dias-1):'';
- const listo=!!count?.incluidas&&!!promo&&f.nombre.trim().length>=3&&f.hora_fin>f.hora_inicio&&f.inicio>=hoy&&!!promo&&f.inicio<=promo.hasta;
+ const finEstimado=count?addSendingDays(f.inicio,dias-1):'';
+ const horaLegal=f.hora_inicio>='07:00'&&f.hora_fin<='19:00';
+ const listo=!!count?.incluidas&&!!promo&&f.nombre.trim().length>=3&&f.hora_fin>f.hora_inicio&&horaLegal&&f.inicio>=hoy&&!!promo&&f.inicio<=promo.hasta;
  const lanzar=async()=>{if(!count||!promo)return;
   if(!window.confirm(`¿Programar «${f.nombre.trim()}» para ${count.incluidas} clientas? Saldrán ${porDia} por día de ${f.hora_inicio} a ${f.hora_fin}, desde el ${fecha(f.inicio)}.`))return;
   setBusy(true);setMsg('');
@@ -132,10 +136,11 @@ function NuevaCampana({onClose}:{onClose:(ok:boolean)=>void}){
    <div className={styles.toolbar}>
     <label>Inicio<input type="date" value={f.inicio} min={hoy} max={promo?.hasta} onChange={e=>setF({...f,inicio:e.target.value})}/></label>
     <label>Cuántas por día<input type="number" min={1} max={250} value={f.por_dia} onChange={e=>setF({...f,por_dia:e.target.value})}/></label>
-    <label>Desde<input type="time" value={f.hora_inicio} onChange={e=>setF({...f,hora_inicio:e.target.value})}/></label>
-    <label>Hasta<input type="time" value={f.hora_fin} onChange={e=>setF({...f,hora_fin:e.target.value})}/></label>
+    <label>Desde<input type="time" min="07:00" max="19:00" value={f.hora_inicio} onChange={e=>setF({...f,hora_inicio:e.target.value})}/></label>
+    <label>Hasta<input type="time" min="07:00" max="19:00" value={f.hora_fin} onChange={e=>setF({...f,hora_fin:e.target.value})}/></label>
    </div>
-   <small>Sugerido: 60 por día, el máximo seguro para el número.</small>
+   <small>Sugerido: 60 por día, el máximo seguro para el número. Por la <b>Ley 2300</b> salen solo de lunes a viernes de 7 a. m. a 7 p. m. y los sábados de 8 a. m. a 3 p. m.; los domingos y festivos se saltan solos.</small>
+   {!horaLegal&&<p className={styles.error}>El horario debe estar entre las 7 a. m. y las 7 p. m.</p>}
    {count&&count.incluidas>0&&<p>Termina el <b>{fecha(finEstimado)}</b> · costo aproximado en Meta: <b>{cop(count.incluidas*COSTO_MENSAJE)}</b>.{promo&&finEstimado>promo.hasta&&<span className={styles.error}> La promoción termina antes ({fecha(promo.hasta)}): sube las de por día o algunas no saldrán.</span>}</p>}
   </div>
   <div style={box}><b>4. Revisar y lanzar</b>
