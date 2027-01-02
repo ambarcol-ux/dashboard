@@ -49,7 +49,7 @@ function TarjetaAccion({t,onHecho}:{t:Tarjeta;onHecho:(texto:string)=>void}){
   setBusy(true);
   try{const r=await llamar({confirmar:{accion:t.accion,datos:t.datos,valores:{...v,soportes}}});clearBandeja();setHecho(true);onHecho(r.texto);}
   catch(e){setError(e instanceof Error?e.message:'No se pudo hacer.');}finally{setBusy(false);}};
- const input='w-full rounded-lg border border-gray-300 px-2 py-1.5 text-sm';
+ const input='w-full rounded-lg border border-gray-300 px-2 py-1.5 text-base sm:text-sm';
  const campo=(c:Campo)=>{
   if(c.tipo==='soporte')return <PaymentSupportUpload key={c.k} sedeId={sede||null} value={soportes} onChange={setSoportes} onBusyChange={setSubiendo} title={c.label} help={c.ayuda}/>;
   if(c.tipo==='comprobante')return <label key={c.k} className="block text-xs font-bold text-gray-600">{c.label}<input type="file" accept="image/*,application/pdf" disabled={subiendo||!v.fecha} className="mt-1 block text-xs" onChange={e=>void subirComprobante(e.target.files?.[0])}/>{v.comprobante?<span className="text-emerald-700">✓ Comprobante adjunto</span>:subiendo?'Subiendo…':null}</label>;
@@ -82,10 +82,10 @@ export default function AsistenteAmbar(){
   <button type="button" aria-label="Asistente Ámbar" onClick={()=>setAbierto(a=>!a)} className={`fixed ${/^\/dashboard\/whatsapp/.test(ruta)?'bottom-28':'bottom-4'} right-4 z-[95] h-14 w-14 rounded-full bg-[#3f372c] text-2xl text-white shadow-xl ring-4 ring-[#D4B483]/60`}>
    {abierto?'✕':'✨'}{rojo&&!abierto&&<span className="absolute right-0 top-0 h-3.5 w-3.5 rounded-full border-2 border-white bg-red-600"/>}
   </button>
-  {abierto&&<section aria-label="Asistente Ámbar" className="fixed inset-x-0 bottom-0 z-[96] flex h-[85vh] flex-col rounded-t-3xl bg-white shadow-2xl sm:inset-x-auto sm:bottom-20 sm:right-4 sm:h-[70vh] sm:w-[400px] sm:rounded-3xl">
+  {abierto&&<section aria-label="Asistente Ámbar" className="fixed inset-x-0 bottom-0 z-[96] flex h-[85dvh] w-full max-w-full flex-col overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:inset-x-auto sm:bottom-20 sm:right-4 sm:h-[70vh] sm:w-[400px] sm:rounded-3xl">
    <header className="flex items-center justify-between rounded-t-3xl bg-[#3f372c] px-4 py-3 text-white"><div><p className="font-black">✨ Asistente Ámbar</p><p className="text-[11px] text-[#FCDCA9]">Pregúntame, consulta datos o pídeme que lo haga por ti</p></div>
     <button type="button" aria-label="Cerrar" onClick={()=>setAbierto(false)} className="text-xl">✕</button></header>
-   <div className="flex-1 space-y-3 overflow-y-auto p-3 text-sm">
+   <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overflow-x-hidden p-3 text-[15px] sm:text-sm break-words">
     {!msgs.length&&<div className="space-y-2"><p className="text-gray-600">Hola 💛 Puedo explicarte cómo se hace algo, mostrarte datos de tu sede o hacerlo por ti. <b>Nada se hace sin que lo confirmes.</b></p>
      {chips.map(c=><button key={c} type="button" onClick={()=>void enviar(c)} className="block w-full rounded-xl border border-[#D4B483] bg-[#F0EDDE] px-3 py-2 text-left font-semibold">{c}</button>)}</div>}
     {msgs.map((m,i)=>m.de==='yo'?<p key={i} className="ml-10 rounded-2xl rounded-br-sm bg-rose-600 px-3 py-2 text-white">{m.texto}</p>
@@ -102,8 +102,8 @@ export default function AsistenteAmbar(){
      </div>)}
     {busy&&<p className="text-gray-400">Pensando…</p>}<div ref={fin}/>
    </div>
-   <form onSubmit={e=>{e.preventDefault();void enviar(texto);}} className="flex gap-2 border-t p-3"><input value={texto} onChange={e=>setTexto(e.target.value)} maxLength={500} placeholder="Ej.: registra un abono de $200.000 a la factura 1534" className="flex-1 rounded-xl border border-gray-300 px-3 py-2 text-sm"/>
-    <button type="submit" disabled={busy||texto.trim().length<2} className="rounded-xl bg-rose-600 px-3 py-2 font-black text-white disabled:opacity-50">➤</button></form>
+   <form onSubmit={e=>{e.preventDefault();void enviar(texto);}} className="flex gap-2 border-t p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"><input value={texto} onChange={e=>setTexto(e.target.value)} maxLength={500} placeholder="Ej.: registra un abono de $200.000 a la factura 1534" className="min-w-0 flex-1 rounded-xl border border-gray-300 px-3 py-2 text-base sm:text-sm"/>
+    <button type="submit" disabled={busy||texto.trim().length<2} className="shrink-0 rounded-xl bg-rose-600 px-4 py-2 font-black text-white disabled:opacity-50">➤</button></form>
   </section>}
  </>;
 }
