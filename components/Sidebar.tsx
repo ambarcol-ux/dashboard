@@ -14,6 +14,7 @@ import SatisfactionAlert from '@/components/SatisfactionAlert';
 import { panelAccess, isAccountingProfile, isAdminProfile } from '@/lib/panel-access';
 import { isScopedOperationsAccount } from '@/lib/role-access';
 import { SALIDAS } from '@/lib/salidas';
+import AsistenteAmbar from '@/components/AsistenteAmbar';
 import {
   Landmark, Users, Send, FileText, Package, Settings, User, LogOut, ShieldCheck, TrendingUp, Menu, X, Receipt, Handshake, Banknote, Calendar, Clock, CalendarDays, BookOpen, ShoppingBag, Frame, Ruler, HandCoins, KeyRound, CalendarCheck, Wallet, Truck, ChevronDown, Plug, ArrowLeftRight, MessageCircle, FolderOpen, KanbanSquare, Tag, BarChart3, Clapperboard, History, PiggyBank, Scissors, FileSignature, CalendarHeart
 } from 'lucide-react';
@@ -343,6 +344,8 @@ export default function Sidebar({ user, handleLogout, activePage }: SidebarProps
         {renderSidebarContent()}
       </aside>
       {canSee('primeras-citas') && <UpcomingVisitsAlert />}
+      {/* Asistente Ámbar (01/01/2027): floating on every screen of the team, bottom right; the «citas próximas» cards sit above it. */}
+      {user && <AsistenteAmbar />}
       {/* Bottom-left alerts stacked together, without gaps when one is hidden (first child = lowest); on desktop they sit right of the sidebar so «Cerrar sesión» stays reachable. */}
       {/* The alerts fold into one small «🔔 Avisos» button (phones and desktop) so they never cover tables or buttons. */}
       {hayAvisos && <button type="button" onClick={() => setAvisosAbiertos(v => !v)} aria-expanded={avisosAbiertos} className={`fixed bottom-4 left-4 lg:left-[17rem] z-[91] px-3 py-2 rounded-full bg-gray-900 text-white text-xs font-black shadow-lg ${avisosAbiertos ? '' : 'animate-pulse'}`}>{avisosAbiertos ? '✕ Cerrar avisos' : '🔔 Avisos'}</button>}

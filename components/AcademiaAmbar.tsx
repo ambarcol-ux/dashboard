@@ -12,7 +12,8 @@ export const EVALUACIONES:Record<string,{titulo:string;preguntas:Q[]}>={
   q('a2','¿Qué filtro revisas primero en WhatsApp?',['Todos los chats','Atender persona de mi sede','Los más antiguos'],1),
   q('a3','Antes de escribirle a la clienta debes…',['Preguntarle de nuevo qué necesita','Leer el resumen de la IA','Enviarle el catálogo completo'],1),
   q('a4','Si pide precios, ¿qué haces?',['Le doy el rango de su categoría e invito a la cita','Le envío todos los precios','No le respondo hasta la cita'],0),
-  q('a5','Si la atendiste por llamada o por tu celular…',['No hago nada','Toco «✓ Marcar resuelto»','Borro el chat'],1)]},
+  q('a5','Si la atendiste por llamada o por tu celular…',['No hago nada','Toco «✓ Marcar resuelto»','Borro el chat'],1),
+  q('a6','Le pides al Asistente Ámbar «registra un abono de $200.000 a la factura 1534». ¿Qué pasa?',['Lo registra de una vez, sin preguntar','Te muestra una tarjeta con el contrato, la clienta y el valor, pide el soporte y solo lo registra cuando tocas confirmar','No puede registrar abonos'],1)]},
  'pa-primera-cita':{titulo:'Primera cita',preguntas:[
   q('b1','¿Cuántos vestidos se separan antes de que llegue?',['1','3 a 5','10 o más'],1),
   q('b2','¿Cuántos vestidos como máximo se prueba?',['5','8','Los que quiera'],0),

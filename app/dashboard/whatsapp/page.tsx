@@ -252,7 +252,7 @@ const IA_FIELDS:[keyof IaCfg,string,string,string][]=[
 ];
 
 /** «IA de WhatsApp» (administration): knowledge, instructions and hand-off rules, with a test box and history. */
-const FUNCION_IA:Record<string,string>={whatsapp_respuesta:'Respuestas de WhatsApp (incluye empujones)',comentarios_redes:'Comentarios de redes',fotos_describir:'Describir fotos del inventario',fotos_comparar:'Comparar fotos de clientas',faltantes_parecidos:'Faltantes parecidos',ia_chat_conocimientos:'Chat de conocimientos de la IA',documentos_resumen:'Resumen de documentos de la marca',analisis_embudo:'Análisis del embudo',analisis_whatsapp:'Análisis diario de WhatsApp'};
+const FUNCION_IA:Record<string,string>={asistente_erp:'Asistente Ámbar (entender pedidos)',whatsapp_respuesta:'Respuestas de WhatsApp (incluye empujones)',comentarios_redes:'Comentarios de redes',fotos_describir:'Describir fotos del inventario',fotos_comparar:'Comparar fotos de clientas',faltantes_parecidos:'Faltantes parecidos',ia_chat_conocimientos:'Chat de conocimientos de la IA',documentos_resumen:'Resumen de documentos de la marca',analisis_embudo:'Análisis del embudo',analisis_whatsapp:'Análisis diario de WhatsApp'};
 /** IA de WhatsApp › Consumo: what the AI of the ERP costs (estimated from the tokens of each call), by function and day. */
 function IaConsumo(){
  type Row={dia:string;funcion:string;llamadas:number;entrada:number;salida:number;cache_lectura:number;cache_escritura:number;costo_usd:number};
