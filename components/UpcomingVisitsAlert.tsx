@@ -19,7 +19,7 @@ export default function UpcomingVisitsAlert(){
  const lista=citas.filter(c=>(c.modalidad==='vitrina'||!c.llegada_at)&&!vistos.includes(c.id));
  if(!lista.length)return null;
  const ocultar=(id:string)=>{const v=[...read(),id].slice(-200);try{localStorage.setItem(KEY,JSON.stringify(v));}catch{}setVistos(v);};
- return <div className="fixed bottom-4 right-4 z-[90] w-[min(22rem,calc(100vw-2rem))] space-y-2">
+ return <div className="fixed bottom-20 right-4 z-[90] w-[min(22rem,calc(100vw-2rem))] space-y-2">
   {lista.slice(0,4).map(c=>{const m=mins(c),virtual=c.modalidad==='virtual',vitrina=c.modalidad==='vitrina',urgente=vitrina||m<=15;
    return <div key={c.id} className={`rounded-2xl border p-4 shadow-xl bg-white ${virtual?'border-violet-300':vitrina?'border-emerald-300':'border-rose-200'} ${urgente?'ring-2 ring-amber-400':''}`}>
     <div className="flex items-start justify-between gap-2">
