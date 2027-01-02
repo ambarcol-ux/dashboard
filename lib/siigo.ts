@@ -22,7 +22,8 @@ const tokens=new Map<string,{token:string;at:number}>();
 export class SiigoError extends Error{constructor(msg:string,public status=0,public body:unknown=null){super(msg);}}
 /** Siigo down (5xx, timeout or no connection): retried without spending attempts for 3 days. */
 const caidaSiigo=(e:unknown)=>e instanceof SiigoError?e.status>=500:e instanceof Error&&/timeout|aborted|fetch failed|ECONN|socket/i.test(`${e.name} ${e.message}`);
-const errorText=(d:Value)=>{const e=(d?.Errors||d?.errors||[]) as Value[];return e.length?e.map(x=>[x.Code,x.Message,x.Params?.join?.(', ')].filter(Boolean).join(': ')).join(' · '):String(d?.Message||d?.message||'')};
+// Siigo answers some endpoints with «Errors/Code/Message» and others (purchases) with «errors/code/message»: both are read.
+const errorText=(d:Value)=>{const e=(d?.Errors||d?.errors||[]) as Value[];return e.length?e.map(x=>[x.Code||x.code,x.Message||x.message,(x.Params||x.params)?.join?.(', ')].filter(Boolean).join(': ')).join(' · '):String(d?.Message||d?.message||'')};
 
 export async function siigoToken(c:SiigoCred){
  const hit=tokens.get(c.sede_id);if(hit&&Date.now()-hit.at<20*3600000)return hit.token;
@@ -474,10 +475,19 @@ export async function sendJob(db:SupabaseClient,c:SiigoCred,j:Job):Promise<Sent>
   // El documento soporte es electrónico (DIAN): Siigo no deja emitirlo con fecha atrasada («invalid_date»). Se emite con la fecha de envío y la
   // fecha real del gasto queda en las observaciones.
   const hoy=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Bogota'}).format(new Date()),fechaDoc=fc||String(d.fecha)>=hoy?fecha(d.fecha):fecha(hoy);
-  const r=await siigo(c,fc?'/v1/purchases':'/v1/purchase-support-documents',{method:'POST',body:{document:documento,date:fechaDoc,supplier:{identification:id,branch_office:0},
+  const enviar=(valor:number)=>siigo(c,fc?'/v1/purchases':'/v1/purchase-support-documents',{method:'POST',body:{document:documento,date:fechaDoc,supplier:{identification:id,branch_office:0},
    // Documento soporte: Siigo exige el N.º de la cuenta de cobro del proveedor; si no se escribió, uno fijo derivado del documento del ERP.
    ...(fc?{provider_invoice:{prefix:pf?.[1]||'FE',number:pf?pf[2]:fe.replace(/\D/g,'')||fe}}:{supplier_receipt_number:{prefix:pf?.[1]||'CC',number:String(Number(fe.replace(/\D/g,'').slice(-9))||parseInt(String(j.id).replace(/-/g,'').slice(0,8),16)%1000000000)}}),items,
-   payments:[{id:Number(d.forma_pago),value:Number(d.total),due_date:fechaDoc}],observations:`${d.descripcion||d.categoria||'Gasto de caja'} · ERP Ámbar${!fc&&String(d.fecha)<hoy?` · gasto del ${String(d.fecha).split('-').reverse().join('/')}`:''}`.slice(0,500)}});
+   payments:[{id:Number(d.forma_pago),value:valor,due_date:fechaDoc}],observations:`${d.descripcion||d.categoria||'Gasto de caja'} · ERP Ámbar${!fc&&String(d.fecha)<hoy?` · gasto del ${String(d.fecha).split('-').reverse().join('/')}`:''}`.slice(0,500)}});
+  // The base is typed without taxes in whole pesos, so Siigo's total can differ by cents (4.748 + 19 % = 5.650,12 against a paid 5.650):
+  // «invalid_total_payments». Then the payment is sent with the total Siigo calculated, only when it differs by less than 1 peso.
+  let r:Value;
+  try{r=await enviar(Number(d.total));}
+  catch(e){
+   const calc=e instanceof SiigoError?Number(/total purchase calculated is (\d+(?:\.\d+)?)/i.exec(e.message)?.[1]):NaN;
+   if(!(Number.isFinite(calc)&&Math.abs(calc-Number(d.total))<1))throw e;
+   r=await enviar(calc);
+  }
   // Accounts typed by code that Siigo accepted join the store's catalog.
   const nuevas=((d.items||[]) as Value[]).filter(it=>it.tipo==='Account'&&it.nueva).map(it=>({codigo:String(it.codigo),nombre:String(it.descripcion||'')}));
   if(nuevas.length)await db.rpc('siigo_cuentas_agregar_servidor',{p_sede:j.sede_id,p_cuentas:nuevas});
